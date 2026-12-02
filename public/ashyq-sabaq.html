@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ашық сабақ – 7Ә, Физика</title>
+<style>
+/* VOICE: formal, warm school ceremony
+   IDEA: printed lesson programme handed to the commission
+   PICTURE: orbit diagram with apple and Earth
+   COLOUR and TYPE: navy ground, cream paper, amber accent; Times New Roman
+   LAYOUT: cover band, timeline of the lesson, material cards */
+:root{color-scheme:light;--bg:#FBF8F1;--ink:#14213D;--soft:#4A5568;--line:#E2DCCD;--amber:#F2B544;--red:#C8452F;--blue:#1F63A8;--green:#2E7D4F}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Times New Roman',Times,serif;overflow-x:clip}
+a{color:inherit}
+.cover{background:var(--ink);color:#FBF8F1;padding:clamp(28px,5vw,64px) max(5vw,18px)}
+.wrap{max-width:1100px;margin:0 auto}
+.cover .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:center}
+.tag{display:inline-block;font-weight:700;color:var(--ink);background:var(--amber);border-radius:30px;padding:4px 14px;font-size:15px}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;margin:16px 0 12px;text-wrap:balance}
+.cover p{margin:0 0 6px;color:#D9E2EE;font-size:18px}
+.cover b{color:#FBF8F1}
+.fig{position:relative;aspect-ratio:1/1;max-width:380px;width:100%;justify-self:center}
+.fig svg{width:100%;height:100%}
+.band{padding:clamp(28px,4vw,56px) max(5vw,18px)}
+h2{font-size:clamp(26px,3vw,36px);margin:0 0 6px}
+.lead{color:var(--soft);margin:0 0 22px}
+.goal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.goal div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.goal b{display:block;font-size:19px;margin-bottom:4px}
+.time{list-style:none;margin:0;padding:0;border-left:3px solid var(--line)}
+.time li{position:relative;padding:0 0 18px 26px}
+.time li:before{content:"";position:absolute;left:-9px;top:6px;width:15px;height:15px;border-radius:50%;background:var(--c,var(--ink))}
+.time .t{font-weight:700;white-space:nowrap;display:inline-block;min-width:92px}
+.time .n{font-weight:700}
+.time .d{display:block;color:var(--soft)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:16px;padding:18px 20px;text-decoration:none;min-height:150px;transition:transform .2s}
+.card:hover,.card:focus-visible{transform:translateY(-3px);outline:2px solid var(--c)}
+.card b{font-size:21px}
+.card span{color:var(--soft)}
+.card em{margin-top:auto;font-style:normal;font-weight:700;color:var(--c)}
+.value{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 22px;display:flex;gap:18px;align-items:center}
+.value q{font-size:clamp(22px,2.6vw,30px);font-weight:700}
+footer{padding:24px max(5vw,18px) 40px;color:var(--soft);font-size:15px;text-align:center}
+@media(max-width:760px){.cover .wrap{grid-template-columns:1fr}.fig{max-width:240px}.goal,.cards{grid-template-columns:1fr}.value{flex-direction:column;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.orbit{animation:none!important}}
+.orbit{transform-origin:200px 200px;animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header class="cover">
+<div class="wrap">
+<div>
+<span class="tag">Ашық сабақ · 7Ә сынып · Физика</span>
+<h1>Тартылыс құбылысы. Ауырлық күші. Салмақ</h1>
+<p>Практикалық жұмыс №3 «Салмақ пен массаның байланысын зерттеу»</p>
+<p>Мұғалім: <b>Айтбаев Саят Бекболатұлы</b></p>
+<p>№218 орта мектебі</p>
+</div>
+<div class="fig" aria-hidden="true">
+<svg viewBox="0 0 400 400">
+<circle cx="200" cy="200" r="170" fill="none" stroke="#3A4A6B" stroke-width="2" stroke-dasharray="6 10"/>
+<circle cx="200" cy="200" r="96" fill="#2F6FB5"/>
+<path d="M130 175c30-30 70-20 85 5s45 30 60 10" fill="none" stroke="#5FAE5A" stroke-width="22" stroke-linecap="round"/>
+<path d="M150 250c25 10 50 0 70 15" fill="none" stroke="#5FAE5A" stroke-width="16" stroke-linecap="round"/>
+<circle cx="200" cy="200" r="96" fill="none" stroke="#8FC1F0" stroke-width="4" opacity=".6"/>
+<g class="orbit">
+<circle cx="200" cy="30" r="24" fill="#D8D8D8"/>
+<circle cx="192" cy="24" r="5" fill="#B9B9B9"/>
+<line x1="200" y1="58" x2="200" y2="92" stroke="#F2B544" stroke-width="5" stroke-linecap="round"/>
+<polygon points="191,88 209,88 200,102" fill="#F2B544"/>
+</g>
+<circle cx="318" cy="306" r="18" fill="#D23B2A"/>
+<path d="M318 288c2-8 8-12 14-12" stroke="#2E7D4F" stroke-width="4" fill="none"/>
+<line x1="305" y1="292" x2="268" y2="258" stroke="#F2B544" stroke-width="5" stroke-linecap="round"/>
+<polygon points="262,252 278,256 268,268" fill="#F2B544"/>
+</svg>
+</div>
+</div>
+</header>
+
+<section class="band">
+<div class="wrap">
+<h2>Сабақтың мақсаты</h2>
+<p class="lead">Оқу бағдарламасына сәйкес мақсат: 7.2.2.10 – масса, салмақ және ауырлық күші ұғымдарын ажырату.</p>
+<div class="goal">
+<div><b>Ажыратады</b>масса, ауырлық күші және салмақ ұғымдарын; F = mg формуласымен есептейді</div>
+<div><b>Зерттейді</b>динамометр мен таразымен өлшеп, P мен m тура пропорционал екенін (P/m ≈ g) қорытады</div>
+<div><b>Түсіндіреді</b>салмақсыздықты еркін түсумен: ғарышта ауырлық күші бар, бірақ P = 0</div>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>Сабақ барысы · 45 минут</h2>
+<p class="lead">Бейне, тақтадағы симуляция, үш зертханадағы топтық тәжірибе, деңгейлік тапсырмалар.</p>
+<ol class="time">
+<li style="--c:#14213D"><span class="t">0–7 мин</span> <span class="n">Сабақтың басы</span><span class="d">Үй жұмысы (И. Ньютон), проблемалық сұрақ «Ғарышта ауырлық күші жоқ па?», мақсат қою</span></li>
+<li style="--c:#C8452F"><span class="t">7–12 мин</span> <span class="n">Жаңа білім: бейнефильм</span><span class="d">Үш ұғымды салыстыру, дәптерге үш анықтама және F = mg</span></li>
+<li style="--c:#1F63A8"><span class="t">12–17 мин</span> <span class="n">«Виртуалды зертхана»</span><span class="d">Бүкіл сынып тақтада: ғаламшарлар, лифт, «Қай ғаламшар?» ойыны</span></li>
+<li style="--c:#E8833A"><span class="t">17–30 мин</span> <span class="n">Пр. №3: үш зертхана</span><span class="d">Жүктер · Сыныптағы заттар · Оқушы және сөмке. Болжа → Өлше → Есепте → Айт</span></li>
+<li style="--c:#2E7D4F"><span class="t">30–36 мин</span> <span class="n">Деңгейлік тапсырмалар А / В / С</span><span class="d">ЖИ элементі: «ЖИ қатесін тап»</span></li>
+<li style="--c:#7A4FB5"><span class="t">36–39 мин</span> <span class="n">Проблемалық сұрақтың шешуі</span><span class="d">Еркін түскен динамометр демонстрациясы: P = 0</span></li>
+<li style="--c:#14213D"><span class="t">39–45 мин</span> <span class="n">Бекіту және рефлексия</span><span class="d">Kahoot викторинасы, «Шығу парағы», үй тапсырмасы</span></li>
+</ol>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>Сабақ материалдары</h2>
+<p class="lead">Кез келген телефонда ашылады, тіркелу керек емес.</p>
+<div class="cards">
+<a class="card" style="--c:#C8452F" href="/ashyq-sabaq/prezentaciya.pdf"><b>Презентация</b><span>16 слайд, PDF</span><em>Ашу →</em></a>
+<a class="card" style="--c:#1F63A8" href="/ashyq-sabaq/zerthana"><b>Виртуалды зертхана</b><span>Тақтаға арналған интерактивті симуляция</span><em>Ашу →</em></a>
+<a class="card" style="--c:#E8833A" href="/ashyq-sabaq/topyq-paraqtar.pdf"><b>Топтық парақтар</b><span>Пр. №3, үш зертханаға А3 парақтар, PDF</span><em>Ашу →</em></a>
+<a class="card" style="--c:#2E7D4F" href="/ashyq-sabaq/dengeilik-tapsyrmalar.pdf"><b>Деңгейлік тапсырмалар</b><span>А, В, С карталары, PDF</span><em>Ашу →</em></a>
+<a class="card" style="--c:#7A4FB5" href="/ashyq-sabaq/bagalau-paragy.pdf"><b>Бағалау парағы</b><span>Дескрипторлар, шығу парағы, светофор, PDF</span><em>Ашу →</em></a>
+<a class="card" style="--c:#14213D" href="/ashyq-sabaq/kmzh.pdf"><b>ҚМЖ</b><span>Қысқа мерзімді жоспар, қосымшаларымен, PDF</span><em>Ашу →</em></a>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>Бейнефильм</h2>
+<p class="lead">Сабақта көрсетілетін 3D бейнефильм (2:48, дыбысы бар).</p>
+<video controls preload="none" playsinline poster="/ashyq-sabaq/bejnefilm.jpg" src="/ashyq-sabaq/bejnefilm.mp4" style="width:100%;max-width:900px;border-radius:16px;background:#14213D;display:block"></video>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap value"><q>Тура биде туған жоқ</q><span>Бүгінгі сабақтың құндылық өзегі: деректі әділ жазу, топтағы рөлге жауапты болу.</span></div>
+</section>
+
+<footer>№218 орта мектебі · Физика · 7Ә сынып</footer>
+</body>
+</html>
