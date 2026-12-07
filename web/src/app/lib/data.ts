@@ -96,15 +96,14 @@ export async function lessonDeck(v: string, n: number): Promise<import('../deck/
   } catch { return null; }
 }
 
-/* ───────── ЖИ-көмекші (api/ai.js) ───────── */
-export type AiMode = 'tasks' | 'idea' | 'explain' | 'ask';
+/* ───────── Сабақтас ЖИ (api/ai.js) ───────── */
 export interface AiMsg { role: 'user' | 'assistant'; content: string }
-/** Сабақтың тақырыбы бойынша ЖИ жауабы. left — бүгін қалған сұрау саны */
-export async function askAi(l: Lesson, mode: AiMode, q = '', history: AiMsg[] = []): Promise<{ text: string; left: number }> {
+/** ЖИ-чат: хабарлама + алдыңғы әңгіме; lesson берілсе — сол сабақ контекст ретінде. left — бүгін қалған сұрау саны */
+export async function askAi(lesson: Lesson | null, q: string, history: AiMsg[] = []): Promise<{ text: string; left: number }> {
   const r = await fetch('/api/ai', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await token()) },
-    body: JSON.stringify({ v: l.v, n: l.n, topic: l.topic, bolim: l.bolim, mode, q, history }),
+    body: JSON.stringify({ q, history, ...(lesson ? { v: lesson.v, n: lesson.n, topic: lesson.topic, bolim: lesson.bolim } : {}) }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'ЖИ жауап бере алмады.');

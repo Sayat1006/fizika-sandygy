@@ -1,5 +1,6 @@
-// ЖИ-көмекші: таңдалған сабақтың тақырыбы бойынша мұғалімге көмек (Anthropic Claude API).
-// Тек кабинетке кірген, сол сыныпқа жазылымы бар мұғалімге (тегін 3 күн де есептеледі).
+// Сабақтас ЖИ: кабинеттегі жалпы чат-көмекші (Google Gemini немесе Anthropic Claude).
+// Тек кабинетке кірген, кемінде бір сыныпқа жазылымы бар мұғалімге (тегін 3 күн де есептеледі).
+// Таңдалған сабақ (v, n, topic) берілсе, ол контекст ретінде қосылады.
 // Күнделікті шек: AI_DAILY (әдепкі 30) сұрау — supabase: ai_usage кестесі.
 // Vercel баптауы: GEMINI_API_KEY (Google Gemini) немесе ANTHROPIC_API_KEY (Claude) — біреуі міндетті;
 // GEMINI_MODEL / AI_MODEL — модельді ауыстыру үшін, AI_DAILY — күнделікті шек.
@@ -11,7 +12,6 @@ const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_l7Xeu0foTUzNVh_
 const MODEL = process.env.AI_MODEL || 'claude-haiku-5-5';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.7-flash';
 const DAILY = parseInt(process.env.AI_DAILY || '30', 10);
-const MODES = ['tasks', 'idea', 'explain', 'ask'];
 
 let PLANS;
 function plans() {
@@ -44,19 +44,13 @@ const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 // Дерекқорда кесте әлі жоқ болса: бір сервер данасының жадындағы санау (уақытша)
 const mem = new Map();
 
-const TASK = {
-  tasks: 'Write differentiated tasks for this lesson: two tasks for level А (білу, recall), two for level В (қолдану, apply — numeric problems with all data given, realistic values, SI units), two for level С (талдау, analyse/explain/compare). Then a section «Жауаптар» with short answers or solutions for all six tasks.',
-  idea: 'Suggest two short, practical ideas for this lesson: (1) an active-learning method (name it, 5–10 minutes, step by step for the teacher), (2) a simple demonstration or mini-experiment using equipment a typical Kazakhstan school physics room or students\' everyday items would have, with the expected result and one question to ask the class. Mention safety if relevant.',
-  explain: 'Explain the core idea of this lesson the way the teacher could say it to students of this grade: a simple explanation in 4–6 sentences, one everyday-life example from Kazakhstan, the key formula with units if there is one, and one common student misconception with how to correct it.',
-};
-
 function httpErr(status, detail) { const e = new Error(String(detail || status)); e.status = status; return e; }
 
 async function claude(system, messages) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 1400, system, messages }),
+    body: JSON.stringify({ model: MODEL, max_tokens: 2000, system, messages }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw httpErr(r.status, j.error && j.error.message);
@@ -89,24 +83,24 @@ module.exports = async (req, res) => {
 
     let b;
     try { b = await readBody(req); } catch (_) { return fail(res, 400, 'Сұраныс қате.'); }
-    const v = String(b.v || ''), n = parseInt(b.n, 10), mode = String(b.mode || '');
-    if (!/^(7|8|9|10|11)(-(zhmb|kgb)-[123])?$/.test(v) || !(n > 0 && n < 400) || !MODES.includes(mode)) return fail(res, 400, 'Сұраныс қате.');
-    const grade = parseInt(v, 10);
-    const topic = clip(b.topic, 200), bolim = clip(b.bolim, 200);
-    if (!topic) return fail(res, 400, 'Сабақтың тақырыбы жоқ.');
-    const history = Array.isArray(b.history) ? b.history.slice(-8)
-      .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-      .map((m) => ({ role: m.role, content: m.content.slice(0, 2500) })) : [];
-    const q = clip(b.q, 800);
-    if (mode === 'ask' && !q) return fail(res, 400, 'Сұрағыңызды жазыңыз.');
+    const q = String(b.q || '').trim().slice(0, 2000);
+    if (!q) return fail(res, 400, 'Хабарламаңызды жазыңыз.');
+    // таңдалған сабақ (міндетті емес)
+    let v = String(b.v || ''), n = parseInt(b.n, 10);
+    if (!(/^(7|8|9|10|11)(-(zhmb|kgb)-[123])?$/.test(v) && n > 0 && n < 400)) { v = ''; n = 0; }
+    const grade = v ? parseInt(v, 10) : 0;
+    const topic = v ? clip(b.topic, 200) : '', bolim = v ? clip(b.bolim, 200) : '';
+    const history = Array.isArray(b.history) ? b.history.slice(-12)
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+      .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) })) : [];
 
     const u = await sb('/auth/v1/user', token);
     if (!u.ok) return fail(res, 401, 'Сессия аяқталды. Қайта кіріңіз.');
     const user = await u.json();
 
-    const s = await sb(`/rest/v1/subscriptions?select=paid_until&user_id=eq.${user.id}&grade=eq.${grade}`, token);
+    const s = await sb(`/rest/v1/subscriptions?select=grade&user_id=eq.${user.id}&paid_until=gte.${today()}&limit=1`, token);
     const subs = s.ok ? await s.json() : [];
-    if (!(subs.length && subs[0].paid_until >= today())) return fail(res, 402, `ЖИ-көмекші жазылыммен ашылады: ${grade}-сынып.`);
+    if (!subs.length) return fail(res, 402, 'Сабақтас ЖИ жазылыммен ашылады. Кабинеттен жазылымды рәсімдеңіз.');
 
     // күнделікті шек
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -116,21 +110,22 @@ module.exports = async (req, res) => {
     else { table = false; const m = mem.get(user.id) || []; used = m.filter((t) => t > Date.now() - 864e5).length; }
     if (used >= DAILY) return fail(res, 429, `Бүгінгі шек бітті (${DAILY} сұрау). Ертең қайта жалғастырыңыз.`);
 
-    const st = plans()[`${v}:${n}`] || (grade < 10 ? plans()[`${grade}:${n}`] : null);
-    const plan = Array.isArray(st) ? st.map((x) => `${x.stage} (${x.min} мин): ${(x.teacher || []).join(' ')}`).join('\n').slice(0, 3500) : '';
+    let lessonCtx = '';
+    if (v && topic) {
+      const st = plans()[`${v}:${n}`] || (grade < 10 ? plans()[`${grade}:${n}`] : null);
+      const plan = Array.isArray(st) ? st.map((x) => `${x.stage} (${x.min} мин): ${(x.teacher || []).join(' ')}`).join('\n').slice(0, 3000) : '';
+      lessonCtx = `\n\nThe teacher currently has this lesson open (use it when the question is about "this lesson"; otherwise ignore it):\nGrade ${grade}${v !== String(grade) ? ` (course variant ${v})` : ''}, lesson №${n}. Topic: ${topic}${bolim ? `\nSection (бөлім): ${bolim}` : ''}${plan ? `\nLesson plan stages:\n${plan}` : ''}`;
+    }
 
-    const system = `You are «Сабақтас ЖИ-көмекші», an assistant for a physics teacher at a Kazakh-medium school in Kazakhstan (updated curriculum, criteria-based assessment).
-Always answer in Kazakh (Cyrillic, correct Kazakh physics terminology) unless the teacher writes in Russian, then answer in Russian.
-Format: plain text only. No markdown: no #, no **, no tables. Use short section titles on their own line ending with a colon, and numbered lines.
-Be accurate: check every number, unit and formula; use g = 9,8 Н/кг unless the lesson says otherwise; use a decimal comma.
-Stay within physics teaching and this lesson. If asked something unrelated, say briefly that you help with physics lessons.
-Lesson context — grade ${grade}${v !== String(grade) ? ` (course variant ${v})` : ''}, lesson №${n}.
-Topic: ${topic}${bolim ? `\nSection (бөлім): ${bolim}` : ''}${plan ? `\nThe teacher's lesson plan stages (for context, do not repeat):\n${plan}` : ''}`;
+    const system = `You are «Сабақтас ЖИ», a friendly, practical assistant for teachers inside the Sabaqtas website (sabaqtas-kz.vercel.app), a platform for physics teachers of grades 7–11 at Kazakh-medium schools in Kazakhstan (updated curriculum, criteria-based assessment: ҚМЖ, БЖБ, ТЖБ, дескрипторлар, А/В/С деңгейлі тапсырмалар).
+You help with anything a teacher needs: lesson planning, explanations of physics, problems and solutions, tests, assessment and descriptors, active-learning methods, experiments, messages to parents or colleagues, reports, and how to use the Sabaqtas site.
+About the site (answer how-to questions from this only, do not invent features): the cabinet has «Осы апта» (this week's lessons by the calendar plan) and «Тақырыптар» (all topics with search); each lesson has ҚМЖ (Word), a presentation, a worksheet (PDF) and sometimes БЖБ/ТЖБ; «Тақтада ашу» opens an interactive board presentation; «Сабақ барысы» mode and the «Сынып» button on the board let students join from phones with a 6-digit code for quizzes; «3D тәжірибе» opens the virtual lab; «Флешкаға жазу» saves a lesson to a USB stick for offline use; subscription is per grade, with a free 3-day trial; payment by Kaspi with the receipt confirmed via the Telegram bot.
+Language: reply in the language of the teacher's latest message (Kazakh by default; Russian if they write in Russian). Use correct Kazakh physics terminology.
+Format: plain text, no markdown (no #, **, tables). Short paragraphs, numbered lines when listing. Be concise unless asked for detail.
+Accuracy: check every number, unit and formula; g = 9,8 Н/кг unless told otherwise; decimal comma. If unsure, say so.${lessonCtx}`;
 
-    const messages = mode === 'ask'
-      ? [...history, { role: 'user', content: q }]
-      : [{ role: 'user', content: TASK[mode] + ' Keep it under 350 words.' }];
-    if (messages[0].role !== 'user') messages.shift();
+    const messages = [...history, { role: 'user', content: q }];
+    while (messages.length && messages[0].role !== 'user') messages.shift();
 
     let text;
     try { text = process.env.GEMINI_API_KEY ? await gemini(system, messages) : await claude(system, messages); }
@@ -141,7 +136,7 @@ Topic: ${topic}${bolim ? `\nSection (бөлім): ${bolim}` : ''}${plan ? `\nThe
     }
     if (!text) return fail(res, 502, 'ЖИ бос жауап берді. Қайталап көріңіз.');
 
-    if (table) await sb('/rest/v1/ai_usage', token, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: user.id, variant: v, n, mode }) }).catch(() => {});
+    if (table) await sb('/rest/v1/ai_usage', token, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: user.id, variant: v || null, n: n || null, mode: 'chat' }) }).catch(() => {});
     else mem.set(user.id, [...(mem.get(user.id) || []), Date.now()].slice(-DAILY - 1));
 
     return send(res, 200, { text, left: Math.max(0, DAILY - used - 1) });

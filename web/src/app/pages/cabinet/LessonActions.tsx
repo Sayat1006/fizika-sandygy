@@ -5,9 +5,8 @@ import { CONFIG, labOf } from '../../lib/config';
 import { KIND_LABEL, downloadFile, type Kind, type Lesson } from '../../lib/data';
 import { useOnline } from '../../lib/offline';
 import { canPickFolder, saveToUsb } from '../../lib/usb';
-import { IcAi, IcBoard, IcBusy, IcDone, IcEye, IcLab, IcLock, KindIcon } from '../../ui/icons';
-import { Sheet, useToast } from '../../ui/kit';
-import AiHelper from './AiHelper';
+import { IcBoard, IcBusy, IcDone, IcEye, IcLab, IcLock, KindIcon } from '../../ui/icons';
+import { useToast } from '../../ui/kit';
 
 /** Сабақтың әрекеттері: тақтада ашу, 3D тәжірибе, қарау, файлдарды жүктеу. Жазылымсыз — құлып. */
 export default function LessonActions({ l, grade, onView, onLock, layout = 'grid', noView, compact, brief }: {
@@ -31,22 +30,8 @@ export default function LessonActions({ l, grade, onView, onLock, layout = 'grid
         <button key={k} className="act act--lock" type="button" title="Жазылыммен ашылады" onClick={() => onLock(grade)}><IcLock />{KIND_LABEL[k]}</button>
       ))}
       {!brief && ok && <UsbAct l={l} />}
-      {ok && <AiAct l={l} grade={grade} />}
       </>}
     </div>
-  );
-}
-
-/** ЖИ-көмекші (телефон мен тар экран): сабақтың тақырыбы бойынша тапсырма, әдіс, түсіндірме */
-function AiAct({ l, grade }: { l: Lesson; grade: number }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button className="act" type="button" onClick={() => setOpen(true)}><IcAi />ЖИ-көмекші</button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="ЖИ-көмекші" sub={`${grade}-сынып · ${l.topic}`} wide>
-        <AiHelper lesson={l} />
-      </Sheet>
-    </>
   );
 }
 

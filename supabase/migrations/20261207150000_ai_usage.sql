@@ -1,11 +1,11 @@
--- ЖИ-көмекші: әр сұрауды тіркеу (күнделікті шекті санау үшін, api/ai.js).
+-- Сабақтас ЖИ: әр сұрауды тіркеу (күнделікті шекті санау үшін, api/ai.js).
 -- Мұғалім тек өз жазбаларын көреді және қосады; әкімші бәрін көреді.
 create table public.ai_usage (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
-  variant text not null,
-  n int not null,
-  mode text not null check (mode = any (array['tasks'::text, 'idea'::text, 'explain'::text, 'ask'::text])),
+  variant text,            -- чатта ашық тұрған сабақ (болса)
+  n int,
+  mode text not null default 'chat',
   created_at timestamptz not null default now()
 );
 create index ai_usage_user_day_idx on public.ai_usage (user_id, created_at desc);

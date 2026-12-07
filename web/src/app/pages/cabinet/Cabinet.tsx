@@ -13,6 +13,7 @@ import Onboarding, { ReviewAsk } from './Onboarding';
 import LessonPane, { morph, useWide } from './LessonPane';
 import { ClassesSheet, ProfileSheet, ReviewSheet, SubscribeSheet, TelegramSheet, ViewerSheet } from './Sheets';
 import { ChatSheet, NoticePopup } from './Comms';
+import AiChat from './AiChat';
 
 
 /** /app — мұғалім кабинеті. Кірмеген болса — кіру/тіркелу. */
@@ -53,7 +54,7 @@ function Teacher() {
   const wide = useWide();
   const mode = useMode(); // «Сабақтан тыс» / «Сабақ барысы» — жоғарғы жолақтағы ауыстырғыш
   const [sel, setSel] = useState<Lesson | null>(null);
-  const [tab, setTab] = useState<'pres' | 'kmzh' | 'ai'>('pres');
+  const [tab, setTab] = useState<'pres' | 'kmzh'>('pres');
   const select = (l: Lesson | null, auto?: boolean) => { if (auto || !sel) setSel(l); else if (l && (l.v !== sel.v || l.n !== sel.n)) morph(() => setSel(l)); };
   const view = (l: Lesson) => { if (!wide) return setViewing(l); morph(() => { setSel(l); setTab('kmzh'); }); };
   useEffect(() => { loadLessons().then(setLessons); }, []);
@@ -89,6 +90,7 @@ function Teacher() {
       <ProfileSheet open={sheet === 'profile'} onClose={() => setSheet(null)} />
       <ReviewSheet open={sheet === 'review'} onClose={() => setSheet(null)} />
       <ChatSheet open={sheet === 'chat'} onClose={() => setSheet(null)} />
+      <AiChat uid={profile.id} lesson={null} />
     </div>
   );
   return (
@@ -123,6 +125,7 @@ function Teacher() {
       <ReviewSheet open={sheet === 'review'} onClose={() => setSheet(null)} />
       <ChatSheet open={sheet === 'chat'} onClose={() => setSheet(null)} />
       <NoticePopup onSubscribe={() => open('subscribe')} />
+      <AiChat uid={profile.id} lesson={wide ? sel : null} />
     </div>
   );
 }
