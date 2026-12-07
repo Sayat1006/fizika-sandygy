@@ -1,13 +1,15 @@
 // ЖИ-көмекші: таңдалған сабақтың тақырыбы бойынша мұғалімге көмек (Anthropic Claude API).
 // Тек кабинетке кірген, сол сыныпқа жазылымы бар мұғалімге (тегін 3 күн де есептеледі).
 // Күнделікті шек: AI_DAILY (әдепкі 30) сұрау — supabase: ai_usage кестесі.
-// Vercel баптауы: ANTHROPIC_API_KEY (міндетті), AI_MODEL (қажет болса), AI_DAILY (қажет болса).
+// Vercel баптауы: GEMINI_API_KEY (Google Gemini) немесе ANTHROPIC_API_KEY (Claude) — біреуі міндетті;
+// GEMINI_MODEL / AI_MODEL — модельді ауыстыру үшін, AI_DAILY — күнделікті шек.
 const fs = require('fs');
 const path = require('path');
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://rumnyvcgpswdxjheaeif.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_l7Xeu0foTUzNVh_-w258nw_42HAgAaw';
 const MODEL = process.env.AI_MODEL || 'claude-haiku-5-5';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.7-flash';
 const DAILY = parseInt(process.env.AI_DAILY || '30', 10);
 const MODES = ['tasks', 'idea', 'explain', 'ask'];
 
@@ -48,13 +50,42 @@ const TASK = {
   explain: 'Explain the core idea of this lesson the way the teacher could say it to students of this grade: a simple explanation in 4–6 sentences, one everyday-life example from Kazakhstan, the key formula with units if there is one, and one common student misconception with how to correct it.',
 };
 
+function httpErr(status, detail) { const e = new Error(String(detail || status)); e.status = status; return e; }
+
+async function claude(system, messages) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: MODEL, max_tokens: 1400, system, messages }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw httpErr(r.status, j.error && j.error.message);
+  return (j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('\n').trim();
+}
+
+async function gemini(system, messages) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`, {
+    method: 'POST',
+    headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+      generationConfig: { maxOutputTokens: 4000, temperature: 0.6 },
+    }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw httpErr(r.status, j.error && j.error.message);
+  const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+  return parts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('').trim();
+}
+
 module.exports = async (req, res) => {
   try {
     if (req.method !== 'POST') return fail(res, 405, 'Тек POST.');
     const auth = req.headers.authorization || '';
     const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
     if (!token) return fail(res, 401, 'Кабинетке кіріңіз.');
-    if (!process.env.ANTHROPIC_API_KEY) return fail(res, 503, 'ЖИ-көмекші әлі қосылмаған. Әкімші API кілтін орнатуы керек.');
+    if (!process.env.GEMINI_API_KEY && !process.env.ANTHROPIC_API_KEY) return fail(res, 503, 'ЖИ-көмекші әлі қосылмаған. Әкімші API кілтін орнатуы керек.');
 
     let b;
     try { b = await readBody(req); } catch (_) { return fail(res, 400, 'Сұраныс қате.'); }
@@ -101,18 +132,13 @@ Topic: ${topic}${bolim ? `\nSection (бөлім): ${bolim}` : ''}${plan ? `\nThe
       : [{ role: 'user', content: TASK[mode] + ' Keep it under 350 words.' }];
     if (messages[0].role !== 'user') messages.shift();
 
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 1400, system, messages }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      console.error('anthropic', r.status, j && j.error);
-      if (r.status === 429 || r.status === 529) return fail(res, 503, 'ЖИ қазір бос емес. Бір минуттан соң қайталаңыз.');
+    let text;
+    try { text = process.env.GEMINI_API_KEY ? await gemini(system, messages) : await claude(system, messages); }
+    catch (e) {
+      console.error('ai', e.status, e.message);
+      if (e.status === 429 || e.status === 503 || e.status === 529) return fail(res, 503, 'ЖИ қазір бос емес. Бір минуттан соң қайталаңыз.');
       return fail(res, 502, 'ЖИ жауап бере алмады. Кейінірек қайталап көріңіз.');
     }
-    const text = (j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('\n').trim();
     if (!text) return fail(res, 502, 'ЖИ бос жауап берді. Қайталап көріңіз.');
 
     if (table) await sb('/rest/v1/ai_usage', token, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: user.id, variant: v, n, mode }) }).catch(() => {});
