@@ -1,0 +1,126 @@
+// ЖИ-көмекші: таңдалған сабақтың тақырыбы бойынша мұғалімге көмек (Anthropic Claude API).
+// Тек кабинетке кірген, сол сыныпқа жазылымы бар мұғалімге (тегін 3 күн де есептеледі).
+// Күнделікті шек: AI_DAILY (әдепкі 30) сұрау — supabase: ai_usage кестесі.
+// Vercel баптауы: ANTHROPIC_API_KEY (міндетті), AI_MODEL (қажет болса), AI_DAILY (қажет болса).
+const fs = require('fs');
+const path = require('path');
+
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://rumnyvcgpswdxjheaeif.supabase.co';
+const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_l7Xeu0foTUzNVh_-w258nw_42HAgAaw';
+const MODEL = process.env.AI_MODEL || 'claude-haiku-5-5';
+const DAILY = parseInt(process.env.AI_DAILY || '30', 10);
+const MODES = ['tasks', 'idea', 'explain', 'ask'];
+
+let PLANS;
+function plans() {
+  if (!PLANS) { try { PLANS = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'materials', 'plans.json'), 'utf8')); } catch (_) { PLANS = {}; } }
+  return PLANS;
+}
+function today() { return new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10); }
+async function sb(pathname, token, init = {}) {
+  return fetch(SUPABASE_URL + pathname, {
+    ...init,
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...(init.headers || {}) },
+  });
+}
+function send(res, code, body) {
+  res.statusCode = code;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(body));
+}
+const fail = (res, code, message) => send(res, code, { error: message });
+async function readBody(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') return JSON.parse(req.body);
+  let s = '';
+  for await (const ch of req) { s += ch; if (s.length > 20000) throw new Error('too big'); }
+  return JSON.parse(s || '{}');
+}
+const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+// Дерекқорда кесте әлі жоқ болса: бір сервер данасының жадындағы санау (уақытша)
+const mem = new Map();
+
+const TASK = {
+  tasks: 'Write differentiated tasks for this lesson: two tasks for level А (білу, recall), two for level В (қолдану, apply — numeric problems with all data given, realistic values, SI units), two for level С (талдау, analyse/explain/compare). Then a section «Жауаптар» with short answers or solutions for all six tasks.',
+  idea: 'Suggest two short, practical ideas for this lesson: (1) an active-learning method (name it, 5–10 minutes, step by step for the teacher), (2) a simple demonstration or mini-experiment using equipment a typical Kazakhstan school physics room or students\' everyday items would have, with the expected result and one question to ask the class. Mention safety if relevant.',
+  explain: 'Explain the core idea of this lesson the way the teacher could say it to students of this grade: a simple explanation in 4–6 sentences, one everyday-life example from Kazakhstan, the key formula with units if there is one, and one common student misconception with how to correct it.',
+};
+
+module.exports = async (req, res) => {
+  try {
+    if (req.method !== 'POST') return fail(res, 405, 'Тек POST.');
+    const auth = req.headers.authorization || '';
+    const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+    if (!token) return fail(res, 401, 'Кабинетке кіріңіз.');
+    if (!process.env.ANTHROPIC_API_KEY) return fail(res, 503, 'ЖИ-көмекші әлі қосылмаған. Әкімші API кілтін орнатуы керек.');
+
+    let b;
+    try { b = await readBody(req); } catch (_) { return fail(res, 400, 'Сұраныс қате.'); }
+    const v = String(b.v || ''), n = parseInt(b.n, 10), mode = String(b.mode || '');
+    if (!/^(7|8|9|10|11)(-(zhmb|kgb)-[123])?$/.test(v) || !(n > 0 && n < 400) || !MODES.includes(mode)) return fail(res, 400, 'Сұраныс қате.');
+    const grade = parseInt(v, 10);
+    const topic = clip(b.topic, 200), bolim = clip(b.bolim, 200);
+    if (!topic) return fail(res, 400, 'Сабақтың тақырыбы жоқ.');
+    const history = Array.isArray(b.history) ? b.history.slice(-8)
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+      .map((m) => ({ role: m.role, content: m.content.slice(0, 2500) })) : [];
+    const q = clip(b.q, 800);
+    if (mode === 'ask' && !q) return fail(res, 400, 'Сұрағыңызды жазыңыз.');
+
+    const u = await sb('/auth/v1/user', token);
+    if (!u.ok) return fail(res, 401, 'Сессия аяқталды. Қайта кіріңіз.');
+    const user = await u.json();
+
+    const s = await sb(`/rest/v1/subscriptions?select=paid_until&user_id=eq.${user.id}&grade=eq.${grade}`, token);
+    const subs = s.ok ? await s.json() : [];
+    if (!(subs.length && subs[0].paid_until >= today())) return fail(res, 402, `ЖИ-көмекші жазылыммен ашылады: ${grade}-сынып.`);
+
+    // күнделікті шек
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    let used = 0, table = true;
+    const c = await sb(`/rest/v1/ai_usage?select=id&user_id=eq.${user.id}&created_at=gte.${encodeURIComponent(since)}&limit=${DAILY + 1}`, token);
+    if (c.ok) used = (await c.json()).length;
+    else { table = false; const m = mem.get(user.id) || []; used = m.filter((t) => t > Date.now() - 864e5).length; }
+    if (used >= DAILY) return fail(res, 429, `Бүгінгі шек бітті (${DAILY} сұрау). Ертең қайта жалғастырыңыз.`);
+
+    const st = plans()[`${v}:${n}`] || (grade < 10 ? plans()[`${grade}:${n}`] : null);
+    const plan = Array.isArray(st) ? st.map((x) => `${x.stage} (${x.min} мин): ${(x.teacher || []).join(' ')}`).join('\n').slice(0, 3500) : '';
+
+    const system = `You are «Сабақтас ЖИ-көмекші», an assistant for a physics teacher at a Kazakh-medium school in Kazakhstan (updated curriculum, criteria-based assessment).
+Always answer in Kazakh (Cyrillic, correct Kazakh physics terminology) unless the teacher writes in Russian, then answer in Russian.
+Format: plain text only. No markdown: no #, no **, no tables. Use short section titles on their own line ending with a colon, and numbered lines.
+Be accurate: check every number, unit and formula; use g = 9,8 Н/кг unless the lesson says otherwise; use a decimal comma.
+Stay within physics teaching and this lesson. If asked something unrelated, say briefly that you help with physics lessons.
+Lesson context — grade ${grade}${v !== String(grade) ? ` (course variant ${v})` : ''}, lesson №${n}.
+Topic: ${topic}${bolim ? `\nSection (бөлім): ${bolim}` : ''}${plan ? `\nThe teacher's lesson plan stages (for context, do not repeat):\n${plan}` : ''}`;
+
+    const messages = mode === 'ask'
+      ? [...history, { role: 'user', content: q }]
+      : [{ role: 'user', content: TASK[mode] + ' Keep it under 350 words.' }];
+    if (messages[0].role !== 'user') messages.shift();
+
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, max_tokens: 1400, system, messages }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      console.error('anthropic', r.status, j && j.error);
+      if (r.status === 429 || r.status === 529) return fail(res, 503, 'ЖИ қазір бос емес. Бір минуттан соң қайталаңыз.');
+      return fail(res, 502, 'ЖИ жауап бере алмады. Кейінірек қайталап көріңіз.');
+    }
+    const text = (j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('\n').trim();
+    if (!text) return fail(res, 502, 'ЖИ бос жауап берді. Қайталап көріңіз.');
+
+    if (table) await sb('/rest/v1/ai_usage', token, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: user.id, variant: v, n, mode }) }).catch(() => {});
+    else mem.set(user.id, [...(mem.get(user.id) || []), Date.now()].slice(-DAILY - 1));
+
+    return send(res, 200, { text, left: Math.max(0, DAILY - used - 1) });
+  } catch (e) {
+    console.error(e);
+    return fail(res, 500, 'Сервер қатесі. Кейінірек қайталап көріңіз.');
+  }
+};

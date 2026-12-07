@@ -18,6 +18,7 @@ export const IcLab = P('M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3
 export const IcBoard = P('M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 21h8M12 17v4M7 13l3-3 2 2 4-4');
 export const IcCard = P('M3 7h18v12H3zM3 11h18');
 export const IcList = P('M4 6h16M4 12h10M4 18h6');
+export const IcAi = P('M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z');
 export const IcSend = P('M21 4L3 11l6 2 2 6 3-4 5 4z');
 export const IcUser = P('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6');
 export const IcSearch = P('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5');

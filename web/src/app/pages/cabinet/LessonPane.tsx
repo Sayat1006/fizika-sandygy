@@ -7,6 +7,7 @@ import { stepsOf, type DeckData, type Slide } from '../../deck/types';
 import { markSeen } from '../../lib/seen';
 import { IcChevronL, IcChevronR, IcLock, IcPause, IcPlay } from '../../ui/icons';
 import { Segmented } from '../../ui/kit';
+import AiHelper from './AiHelper';
 import LessonActions from './LessonActions';
 
 const Deck = lazy(() => import('../../deck/Deck'));
@@ -26,7 +27,7 @@ export function useWide(q = '(min-width: 1100px)') {
   return on;
 }
 
-type Tab = 'pres' | 'kmzh';
+type Tab = 'pres' | 'kmzh' | 'ai';
 const deckCache = new Map<string, DeckData | null>();
 const pageCache = new Map<string, ViewPages | string>();
 const theme = () => { try { const t = localStorage.getItem('fs-deck-theme'); return (t === 'b' || t === 'c' ? t : 'a') as 'a' | 'b' | 'c'; } catch { return 'a'; } };
@@ -36,7 +37,7 @@ export default function LessonPane({ lesson, onLock, tab, setTab }: { lesson: Le
   const { subOf } = useAccount();
   const key = lesson ? `${lesson.v}|${lesson.n}` : '';
   const [deck, setDeck] = useState<DeckData | null | undefined>(undefined);
-  const [pages, setPages] = useState<Partial<Record<Tab, ViewPages | string>>>({});
+  const [pages, setPages] = useState<Partial<Record<'pres' | 'kmzh', ViewPages | string>>>({});
 
   useEffect(() => {
     if (!lesson) return;
@@ -46,7 +47,7 @@ export default function LessonPane({ lesson, onLock, tab, setTab }: { lesson: Le
     return () => { off = true; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   // Суреттер: ҚМЖ беттері әрқашан, слайд суреттері — анимациялы презентация жоқ болса
-  const need: Tab | null = !lesson ? null : tab === 'kmzh' ? 'kmzh' : deck === null ? 'pres' : null;
+  const need: 'pres' | 'kmzh' | null = !lesson ? null : tab === 'kmzh' ? 'kmzh' : tab === 'pres' && deck === null ? 'pres' : null;
   useEffect(() => {
     if (!lesson || !need || pages[need] !== undefined || !lesson[need]) return;
     let off = false;
@@ -58,6 +59,7 @@ export default function LessonPane({ lesson, onLock, tab, setTab }: { lesson: Le
   useEffect(() => { if (lesson && tab === 'kmzh' && pages.kmzh && typeof pages.kmzh !== 'string') markSeen(lesson.v, lesson.n); }, [lesson, tab, pages.kmzh]);
   if (!lesson) return <aside className="pane pane--empty"><p>Сабақты таңдаңыз — мұнда ҚМЖ мен презентация көрінеді.</p></aside>;
   const g = VARIANT[lesson.v]?.grade || lesson.grade, ok = !!subOf(g);
+  const cur: Tab = tab === 'ai' && !ok ? 'pres' : tab;
   return (
     <aside className="pane" aria-label="Сабақ материалдары">
       <header className="pane__head">
@@ -65,10 +67,11 @@ export default function LessonPane({ lesson, onLock, tab, setTab }: { lesson: Le
         <h2 className="pane__title">{lesson.topic}</h2>
       </header>
       <div className="pane__tabs">
-        <Segmented label="Материал" value={tab} onChange={(t) => morph(() => setTab(t))} items={[{ value: 'pres' as Tab, label: 'Презентация' }, { value: 'kmzh' as Tab, label: 'ҚМЖ' }]} />
+        <Segmented label="Материал" value={cur} onChange={(t) => morph(() => setTab(t))} items={[{ value: 'pres' as Tab, label: 'Презентация' }, { value: 'kmzh' as Tab, label: 'ҚМЖ' }, ...(ok ? [{ value: 'ai' as Tab, label: 'ЖИ-көмекші' }] : [])]} />
       </div>
       <div className="pane__body">
-        {tab === 'pres'
+        {cur === 'ai' ? <AiHelper lesson={lesson} />
+          : cur === 'pres'
           ? deck === undefined ? <div className="pane__stage pane__stage--wait"><i className="pane__spin" /></div>
             : deck ? <DeckPlayer key={key} deck={deck} />
             : <Pages data={pages.pres} wide lock={() => onLock(g)} unit="слайд" g={g} />

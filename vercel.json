@@ -8,6 +8,10 @@
     "api/download.js": {
       "includeFiles": "materials/**",
       "maxDuration": 20
+    },
+    "api/ai.js": {
+      "includeFiles": "materials/plans.json",
+      "maxDuration": 30
     }
   },
   "headers": [

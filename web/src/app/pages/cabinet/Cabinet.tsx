@@ -53,7 +53,7 @@ function Teacher() {
   const wide = useWide();
   const mode = useMode(); // «Сабақтан тыс» / «Сабақ барысы» — жоғарғы жолақтағы ауыстырғыш
   const [sel, setSel] = useState<Lesson | null>(null);
-  const [tab, setTab] = useState<'pres' | 'kmzh'>('pres');
+  const [tab, setTab] = useState<'pres' | 'kmzh' | 'ai'>('pres');
   const select = (l: Lesson | null, auto?: boolean) => { if (auto || !sel) setSel(l); else if (l && (l.v !== sel.v || l.n !== sel.n)) morph(() => setSel(l)); };
   const view = (l: Lesson) => { if (!wide) return setViewing(l); morph(() => { setSel(l); setTab('kmzh'); }); };
   useEffect(() => { loadLessons().then(setLessons); }, []);
