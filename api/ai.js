@@ -10,7 +10,8 @@ const path = require('path');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://rumnyvcgpswdxjheaeif.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_l7Xeu0foTUzNVh_-w258nw_42HAgAaw';
 const MODEL = process.env.AI_MODEL || 'claude-haiku-5-5';
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.7-flash';
+// Бірінші модель бос болмаса (503/429) немесе ұзақ жауап берсе, келесісі қолданылады
+const GEMINI_MODELS = (process.env.GEMINI_MODEL || 'gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3.7-flash').split(',').map((x) => x.trim()).filter(Boolean);
 const DAILY = parseInt(process.env.AI_DAILY || '30', 10);
 
 let PLANS;
@@ -57,20 +58,44 @@ async function claude(system, messages) {
   return (j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('\n').trim();
 }
 
+async function geminiOnce(model, system, messages, ms) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      signal: ctl.signal,
+      headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+        generationConfig: { maxOutputTokens: 4000, temperature: 0.6, thinkingConfig: { thinkingLevel: 'low' } },
+      }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw httpErr(r.status, j.error && j.error.message);
+    const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+    return parts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('').trim();
+  } catch (e) {
+    if (e.name === 'AbortError') throw httpErr(504, `${model}: timeout`);
+    throw e;
+  } finally { clearTimeout(t); }
+}
+
 async function gemini(system, messages) {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`, {
-    method: 'POST',
-    headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      generationConfig: { maxOutputTokens: 4000, temperature: 0.6 },
-    }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw httpErr(r.status, j.error && j.error.message);
-  const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
-  return parts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('').trim();
+  const end = Date.now() + 50000;
+  let last;
+  for (const model of GEMINI_MODELS) {
+    const left = end - Date.now();
+    if (left < 5000) break;
+    try { return await geminiOnce(model, system, messages, Math.min(25000, left)); }
+    catch (e) {
+      last = e;
+      console.error('ai', model, e.status, e.message);
+      if (![429, 500, 503, 504].includes(e.status)) throw e; // кілт/сұраныс қатесі — басқа модель көмектеспейді
+    }
+  }
+  throw last || httpErr(503, 'no model');
 }
 
 module.exports = async (req, res) => {
