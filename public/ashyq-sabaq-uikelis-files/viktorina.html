@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Викторина – Үйкеліс, 7 сынып</title>
+<style>
+/* VOICE: game show for a classroom board, bright but tidy
+   IDEA: a quiz-show stage: big question card, four coloured answer buttons, a countdown ring
+   PICTURE: the question card itself with the ring and team scoreboard
+   COLOUR and TYPE: navy stage, cream card, red/blue/amber/green answers; Times New Roman
+   LAYOUT: top bar (progress, teams), question, 2x2 answers, explanation strip */
+:root{--navy:#14213D;--cream:#FBF8F1;--ink:#14213D;--soft:#4A5568;--a:#C8452F;--b:#1F63A8;--c:#D99A00;--d:#2E7D4F;--amber:#F2B544}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--navy);color:var(--cream);font-family:'Times New Roman',Times,serif;display:flex;flex-direction:column;min-height:100vh;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px clamp(16px,3vw,40px);flex-wrap:wrap}
+.brand{font-weight:700;font-size:clamp(18px,1.6vw,26px);color:var(--amber)}
+.prog{display:flex;gap:6px}
+.prog i{width:clamp(14px,1.4vw,22px);height:clamp(14px,1.4vw,22px);border-radius:50%;background:#2E3B5C;display:block}
+.prog i.done{background:var(--amber)}.prog i.now{background:#fff}
+.teams{display:flex;gap:10px}
+.team{display:flex;align-items:center;gap:8px;background:#22305A;border-radius:40px;padding:6px 8px 6px 16px;font-size:clamp(16px,1.4vw,22px)}
+.team b{font-size:clamp(20px,1.8vw,30px);min-width:1.4em;text-align:center}
+.team button{width:clamp(32px,2.6vw,42px);height:clamp(32px,2.6vw,42px);border-radius:50%;border:0;background:#3A4A74;color:#fff;font-size:20px;font-weight:700}
+.team button:disabled{opacity:.25;cursor:default}
+.team.flash{animation:fl .5s}
+@keyframes fl{50%{background:var(--amber);color:var(--navy)}}
+main{flex:1;display:flex;flex-direction:column;gap:clamp(12px,1.6vw,22px);padding:0 clamp(16px,3vw,40px) clamp(16px,2vw,28px)}
+.card{background:var(--cream);color:var(--ink);border-radius:24px;padding:clamp(18px,2.4vw,36px) clamp(20px,3vw,48px);display:flex;align-items:center;gap:clamp(16px,2.4vw,40px);min-height:clamp(150px,24vh,260px)}
+.qn{font-size:clamp(20px,1.6vw,26px);color:#C8452F;font-weight:700;margin:0 0 6px}
+.q{font-size:clamp(28px,3.6vw,58px);line-height:1.15;font-weight:700;margin:0;text-wrap:balance}
+.ring{flex:none;width:clamp(90px,9vw,150px);height:clamp(90px,9vw,150px);position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(34px,3.6vw,60px);font-weight:700}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.4vw,20px);flex:1}
+.ans{border:0;border-radius:20px;color:#fff;display:flex;align-items:center;gap:clamp(12px,1.4vw,22px);padding:clamp(14px,1.8vw,26px) clamp(16px,2vw,30px);font-size:clamp(24px,2.7vw,44px);font-weight:700;text-align:left;line-height:1.15;min-height:clamp(80px,13vh,150px);transition:opacity .3s,transform .3s}
+.ans .k{flex:none;width:clamp(44px,4vw,66px);height:clamp(44px,4vw,66px);border-radius:14px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:.9em}
+.ans:nth-child(1){background:var(--a)}.ans:nth-child(2){background:var(--b)}.ans:nth-child(3){background:var(--c);color:#14213D}.ans:nth-child(4){background:var(--d)}
+.ans.dim{opacity:.22}
+.ans.ok{transform:scale(1.03);box-shadow:0 0 0 6px #fff}
+.ans .mark{margin-left:auto;font-size:.8em;background:#fff;color:#14213D;border-radius:30px;padding:4px 14px;display:none}
+.ans.ok .mark{display:block}
+.bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.exp{flex:1;background:#22305A;border-radius:16px;padding:14px 22px;font-size:clamp(20px,1.8vw,30px);min-height:2.2em;visibility:hidden}
+.exp.on{visibility:visible}
+.btn{border:0;border-radius:40px;padding:14px 30px;font-size:clamp(20px,1.7vw,28px);font-weight:700;background:var(--amber);color:var(--navy)}
+.btn.ghost{background:transparent;color:var(--cream);border:2px solid #3A4A74}
+.screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(14px,2vw,26px);padding:24px}
+.screen h1{font-size:clamp(40px,5.6vw,90px);line-height:1.05;margin:0;text-wrap:balance}
+.screen p{font-size:clamp(20px,2vw,32px);margin:0;color:#D9E2EE;max-width:1000px}
+.keys{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.keys span{display:flex;align-items:center;gap:10px;font-size:clamp(18px,1.6vw,26px);background:#22305A;border-radius:14px;padding:10px 18px}
+.keys i{width:26px;height:26px;border-radius:7px;display:block}
+.podium{display:flex;gap:clamp(14px,3vw,48px);align-items:flex-end;justify-content:center}
+.pod{display:flex;flex-direction:column;align-items:center;gap:10px}
+.pod .col{width:clamp(120px,14vw,220px);border-radius:18px 18px 0 0;background:#22305A;display:flex;align-items:flex-start;justify-content:center;padding-top:14px;font-size:clamp(36px,4vw,70px);font-weight:700;color:var(--amber)}
+.pod.win .col{background:var(--amber);color:var(--navy)}
+.pod b{font-size:clamp(22px,2.2vw,36px)}
+.hide{display:none!important}
+@media(max-width:700px){.answers{grid-template-columns:1fr}.card{flex-direction:column;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.ans{transition:none}.team.flash{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">Викторина · Үйкеліс</span>
+  <div class="prog" id="prog" aria-label="Сұрақтар"></div>
+  <div class="teams" id="teams"></div>
+</header>
+
+<section class="screen" id="start">
+  <h1>Өзіңді тексер!</h1>
+  <p>10 сұрақ · әр сұраққа 20 секунд. Топтар жауапты түсті картамен немесе қол көтеріп көрсетеді.</p>
+  <div class="keys">
+    <span><i style="background:#C8452F"></i>A</span><span><i style="background:#1F63A8"></i>B</span><span><i style="background:#D99A00"></i>C</span><span><i style="background:#2E7D4F"></i>D</span>
+  </div>
+  <button class="btn" id="go">Бастау</button>
+  <p style="font-size:clamp(16px,1.3vw,20px)">Пернелер: бос орын – келесі, Enter – жауапты көрсету, 1–4 – жауап таңдау. Топ ұпайы: «+» батырмасы.</p>
+</section>
+
+<main id="game" class="hide">
+  <div class="card">
+    <div style="flex:1">
+      <p class="qn" id="qn"></p>
+      <p class="q" id="q"></p>
+    </div>
+    <div class="ring" aria-live="polite">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="#E2DCCD" stroke-width="10"/><circle id="arc" cx="50" cy="50" r="44" fill="none" stroke="#C8452F" stroke-width="10" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg>
+      <span id="sec">20</span>
+    </div>
+  </div>
+  <div class="answers" id="answers"></div>
+  <div class="bar">
+    <div class="exp" id="exp"></div>
+    <button class="btn ghost" id="show">Жауапты көрсету</button>
+    <button class="btn" id="next">Келесі →</button>
+  </div>
+</main>
+
+<section class="screen hide" id="end">
+  <h1>Жарайсыңдар!</h1>
+  <div class="podium" id="podium"></div>
+  <p id="endtxt"></p>
+  <button class="btn ghost" id="again">Қайта бастау</button>
+</section>
+
+<script>
+{
+const Q=[
+ {q:'Үйкеліс күші қалай бағытталған?',a:['Қозғалыс бағытымен','Қозғалысқа қарсы','Жоғары','Жердің центріне'],r:1,e:'Үйкеліс күші әрқашан қозғалысқа (немесе қозғалуға тырысуға) қарсы бағытталады.'},
+ {q:'Үйкеліс күші қандай бірлікпен өлшенеді?',a:['кг','Н (ньютон)','м/с','Н/кг'],r:1,e:'Үйкеліс – күш, сондықтан ньютонмен өлшенеді.'},
+ {q:'Үйкеліс күшін қандай құралмен өлшейміз?',a:['Таразымен','Сызғышпен','Динамометрмен','Термометрмен'],r:2,e:'Білеушені динамометрмен бірқалыпты тартсақ, ол үйкеліс күшін көрсетеді.'},
+ {q:'Үйкелістің ең аз түрі қайсы?',a:['Тыныштық үйкелісі','Сырғанау үйкелісі','Домалау үйкелісі','Бәрі бірдей'],r:2,e:'Домалау үйкелісі сырғанау үйкелісінен әлдеқайда аз. Сондықтан дөңгелек пен подшипник қолданылады.'},
+ {q:'Білеушенің үстіне жүк қойсақ, үйкеліс күші…',a:['азаяды','өзгермейді','артады','нөлге тең болады'],r:2,e:'Қысым күші артқан сайын үйкеліс күші де артады.'},
+ {q:'Қай бетте үйкеліс ең аз?',a:['Құмқағаз','Асфальт','Мұз','Резеңке'],r:2,e:'Мұздың беті тегіс әрі сырғақ – үйкеліс өте аз.'},
+ {q:'Қай мысалда үйкеліс ПАЙДАЛЫ?',a:['Двигатель бөлшектерінің тозуы','Көлік тежегішінің жұмысы','Есік топсасының сықырлауы','Шынжырдың қызуы'],r:1,e:'Тежегіш үйкеліс арқылы көлікті тоқтатады – бұл пайдасы.'},
+ {q:'Техникада үйкелісті АЗАЙТУ үшін не істейді?',a:['Құм себеді','Шип орнатады','Бөлшектерді майлайды','Бедерлі протектор жасайды'],r:2,e:'Май беттердің бұдырларын бөліп, үйкелісті азайтады. Қалғандары үйкелісті арттырады.'},
+ {q:'Қыста көлікке неге шипті шина орнатады?',a:['Жылдамдықты арттыру үшін','Мұзда үйкелісті арттыру үшін','Бензин үнемдеу үшін','Шу азайту үшін'],r:1,e:'Шиптер мұзға кіріп, ілінісуді – үйкелісті арттырады.'},
+ {q:'Подшипник не үшін қажет?',a:['Сырғанауды домалаумен алмастыру үшін','Үйкелісті арттыру үшін','Бөлшекті ауырлату үшін','Жылу шығару үшін'],r:0,e:'Подшипниктегі шариктер домалайды – үйкеліс азаяды, бөлшектер аз тозады.'}
+];
+const T=20, TEAMS=['1-топ','2-топ','3-топ'];
+let i=0, left=T, timer=null, shown=false, picked=-1, score=[0,0,0], given=[];
+const $=id=>document.getElementById(id);
+let ac=null;
+function beep(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+function teams(){
+  $('teams').innerHTML=TEAMS.map((t,k)=>`<div class="team" id="t${k}"><span>${t}</span><b>${score[k]}</b><button data-k="${k}" aria-label="${t}: +1 ұпай" ${(!shown||given[k])?'disabled':''}>+</button></div>`).join('');
+  $('teams').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(given[k])return;given[k]=true;score[k]++;teams();const el=$('t'+k);el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');});
+}
+function prog(){ $('prog').innerHTML=Q.map((_,k)=>`<i class="${k<i?'done':k===i?'now':''}"></i>`).join(''); }
+function render(){
+  const x=Q[i]; shown=false; picked=-1; given=[false,false,false]; left=T;
+  $('qn').textContent=`${i+1}-сұрақ / ${Q.length}`;
+  $('q').textContent=x.q;
+  $('answers').innerHTML=x.a.map((t,k)=>`<button class="ans" data-k="${k}"><span class="k">${'ABCD'[k]}</span><span></span><span class="mark">Дұрыс</span></button>`).join('');
+  $('answers').querySelectorAll('.ans').forEach((b,k)=>{b.children[1].textContent=x.a[k];b.onclick=()=>{if(shown)return;picked=k;reveal();};});
+  $('exp').classList.remove('on'); $('exp').textContent='';
+  $('show').classList.remove('hide'); $('next').textContent=i===Q.length-1?'Нәтиже →':'Келесі →';
+  prog(); teams(); tick(); clearInterval(timer); timer=setInterval(tick,1000);
+}
+function tick(){
+  $('sec').textContent=left;
+  $('arc').setAttribute('stroke-dashoffset',String(276.5*(1-left/T)));
+  $('arc').setAttribute('stroke',left<=5?'#C8452F':'#1F63A8');
+  if(left<=3&&left>0) beep(660,.12);
+  if(left<=0){clearInterval(timer);reveal();return;}
+  left--;
+}
+function reveal(){
+  if(shown) return; shown=true; clearInterval(timer);
+  const x=Q[i];
+  $('answers').querySelectorAll('.ans').forEach((b,k)=>{b.classList.toggle('ok',k===x.r);b.classList.toggle('dim',k!==x.r);});
+  $('exp').textContent=(picked>=0?(picked===x.r?'Дұрыс! ':'Қате. '):'')+x.e; $('exp').classList.add('on');
+  $('show').classList.add('hide');
+  beep(picked<0||picked===x.r?880:220,.35);
+  teams();
+}
+function next(){
+  if(!shown){reveal();return;}
+  if(i<Q.length-1){i++;render();}else end();
+}
+function end(){
+  clearInterval(timer);
+  $('game').classList.add('hide'); $('end').classList.remove('hide');
+  const max=Math.max(...score);
+  const order=[1,0,2];
+  $('podium').innerHTML=order.map(k=>`<div class="pod ${score[k]===max&&max>0?'win':''}"><div class="col" style="height:${80+score[k]*28}px">${score[k]}</div><b>${TEAMS[k]}</b></div>`).join('');
+  const w=TEAMS.filter((_,k)=>score[k]===max);
+  $('endtxt').textContent=max>0?(w.length>1?'Жеңімпаздар: '+w.join(', '):'Жеңімпаз: '+w[0])+' · '+max+' ұпай':'Ұпай берілмеді.';
+  i=Q.length; prog();
+}
+$('go').onclick=()=>{ $('start').classList.add('hide'); $('game').classList.remove('hide'); i=0; score=[0,0,0]; render(); };
+$('again').onclick=()=>{ $('end').classList.add('hide'); $('start').classList.remove('hide'); score=[0,0,0]; i=0; prog(); teams(); };
+$('show').onclick=reveal; $('next').onclick=next;
+document.addEventListener('keydown',e=>{
+  if($('game').classList.contains('hide')) return;
+  if(e.key===' '){e.preventDefault();next();}
+  else if(e.key==='Enter'){e.preventDefault();reveal();}
+  else if(['1','2','3','4'].includes(e.key)&&!shown){picked=+e.key-1;reveal();}
+});
+prog(); teams();
+}
+</script>
+</body>
+</html>
