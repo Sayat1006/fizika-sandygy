@@ -1,23 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
-import { askAi, type AiMsg, type Lesson } from '../../lib/data';
+import { askAi, type AiLesson, type AiMsg } from '../../lib/data';
+import { makeDocx, saveBlob } from '../../lib/docx';
 import { useOnline } from '../../lib/offline';
 import { IcAi, IcBusy, IcClose, IcSend } from '../../ui/icons';
 import { useToast } from '../../ui/kit';
 
-const STARTERS = [
-  'Ертеңгі сабаққа қызықты кіріспе ойлап бер',
-  'Ата-аналарға хабарландыру жазып бер',
-  'Ньютонның 2-заңына 5 есеп құрастыр',
-  'Сабақта қолдануға белсенді әдістер ұсын',
-];
+const STARTERS = {
+  cabinet: [
+    'Ертеңгі сабаққа қызықты кіріспе ойлап бер',
+    'Ата-аналарға хабарландыру жазып бер',
+    'Ньютонның 2-заңына 5 есеп құрастыр',
+    'Сабақта қолдануға белсенді әдістер ұсын',
+  ],
+  board: [
+    'Осы тақырыпқа сыныпқа 3 жылдам сұрақ бер',
+    'Осы тақырыпты қарапайым мысалмен түсіндір',
+    'Осы тақырыпқа тақтада шешетін бір есеп бер',
+    'Сабақ соңында рефлексияға 2 сұрақ ұсын',
+  ],
+};
 const MAX_KEEP = 40;
 const clean = (s: string) => s.replace(/\*\*/g, '').replace(/^#+\s*/gm, '');
 const load = (k: string): AiMsg[] => { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a.slice(-MAX_KEEP) : []; } catch { return []; } };
+const fileName = (q: string) => `ЖИ — ${q.replace(/[\\/:*?"<>|\n\r]+/g, ' ').trim().slice(0, 50) || 'жауап'}.docx`;
 
-/** Сабақтас ЖИ: кабинеттің оң жақ төменгі бұрышындағы батырма → жанынан ашылатын чат.
- *  Жалпы көмекші (сабаққа ғана байланбайды); таңдалған сабақты контекст ретінде қосуға болады.
+/** Сабақтас ЖИ: жанынан ашылатын чат.
+ *  cabinet — оң жақ төменгі бұрыштағы дөңгелек батырма; board — тақтаның құралдар жолағындағы батырма.
+ *  Жауап ағынмен (әріп-әріппен) шығады; әр жауапты көшіруге немесе Word файл етіп жүктеуге болады.
  *  Әңгіме осы құрылғыда сақталады (localStorage, мұғалім бойынша). */
-export default function AiChat({ uid, lesson }: { uid: string; lesson: Lesson | null }) {
+export default function AiChat({ uid, lesson, variant = 'cabinet' }: { uid: string; lesson: AiLesson | null; variant?: 'cabinet' | 'board' }) {
   const toast = useToast();
   const online = useOnline();
   const key = `fs-ai-chat:${uid}`;
@@ -25,25 +36,28 @@ export default function AiChat({ uid, lesson }: { uid: string; lesson: Lesson | 
   const [msgs, setMsgs] = useState<AiMsg[]>(() => load(key));
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
+  const [streaming, setStreaming] = useState(false);
   const [left, setLeft] = useState<number | null>(null);
   const [useLesson, setUseLesson] = useState(true);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const stop = useRef<AbortController | null>(null);
 
-  useEffect(() => { try { localStorage.setItem(key, JSON.stringify(msgs.slice(-MAX_KEEP))); } catch { /* */ } }, [msgs, key]);
-  useEffect(() => { const el = log.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs, busy, open]);
-  useEffect(() => { if (open) setTimeout(() => input.current?.focus(), 250); }, [open]);
+  useEffect(() => { if (!busy) { try { localStorage.setItem(key, JSON.stringify(msgs.slice(-MAX_KEEP))); } catch { /* */ } } }, [msgs, key, busy]);
+  useEffect(() => { const el = log.current; if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight; }, [msgs, busy]);
+  useEffect(() => { const el = log.current; if (open && el) el.scrollTop = el.scrollHeight; if (open) setTimeout(() => input.current?.focus(), 250); }, [open]);
   useEffect(() => { setUseLesson(true); }, [lesson?.v, lesson?.n]);
   useEffect(() => {
     if (!open) return;
-    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
+    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
+    window.addEventListener('keydown', f, true); return () => window.removeEventListener('keydown', f, true);
   }, [open]);
   useEffect(() => { // телефонда ашық панель артындағы бет жылжымайды
-    if (!open || !matchMedia('(max-width: 640px)').matches) return;
+    if (!open || variant === 'board' || !matchMedia('(max-width: 640px)').matches) return;
     const o = document.body.style.overflow; document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = o; };
-  }, [open]);
+  }, [open, variant]);
+  useEffect(() => () => stop.current?.abort(), []);
 
   const ctx = useLesson ? lesson : null;
   const send = async (text: string) => {
@@ -51,49 +65,68 @@ export default function AiChat({ uid, lesson }: { uid: string; lesson: Lesson | 
     if (!text || busy) return;
     const history = msgs.slice(-12);
     setMsgs((m) => [...m, { role: 'user', content: text }]);
-    setQ(''); setBusy(true);
+    setQ(''); setBusy(true); setStreaming(false);
+    const ctl = new AbortController(); stop.current = ctl;
+    let got = false;
     try {
-      const r = await askAi(ctx, text, history);
-      setMsgs((m) => [...m, { role: 'assistant', content: clean(r.text) }]);
-      setLeft(r.left);
+      const r = await askAi(ctx, text, history, (t) => {
+        const c = clean(t);
+        if (!got) { got = true; setStreaming(true); setMsgs((m) => [...m, { role: 'assistant', content: c }]); }
+        else setMsgs((m) => [...m.slice(0, -1), { role: 'assistant', content: c }]);
+      }, ctl.signal);
+      if (r.left !== null) setLeft(r.left);
     } catch (e) {
-      setMsgs((m) => m.slice(0, -1)); setQ(text);
-      toast((e as Error).message);
+      if (ctl.signal.aborted) { /* мұғалім тоқтатты — жазылған бөлігі қалады */ }
+      else {
+        setMsgs((m) => (got ? m.slice(0, -2) : m.slice(0, -1))); setQ(text);
+        toast((e as Error).message);
+      }
     }
-    setBusy(false);
+    stop.current = null; setBusy(false); setStreaming(false);
   };
   const copy = async (t: string) => { try { await navigator.clipboard.writeText(t); toast('Көшірілді'); } catch { toast('Көшіру мүмкін болмады'); } };
-  const reset = () => { setMsgs([]); setQ(''); input.current?.focus(); };
+  const word = async (i: number) => {
+    const ask = [...msgs.slice(0, i)].reverse().find((m) => m.role === 'user')?.content || 'Сабақтас ЖИ';
+    try { saveBlob(await makeDocx(ask, msgs[i].content), fileName(ask)); toast('Word файлы жүктелді'); } catch { toast('Файл жасалмады'); }
+  };
+  const reset = () => { stop.current?.abort(); setMsgs([]); setQ(''); input.current?.focus(); };
+
+  const trigger = variant === 'board'
+    ? <button type="button" className="bd-ib bd-ai" aria-pressed={open} onClick={() => setOpen(!open)} aria-controls="aic" aria-label="Сабақтас ЖИ" title="Сабақтас ЖИ"><IcAi /></button>
+    : <button type="button" className={`aic-fab${open ? ' is-open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="aic" aria-label={open ? 'ЖИ-көмекшіні жабу' : 'ЖИ-көмекшіні ашу'} title="Сабақтас ЖИ"><IcAi /></button>;
 
   return (
     <>
-      <button type="button" className={`aic-fab${open ? ' is-open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="aic" aria-label={open ? 'ЖИ-көмекшіні жабу' : 'ЖИ-көмекшіні ашу'} title="Сабақтас ЖИ">
-        {open ? <IcClose /> : <IcAi />}
-      </button>
-      <section id="aic" className={`aic${open ? ' is-open' : ''}`} aria-label="Сабақтас ЖИ" aria-hidden={!open} inert={!open ? true : undefined}>
+      {trigger}
+      <section id="aic" className={`aic aic--${variant}${open ? ' is-open' : ''}`} aria-label="Сабақтас ЖИ" aria-hidden={!open} inert={!open ? true : undefined}>
         <header className="aic__head">
           <span className="aic__logo"><IcAi /></span>
           <div className="aic__ttl"><b>Сабақтас ЖИ</b><small>Мұғалімнің көмекшісі</small></div>
-          {!!msgs.length && <button type="button" className="aic__new" onClick={reset} disabled={busy}>Жаңа чат</button>}
-          <button type="button" className="icon-btn" onClick={() => setOpen(false)} aria-label="Жабу"><IcClose /></button>
+          {!!msgs.length && <button type="button" className="aic__new" onClick={reset}>Жаңа чат</button>}
+          <button type="button" className="aic__x" onClick={() => setOpen(false)} aria-label="Жабу"><IcClose /></button>
         </header>
 
         <div className="aic__log" ref={log} aria-live="polite">
           {!msgs.length && (
             <div className="aic__hi">
-              <p><b>Сәлеметсіз бе!</b> Сабақ жоспарлау, тапсырма, есеп, бағалау, хабарландыру немесе сайтты қолдану туралы кез келген сұрақ қойыңыз.</p>
+              <p><b>Сәлеметсіз бе!</b> {variant === 'board' ? 'Сабақ үстінде керек нәрсені сұраңыз: сұрақ, есеп, түсіндірме, мысал.' : 'Сабақ жоспарлау, тапсырма, есеп, бағалау, хабарландыру немесе сайтты қолдану туралы кез келген сұрақ қойыңыз.'}</p>
               <div className="aic__starters">
-                {STARTERS.map((s) => <button key={s} type="button" onClick={() => send(s)} disabled={busy || !online}>{s}</button>)}
+                {STARTERS[variant].map((s) => <button key={s} type="button" onClick={() => send(s)} disabled={busy || !online}>{s}</button>)}
               </div>
             </div>
           )}
           {msgs.map((m, i) => (
             <div key={i} className={`aic__m aic__m--${m.role === 'user' ? 'u' : 'a'}`}>
-              <div className="aic__txt">{m.content}</div>
-              {m.role === 'assistant' && <button type="button" className="aic__copy" onClick={() => copy(m.content)}>Көшіру</button>}
+              <div className="aic__txt">{m.content}{streaming && i === msgs.length - 1 && <i className="aic__caret" aria-hidden />}</div>
+              {m.role === 'assistant' && !(busy && i === msgs.length - 1) && (
+                <div className="aic__acts">
+                  <button type="button" onClick={() => copy(m.content)}>Көшіру</button>
+                  <button type="button" onClick={() => word(i)}>Word файл</button>
+                </div>
+              )}
             </div>
           ))}
-          {busy && <div className="aic__m aic__m--a aic__m--wait" role="status"><IcBusy className="spin" />Жазып жатыр…</div>}
+          {busy && !streaming && <div className="aic__m aic__m--a aic__m--wait" role="status"><IcBusy className="spin" />Ойланып жатыр…</div>}
         </div>
 
         <footer className="aic__foot">
@@ -107,8 +140,10 @@ export default function AiChat({ uid, lesson }: { uid: string; lesson: Lesson | 
             <textarea ref={input} className="aic__in" rows={1} value={q} maxLength={2000} disabled={!online}
               placeholder={online ? 'Сұрағыңызды жазыңыз…' : 'Интернет жоқ'} aria-label="ЖИ-ге хабарлама"
               onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(q); } }} />
-            <button className="aic__send" type="submit" disabled={busy || !q.trim() || !online} aria-label="Жіберу"><IcSend /></button>
+              onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(q); } }} />
+            {busy
+              ? <button className="aic__send aic__send--stop" type="button" onClick={() => stop.current?.abort()} aria-label="Тоқтату"><i /></button>
+              : <button className="aic__send" type="submit" disabled={!q.trim() || !online} aria-label="Жіберу"><IcSend /></button>}
           </form>
           <p className="aic__note">ЖИ қателесуі мүмкін, маңызды деректерді тексеріңіз.{left !== null ? ` Бүгін тағы ${left} сұрау.` : ''}</p>
         </footer>

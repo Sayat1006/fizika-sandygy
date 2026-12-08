@@ -31,7 +31,7 @@ const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced
 const S = (d: string, fill = false) => <svg viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke={fill ? 'none' : 'currentColor'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const PENS = [['#111111', 'Қара'], ['#0A84FF', 'Көк'], ['#FF3B30', 'Қызыл']] as const;
 
-export default function BoardView({ data, back, livePanel, banner }: { data: BoardData; back: ReactNode; livePanel?: (p: LiveProps) => ReactNode; banner?: ReactNode }) {
+export default function BoardView({ data, back, livePanel, banner, aiTool }: { data: BoardData; back: ReactNode; livePanel?: (p: LiveProps) => ReactNode; banner?: ReactNode; aiTool?: ReactNode }) {
   const { lesson, pages, deck, stages, videos, lab } = data, grade = lesson.grade;
   const [src, setSrc] = useState<Src>(pages.pres.length ? 'pres' : 'board');
 
@@ -283,6 +283,7 @@ export default function BoardView({ data, back, livePanel, banner }: { data: Boa
             {S('M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2')}{names.length > 0 && <em>{names.length}</em>}</button>}
           <button className="bd-ib" type="button" aria-pressed={notes} onClick={() => { setNotes(!notes); setLiveOpen(false); }} aria-label="Мұғалім жазбасы">{S('M5 4h14v16H5zM9 8h6M9 12h6M9 16h4')}</button>
           <button className="bd-ib" type="button" onClick={() => setPop('pick')} aria-label="Кездейсоқ оқушы">{S('M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM8.5 8.5h.01M15.5 15.5h.01M12 12h.01')}</button>
+          {aiTool}
           <button className="bd-ib" type="button" onClick={() => setPop('timer')} aria-label="Таймер">{S('M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2.5M9 2h6')}</button>
         </div>
       </div>

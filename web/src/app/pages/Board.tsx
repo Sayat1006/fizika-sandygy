@@ -8,6 +8,7 @@ import { videosOf } from '../lib/videos';
 import { IcChevronL } from '../ui/icons';
 import BoardView, { type BoardData } from './board/BoardView';
 import LivePanel from './board/LivePanel';
+import AiChat from './cabinet/AiChat';
 
 /* Тақта (сайтта): сабақтың деректерін API-дан жүктеп, BoardView-ға береді. */
 export default function Board() {
@@ -16,6 +17,7 @@ export default function Board() {
   const [fatal, setFatal] = useState<{ title: string; text: string; to: string; label: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<BoardData | null>(null);
+  const [aiLesson, setAiLesson] = useState<{ v: string; n: number; topic: string; bolim?: string } | null>(null);
   const online = useOnline();
 
   /* ───────── жүктеу ───────── */
@@ -47,6 +49,7 @@ export default function Board() {
       if (deck) p.pres = deck.slides.map((_, k) => `deck:${k}`);
       const exp = labOf({ ...l, v: V })?.exp;
       setData({ lesson: { grade, disp: l.disp, topic: l.topic }, pages: p, deck, stages: plan.stages || [], videos: vids, lab: exp ? `/lab/experiments/${exp}?embed=1` : null });
+      setAiLesson({ v: V, n: N, topic: l.topic, bolim: l.bolim });
       document.title = `${l.topic} · Тақта`;
       setLoading(false);
       try { localStorage.setItem('fs-board-opened', '1'); } catch { /* */ }
@@ -74,6 +77,7 @@ export default function Board() {
   return (
     <BoardView data={data} back={<Link className="bd-ib" to="/app" aria-label="Кабинетке оралу"><IcChevronL /></Link>}
       livePanel={(p) => <LivePanel {...p} />}
+      aiTool={session && online ? <AiChat uid={session.user.id} lesson={aiLesson} variant="board" /> : null}
       banner={!online && <div className="bd-offline" role="status">Интернет жоқ — сақталған нұсқа ашық. Оқушылардың телефоны қосылмайды.</div>} />
   );
 }

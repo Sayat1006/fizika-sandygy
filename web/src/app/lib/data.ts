@@ -98,14 +98,22 @@ export async function lessonDeck(v: string, n: number): Promise<import('../deck/
 
 /* ───────── Сабақтас ЖИ (api/ai.js) ───────── */
 export interface AiMsg { role: 'user' | 'assistant'; content: string }
-/** ЖИ-чат: хабарлама + алдыңғы әңгіме; lesson берілсе — сол сабақ контекст ретінде. left — бүгін қалған сұрау саны */
-export async function askAi(lesson: Lesson | null, q: string, history: AiMsg[] = []): Promise<{ text: string; left: number }> {
+/** ЖИ-ге контекст ретінде берілетін сабақ (кабинетте таңдалған немесе тақтада ашық) */
+export interface AiLesson { v: string; n: number; topic: string; bolim?: string }
+/** ЖИ-чат: жауап ағынмен келеді — onText(әзірге жиналған мәтін). left — бүгін қалған сұрау саны */
+export async function askAi(lesson: AiLesson | null, q: string, history: AiMsg[], onText: (t: string) => void, signal?: AbortSignal): Promise<{ text: string; left: number | null }> {
   const r = await fetch('/api/ai', {
-    method: 'POST',
+    method: 'POST', signal,
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await token()) },
     body: JSON.stringify({ q, history, ...(lesson ? { v: lesson.v, n: lesson.n, topic: lesson.topic, bolim: lesson.bolim } : {}) }),
   });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'ЖИ жауап бере алмады.');
-  return j;
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'ЖИ жауап бере алмады.'); }
+  const left = r.headers.get('X-AI-Left'); let text = '';
+  if (r.body) {
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    for (;;) { const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); onText(text); }
+    text += dec.decode(); onText(text);
+  } else { text = await r.text(); onText(text); }
+  if (!text.trim()) throw new Error('ЖИ бос жауап берді. Қайталап көріңіз.');
+  return { text, left: left === null ? null : parseInt(left, 10) };
 }

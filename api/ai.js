@@ -58,44 +58,56 @@ async function claude(system, messages) {
   return (j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('\n').trim();
 }
 
-async function geminiOnce(model, system, messages, ms) {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), ms);
-  try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      signal: ctl.signal,
-      headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-        generationConfig: { maxOutputTokens: 4000, temperature: 0.6, thinkingConfig: { thinkingLevel: 'low' } },
-      }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw httpErr(r.status, j.error && j.error.message);
-    const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
-    return parts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('').trim();
-  } catch (e) {
-    if (e.name === 'AbortError') throw httpErr(504, `${model}: timeout`);
-    throw e;
-  } finally { clearTimeout(t); }
-}
-
-async function gemini(system, messages) {
-  const end = Date.now() + 50000;
+// Gemini ағыны: бос емес/баяу модельде келесісіне ауысады. Бірінші жауап келгенде ағынның reader-ін қайтарады.
+async function geminiOpen(system, messages, deadline) {
   let last;
   for (const model of GEMINI_MODELS) {
-    const left = end - Date.now();
-    if (left < 5000) break;
-    try { return await geminiOnce(model, system, messages, Math.min(25000, left)); }
-    catch (e) {
-      last = e;
-      console.error('ai', model, e.status, e.message);
-      if (![429, 500, 503, 504].includes(e.status)) throw e; // кілт/сұраныс қатесі — басқа модель көмектеспейді
+    const left = deadline - Date.now();
+    if (left < 8000) break;
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), Math.min(20000, left - 5000));
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+        method: 'POST',
+        signal: ctl.signal,
+        headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+          generationConfig: { maxOutputTokens: 4000, temperature: 0.6, thinkingConfig: { thinkingLevel: 'low' } },
+        }),
+      });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw httpErr(r.status, j.error && j.error.message); }
+      clearTimeout(t);
+      return { reader: r.body.getReader(), ctl, model };
+    } catch (e) {
+      clearTimeout(t);
+      last = e.name === 'AbortError' ? httpErr(504, `${model}: timeout`) : e;
+      console.error('ai', model, last.status, last.message);
+      if (![429, 500, 503, 504].includes(last.status)) throw last; // кілт/сұраныс қатесі — басқа модель көмектеспейді
     }
   }
   throw last || httpErr(503, 'no model');
+}
+
+// SSE жолдарынан мәтін бөліктерін алу
+async function* geminiChunks(reader) {
+  const dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith('data:')) continue;
+      let j; try { j = JSON.parse(line.slice(5)); } catch (_) { continue; }
+      const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+      const t = parts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('');
+      if (t) yield t;
+    }
+  }
 }
 
 module.exports = async (req, res) => {
@@ -152,19 +164,48 @@ Accuracy: check every number, unit and formula; g = 9,8 Н/кг unless told othe
     const messages = [...history, { role: 'user', content: q }];
     while (messages.length && messages[0].role !== 'user') messages.shift();
 
-    let text;
-    try { text = process.env.GEMINI_API_KEY ? await gemini(system, messages) : await claude(system, messages); }
-    catch (e) {
+    const deadline = Date.now() + 56000;
+    const record = () => (table
+      ? sb('/rest/v1/ai_usage', token, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: user.id, variant: v || null, n: n || null, mode: 'chat' }) }).catch(() => {})
+      : (mem.set(user.id, [...(mem.get(user.id) || []), Date.now()].slice(-DAILY - 1)), null));
+    const start = () => {
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store, no-transform');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.setHeader('X-AI-Left', String(Math.max(0, DAILY - used - 1)));
+      if (res.flushHeaders) res.flushHeaders();
+    };
+    const busyErr = (e) => {
       console.error('ai', e.status, e.message);
-      if (e.status === 429 || e.status === 503 || e.status === 529) return fail(res, 503, 'ЖИ қазір бос емес. Бір минуттан соң қайталаңыз.');
+      if (e.status === 429 || e.status === 503 || e.status === 504 || e.status === 529) return fail(res, 503, 'ЖИ қазір бос емес. Бір минуттан соң қайталаңыз.');
       return fail(res, 502, 'ЖИ жауап бере алмады. Кейінірек қайталап көріңіз.');
+    };
+
+    if (!process.env.GEMINI_API_KEY) { // Claude: бір жауаппен
+      let text;
+      try { text = await claude(system, messages); } catch (e) { return busyErr(e); }
+      if (!text) return fail(res, 502, 'ЖИ бос жауап берді. Қайталап көріңіз.');
+      await record(); start(); return res.end(text);
     }
-    if (!text) return fail(res, 502, 'ЖИ бос жауап берді. Қайталап көріңіз.');
 
-    if (table) await sb('/rest/v1/ai_usage', token, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: user.id, variant: v || null, n: n || null, mode: 'chat' }) }).catch(() => {});
-    else mem.set(user.id, [...(mem.get(user.id) || []), Date.now()].slice(-DAILY - 1));
-
-    return send(res, 200, { text, left: Math.max(0, DAILY - used - 1) });
+    let st;
+    try { st = await geminiOpen(system, messages, deadline); } catch (e) { return busyErr(e); }
+    const kill = setTimeout(() => st.ctl.abort(), Math.max(1000, deadline - Date.now()));
+    let wrote = 0, started = false;
+    try {
+      for await (const t of geminiChunks(st.reader)) {
+        if (!started) { started = true; await record(); start(); }
+        res.write(t); wrote += t.length;
+      }
+    } catch (e) {
+      console.error('ai stream', st.model, e.name, e.message);
+      if (!started) { clearTimeout(kill); return busyErr(e.name === 'AbortError' ? httpErr(504, 'timeout') : e); }
+      res.write('\n\n[Жауап үзіліп қалды. Қайталап сұраңыз.]');
+    }
+    clearTimeout(kill);
+    if (!started) return fail(res, 502, 'ЖИ бос жауап берді. Қайталап көріңіз.');
+    return res.end();
   } catch (e) {
     console.error(e);
     return fail(res, 500, 'Сервер қатесі. Кейінірек қайталап көріңіз.');

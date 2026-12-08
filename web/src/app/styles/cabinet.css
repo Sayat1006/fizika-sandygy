@@ -436,7 +436,19 @@ html[data-mode="class"] { --ok: #3ddc84; --warn-bg: #2a1f0e; --warn: #ffb340; }
 .aic__m--wait { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-2); }
 .aic__m--wait svg { width: 16px; height: 16px; }
 .aic__txt { white-space: pre-wrap; overflow-wrap: anywhere; }
-.aic__copy { display: block; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; min-height: 28px; }
+.aic__acts { display: flex; gap: 14px; margin-top: 6px; }
+.aic__acts button { padding: 0; border: 0; background: none; color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; min-height: 28px; }
+.aic__acts button:hover { text-decoration: underline; }
+.aic__caret { display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px; border-radius: 2px; background: var(--accent); animation: aic-blink 1s steps(2, start) infinite; }
+@keyframes aic-blink { to { visibility: hidden; } }
+.aic__x { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--fg-2); cursor: pointer; }
+.aic__x:hover { background: var(--bg-2); color: var(--fg); }
+.aic__x svg { width: 20px; height: 20px; }
+.aic__send--stop i { width: 12px; height: 12px; border-radius: 3px; background: currentColor; }
+.aic { -webkit-user-select: text; user-select: text; }
+/* тақтада: құралдар жолағының үстінде, тақтаның қараңғы түсімен */
+.aic--board { top: 84px; bottom: 90px; width: min(440px, calc(100vw - 24px)); color-scheme: dark; }
+.bd-ai svg { width: 24px; height: 24px; }
 
 .aic__foot { display: grid; gap: 8px; padding: 10px 14px 14px; border-top: 1px solid var(--line); }
 .aic__ctx { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--fg-3); cursor: pointer; min-width: 0; }
