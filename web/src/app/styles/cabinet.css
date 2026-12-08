@@ -404,9 +404,9 @@ html[data-mode="class"] { --ok: #3ddc84; --warn-bg: #2a1f0e; --warn: #ffb340; }
 .act__mini:hover { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
 
 /* Сабақтас ЖИ: оң жақ төменгі батырма + жанынан ашылатын чат (AiChat) */
-.aic-fab { position: fixed; z-index: 70; right: max(20px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); font: 700 16px var(--font, inherit); cursor: pointer; box-shadow: 0 10px 28px -10px color-mix(in srgb, var(--accent) 70%, transparent), 0 2px 6px rgba(0,0,0,.12); transition: transform var(--d-1), opacity var(--d-1), background var(--d-1); }
+.aic-fab { position: fixed; z-index: 70; right: max(20px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); font: 700 16px var(--font, inherit); cursor: pointer; box-shadow: 0 10px 28px -10px color-mix(in srgb, var(--accent) 70%, transparent), 0 2px 6px rgba(0,0,0,.12); transition: transform var(--d-1), opacity var(--d-1), background var(--d-1); }
 .aic-fab:hover { background: var(--accent-hover); transform: translateY(-1px); }
-.aic-fab svg { width: 22px; height: 22px; }
+.aic-fab svg { width: 26px; height: 26px; }
 .aic-fab.is-open { opacity: 0; pointer-events: none; transform: scale(.9); }
 
 .aic { position: fixed; z-index: 80; top: 12px; right: 12px; bottom: 12px; width: min(420px, calc(100vw - 24px)); display: flex; flex-direction: column; border-radius: var(--r-xl); background: var(--bg); box-shadow: 0 0 0 1px var(--line), var(--shadow-3); overflow: hidden; transform: translateX(calc(100% + 24px)); visibility: hidden; transition: transform 0.45s var(--out), visibility 0s linear 0.45s; }

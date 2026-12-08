@@ -67,8 +67,8 @@ export default function AiChat({ uid, lesson }: { uid: string; lesson: Lesson | 
 
   return (
     <>
-      <button type="button" className={`aic-fab${open ? ' is-open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="aic" aria-label={open ? 'ЖИ-көмекшіні жабу' : 'ЖИ-көмекшіні ашу'}>
-        {open ? <IcClose /> : <IcAi />}<span>ЖИ</span>
+      <button type="button" className={`aic-fab${open ? ' is-open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="aic" aria-label={open ? 'ЖИ-көмекшіні жабу' : 'ЖИ-көмекшіні ашу'} title="Сабақтас ЖИ">
+        {open ? <IcClose /> : <IcAi />}
       </button>
       <section id="aic" className={`aic${open ? ' is-open' : ''}`} aria-label="Сабақтас ЖИ" aria-hidden={!open} inert={!open ? true : undefined}>
         <header className="aic__head">
