@@ -12,7 +12,7 @@ begin
   if p_grades is null or array_length(p_grades, 1) is null then raise exception 'Кемінде бір сыныпты таңдаңыз'; end if;
   foreach g in array (select array_agg(distinct x) from unnest(p_grades) x) loop
     if g < 7 or g > 11 then raise exception 'Сынып 7–11 аралығында болуы керек'; end if;
-    update subscriptions set paid_until = p_until, trial = false where user_id = p_user and grade = g;
+    update subscriptions set paid_until = p_until, trial = false, updated_at = now() where user_id = p_user and grade = g;
     if not found then
       insert into subscriptions (user_id, grade, paid_until, trial) values (p_user, g, p_until, false);
     end if;
@@ -28,7 +28,7 @@ returns int language plpgsql security definer set search_path to 'public' as $$
 declare n int;
 begin
   if not is_admin() then raise exception 'Тек әкімшіге рұқсат етілген'; end if;
-  update subscriptions set paid_until = kz_today() - 1
+  update subscriptions set paid_until = kz_today() - 1, updated_at = now()
    where user_id = p_user and paid_until >= kz_today() and (p_grades is null or grade = any (p_grades));
   get diagnostics n = row_count;
   return n;
