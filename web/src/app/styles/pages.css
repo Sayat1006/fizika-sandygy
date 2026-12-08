@@ -320,3 +320,14 @@
 .inbox__chat .bubble:not(.bubble--me) { background: var(--bg); }
 .inbox__chat .chat__day { background: var(--bg); }
 .inbox__head { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+
+/* Әкімші: жазылымды басқару терезесі */
+.subm { display: grid; gap: 14px; padding: 4px 22px 22px; }
+.subm__list { display: grid; gap: 6px; }
+.subm__row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; background: var(--bg-2); }
+.subm__row b { min-width: 84px; }
+.subm__rm { margin-left: auto; color: var(--err, #d92d20); }
+.subm__grades { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.subm__g { cursor: pointer; border: 0; min-height: 36px; padding: 6px 14px; }
+.subm__g.is-on { background: var(--accent); color: var(--on-accent); }
+.subm__all { color: var(--err, #d92d20); justify-self: start; }
