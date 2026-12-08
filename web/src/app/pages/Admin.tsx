@@ -2,11 +2,74 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { useAccount } from '../lib/account';
 import { CONFIG, VARIANT, week } from '../lib/config';
 import { KIND_LABEL, accountFn, dmy, money, sb, type DownloadRow, type Lesson, type PayRequest, type Profile, type Sub, loadLessons } from '../lib/data';
-import { Note, PasswordInput, Segmented, useToast } from '../ui/kit';
+import { Note, PasswordInput, Segmented, Sheet, useToast } from '../ui/kit';
 import { AccountNav, Footer } from '../ui/Layout';
 import { allReviews, deleteReview, setApproved, type Review } from '../lib/reviews';
 import { AdminPrices, AdminPromos } from './AdminPricing';
 import { AdminInbox, AdminNotices } from './AdminComms';
+
+const GRADES = [7, 8, 9, 10, 11];
+const addMonths = (iso: string, m: number) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + m); return d.toISOString().slice(0, 10); };
+/** оқу жылының соңы: 31 мамыр (маусымнан бастап — келесі жылдың) */
+const yearEnd = (iso: string) => { const y = +iso.slice(0, 4), m = +iso.slice(5, 7); return `${m >= 6 ? y + 1 : y}-05-31`; };
+
+/** Әкімші: мұғалімге жазылым беру, ұзарту, алып тастау (өтінімсіз) */
+function SubSheet({ user, subs, today, onClose, onDone }: { user: Profile | null; subs: Sub[]; today: string; onClose: () => void; onDone: () => void | Promise<void> }) {
+  const toast = useToast();
+  const [sel, setSel] = useState<number[]>([]);
+  const [until, setUntil] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sure, setSure] = useState<string | null>(null);
+  useEffect(() => { setSel([]); setUntil(addMonths(today, 1)); setSure(null); }, [user?.id, today]);
+  const by = (g: number) => subs.find((x) => x.grade === g);
+  const live = subs.filter((x) => x.paid_until >= today);
+  const toggle = (g: number) => setSel((x) => (x.includes(g) ? x.filter((y) => y !== g) : [...x, g].sort((a, b) => a - b)));
+  const presets: [string, string][] = [['1 ай', addMonths(today, 1)], ['3 ай', addMonths(today, 3)], ['Оқу жылы соңына дейін', yearEnd(today)], ['1 жыл', addMonths(today, 12)]];
+  const grant = async () => {
+    if (!user || !sel.length) return toast('Кемінде бір сыныпты таңдаңыз');
+    if (!until || until < today) return toast('Мерзімді дұрыс көрсетіңіз');
+    setBusy(true);
+    const { error } = await sb.rpc('admin_grant_subscription', { p_user: user.id, p_grades: sel, p_until: until });
+    setBusy(false);
+    if (error) return toast('Қате: ' + error.message);
+    toast(`Жазылым берілді: ${sel.join(', ')}-сынып, ${dmy(until)} дейін`); setSel([]); await onDone();
+  };
+  const revoke = async (grades: number[] | null, key: string) => {
+    if (!user) return;
+    if (sure !== key) { setSure(key); return; }
+    setBusy(true); setSure(null);
+    const { error } = await sb.rpc('admin_revoke_subscription', { p_user: user.id, p_grades: grades });
+    setBusy(false);
+    if (error) return toast('Қате: ' + error.message);
+    toast(grades ? `${grades[0]}-сынып жазылымы алынды` : 'Барлық жазылым алынды'); await onDone();
+  };
+  return (
+    <Sheet open={!!user} onClose={onClose} title="Жазылымды басқару" sub={user ? `${user.full_name || user.email}${user.school ? ' · ' + user.school : ''}` : ''}>
+      {user && <div className="subm">
+        <div className="subm__list">
+          {GRADES.map((g) => { const x = by(g), on = !!x && x.paid_until >= today; return (
+            <div key={g} className="subm__row">
+              <b>{g}-сынып</b>
+              {x ? <span className={`chip chip--${on ? (x.trial ? 'warn' : 'ok') : 'err'}`}>{x.trial ? 'сынақ' : 'ақылы'} · {on ? `${dmy(x.paid_until)} дейін` : `бітті ${dmy(x.paid_until)}`}</span> : <span className="chip">жоқ</span>}
+              {on && <button className="link subm__rm" type="button" disabled={busy} onClick={() => revoke([g], 'g' + g)}>{sure === 'g' + g ? 'Растау: алып тастау' : 'Алып тастау'}</button>}
+            </div>); })}
+        </div>
+        <h3 className="t-sub">Жазылым беру немесе ұзарту</h3>
+        <div className="subm__grades" role="group" aria-label="Сыныптар">
+          {GRADES.map((g) => <button key={g} type="button" className={`chip subm__g${sel.includes(g) ? ' is-on' : ''}`} aria-pressed={sel.includes(g)} onClick={() => toggle(g)}>{g}-сынып</button>)}
+          <button type="button" className="link" onClick={() => setSel(sel.length === 5 ? [] : GRADES)}>{sel.length === 5 ? 'Тазалау' : 'Барлығы'}</button>
+        </div>
+        <div className="subm__grades">
+          {presets.map(([t, d]) => <button key={t} type="button" className={`chip subm__g${until === d ? ' is-on' : ''}`} onClick={() => setUntil(d)}>{t}</button>)}
+        </div>
+        <label className="field"><span>Қай күнге дейін</span><input className="input" type="date" min={today} value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+        <button className="btn btn--primary" type="button" disabled={busy || !sel.length} onClick={grant}>{sel.length ? `Беру: ${sel.join(', ')}-сынып, ${until ? dmy(until) : '…'} дейін` : 'Сыныпты таңдаңыз'}</button>
+        <p className="hint">Бар жазылым жаңа мерзімге ауыстырылады, сынақ белгісі алынады. Мұғалімнен өтінім керек емес.</p>
+        {live.length > 0 && <button className="btn btn--ghost subm__all" type="button" disabled={busy} onClick={() => revoke(null, 'all')}>{sure === 'all' ? 'Растау: барлық жазылымды алып тастау' : 'Барлық жазылымды алып тастау'}</button>}
+      </div>}
+    </Sheet>
+  );
+}
 
 const tm = (s: string) => new Date(s).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 type Row = DownloadRow & { user_id: string; created_at: string };
@@ -62,6 +125,7 @@ function Dashboard() {
   const [busy, setBusy] = useState<string | null>(null);
   const [pw, setPw] = useState<Record<string, string>>({});
   const [bot, setBot] = useState<boolean | null>(null);
+  const [subFor, setSubFor] = useState<Profile | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -200,7 +264,7 @@ function Dashboard() {
                     {paid.map((x) => <span key={x.grade} className={`chip chip--${x.paid_until >= today ? 'ok' : 'err'}`}>{x.grade}: {dmy(x.paid_until)}</span>)}
                     {trial.length > 0 && <span className={`chip${trial[0].paid_until >= today ? ' chip--warn' : ''}`}>сынақ {trial.map((x) => x.grade).join(',')}: {dmy(trial[0].paid_until)}</span>}
                     {!ss.length && <span className="chip">жоқ</span>}
-                  </div></td>
+                  </div>{!u.is_admin && <button className="link" type="button" style={{ marginTop: 6 }} onClick={() => setSubFor(u)}>Басқару</button>}</td>
                   <td className="tabular">{u.created_at ? dmy(u.created_at) : ''}</td>
                   <td>{!u.is_admin && (pw[u.id]
                     ? <div className="adm__acts"><span className="chip chip--warn" style={{ userSelect: 'all' }}>{pw[u.id]}</span>{phone && <a className="link" target="_blank" rel="noopener" href={`https://wa.me/${phone}?text=${encodeURIComponent(text || '')}`}>WhatsApp-қа жіберу</a>}</div>
@@ -210,6 +274,7 @@ function Dashboard() {
             })}</tbody>
           </table></div>
         ) : <div className="empty">Мұғалім табылмады.</div>}
+        <SubSheet user={subFor} subs={subFor ? S.filter((x) => x.user_id === subFor.id) : []} today={today} onClose={() => setSubFor(null)} onDone={load} />
       </section>
 
       <section className="adm__sec">
