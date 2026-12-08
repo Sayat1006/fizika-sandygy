@@ -297,8 +297,8 @@ const GQ=[
  ['Қыста жолға құм себеді','p','Құм үйкелісті арттырады – көліктер мен адамдар таймайды.'],
  ['Қолдағы қалам жазғанда сырғып кетпейді','p','Саусақ пен қалам арасындағы үйкеліс оны ұстап тұрады.']
 ];
-const TEAMS=['1-топ','2-топ','3-топ'];
-let G={i:0,shown:false,score:[0,0,0],given:[],p:[],z:[]};
+const TEAMS=['1-топ','2-топ'];
+let G={i:0,shown:false,score:[0,0],given:[],p:[],z:[]};
 function teamsG(){ $('teams').innerHTML=TEAMS.map((t,k)=>`<div class="team"><span>${t}</span><b>${G.score[k]}</b><button data-k="${k}" ${(!G.shown||G.given[k])?'disabled':''} aria-label="${t}: +1">+</button></div>`).join('');
   $('teams').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;G.given[k]=true;G.score[k]++;teamsG();});
   $('lp').innerHTML=G.p.map(x=>`<li>${x}</li>`).join(''); $('lz').innerHTML=G.z.map(x=>`<li>${x}</li>`).join('');}
@@ -309,7 +309,7 @@ function answer(a){ if(G.shown||G.i>=GQ.length) return; const q=GQ[G.i]; G.shown
   $('gfb').innerHTML=(a===null?'':`<b style="color:${ok?'#2E7D4F':'#C8452F'}">${ok?'Дұрыс!':'Қате.'}</b> `)+`Бұл – <b>${q[1]==='p'?'пайдасы':'зияны'}</b>. ${q[2]}`;
   (q[1]==='p'?G.p:G.z).push(q[0]); teamsG(); }
 $('gp').onclick=()=>answer('p'); $('gz').onclick=()=>answer('z');
-$('gnext').onclick=()=>{ if(G.i>=GQ.length){G={i:0,shown:false,score:[0,0,0],given:[],p:[],z:[]};showG();return;} if(!G.shown){answer(null);return;} G.i++; showG(); };
+$('gnext').onclick=()=>{ if(G.i>=GQ.length){G={i:0,shown:false,score:[0,0],given:[],p:[],z:[]};showG();return;} if(!G.shown){answer(null);return;} G.i++; showG(); };
 /* ---------- loop ---------- */
 buildB(); buildC(); showG(); teamsG();
 function loop(){ stepB(); drawB(); drawC(); requestAnimationFrame(loop); }

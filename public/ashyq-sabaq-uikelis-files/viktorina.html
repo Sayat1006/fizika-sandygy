@@ -121,8 +121,8 @@ const Q=[
  {q:'Қыста көлікке неге шипті шина орнатады?',a:['Жылдамдықты арттыру үшін','Мұзда үйкелісті арттыру үшін','Бензин үнемдеу үшін','Шу азайту үшін'],r:1,e:'Шиптер мұзға кіріп, ілінісуді – үйкелісті арттырады.'},
  {q:'Подшипник не үшін қажет?',a:['Сырғанауды домалаумен алмастыру үшін','Үйкелісті арттыру үшін','Бөлшекті ауырлату үшін','Жылу шығару үшін'],r:0,e:'Подшипниктегі шариктер домалайды – үйкеліс азаяды, бөлшектер аз тозады.'}
 ];
-const T=20, TEAMS=['1-топ','2-топ','3-топ'];
-let i=0, left=T, timer=null, shown=false, picked=-1, score=[0,0,0], given=[];
+const T=20, TEAMS=['1-топ','2-топ'];
+let i=0, left=T, timer=null, shown=false, picked=-1, score=[0,0], given=[];
 const $=id=>document.getElementById(id);
 let ac=null;
 function beep(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d);}catch(e){}}
@@ -172,8 +172,8 @@ function end(){
   $('endtxt').textContent=max>0?(w.length>1?'Жеңімпаздар: '+w.join(', '):'Жеңімпаз: '+w[0])+' · '+max+' ұпай':'Ұпай берілмеді.';
   i=Q.length; prog();
 }
-$('go').onclick=()=>{ $('start').classList.add('hide'); $('game').classList.remove('hide'); i=0; score=[0,0,0]; render(); };
-$('again').onclick=()=>{ $('end').classList.add('hide'); $('start').classList.remove('hide'); score=[0,0,0]; i=0; prog(); teams(); };
+$('go').onclick=()=>{ $('start').classList.add('hide'); $('game').classList.remove('hide'); i=0; score=[0,0]; render(); };
+$('again').onclick=()=>{ $('end').classList.add('hide'); $('start').classList.remove('hide'); score=[0,0]; i=0; prog(); teams(); };
 $('show').onclick=reveal; $('next').onclick=next;
 document.addEventListener('keydown',e=>{
   if($('game').classList.contains('hide')) return;
