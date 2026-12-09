@@ -177,6 +177,50 @@ const SpringScene = () => (
     <Label x={450} y={620} size={42} bg>Fсерп = kΔl</Label>
   </g>
 );
+const coil = (x: number, y0: number, len: number, n = 10, w = 28) => `M${x} ${y0} ${Array.from({ length: n }, (_, i) => `L${x + (i % 2 ? w : -w)} ${y0 + ((i + 1) * len) / (n + 1)}`).join(' ')} L${x} ${y0 + len}`;
+const HookeGraph = () => (
+  <g><BG />
+    {Array.from({ length: 6 }, (_, i) => <path key={i} d={`M${130 + (i + 1) * 110} 600 V100 M130 ${600 - (i + 1) * 85} H800`} stroke="#dfe4ec" strokeWidth="2" />)}
+    <path d="M130 600 h690 M130 600 v-530" stroke="var(--a3-line)" strokeWidth="6" />
+    <path d="M130 600 L700 130" stroke="#1f8bff" strokeWidth="10" strokeDasharray="1400" className="a3-draw" />
+    <path d="M130 600 L790 400" stroke="#17a05d" strokeWidth="10" strokeDasharray="1400" className="a3-draw" />
+    {[1, 2, 3, 4].map((i) => <circle key={i} cx={130 + i * 130} cy={600 - i * 107} r="13" fill="#fff" stroke="#1f8bff" strokeWidth="6" />)}
+    <path d="M390 386 H520 V279" fill="none" stroke="var(--a3-hot)" strokeWidth="6" strokeDasharray="12 9" />
+    <Label x={455} y={420} size={28} c="var(--a3-hot)">Δ(Δl)</Label><Label x={540} y={340} size={28} c="var(--a3-hot)" anchor="start">ΔF</Label>
+    <Label x={150} y={70} size={32} anchor="start">F, Н</Label><Label x={820} y={650} size={32} anchor="end">Δl, м</Label>
+    <Label x={700} y={110} size={30} c="#1f8bff" anchor="end">k₁ (қатаң)</Label><Label x={790} y={380} size={30} c="#17a05d" anchor="end">k₂ (жұмсақ)</Label>
+    <Label x={330} y={160} size={36} bg>k = ΔF / Δ(Δl)</Label>
+  </g>
+);
+const LabSetup = () => (
+  <g><BG />
+    <rect x="150" y="610" width="300" height="34" rx="8" fill="var(--a3-line)" /><rect x="186" y="80" width="18" height="540" rx="6" fill="#8a93a3" />
+    <rect x="176" y="118" width="300" height="20" rx="6" fill="#5b6478" /><circle cx="465" cy="148" r="9" fill="none" stroke="#5b6478" strokeWidth="5" />
+    <path d={coil(465, 156, 210, 12, 24)} fill="none" stroke="#5b6478" strokeWidth="6" />
+    <g className="a3-bob"><path d="M465 366 v20" stroke="#5b6478" strokeWidth="5" />
+      {[0, 1, 2].map((i) => <rect key={i} x="425" y={386 + i * 36} width="80" height="32" rx="8" fill={['#e5483a', '#f07a3a', '#e5483a'][i]} />)}</g>
+    <rect x="560" y="120" width="70" height="460" rx="6" fill="#ffe39a" stroke="#c9a640" strokeWidth="3" />
+    {Array.from({ length: 23 }, (_, i) => <path key={i} d={`M560 ${130 + i * 20} h${i % 5 ? 18 : 34}`} stroke="#8a6d1f" strokeWidth="3" />)}
+    <path d="M480 156 H560 M490 366 H560" stroke="var(--a3-hot)" strokeWidth="4" strokeDasharray="8 7" />
+    <Label x={660} y={170} size={30} anchor="start">l₀</Label><Label x={660} y={378} size={30} anchor="start">l</Label>
+    <path d="M700 156 V366" stroke="var(--a3-hot)" strokeWidth="5" /><Label x={720} y={275} size={32} c="var(--a3-hot)" anchor="start">Δl</Label>
+    <Label x={300} y={672} size={30} bg>штатив · серіппе · жүк · сызғыш</Label>
+  </g>
+);
+const ElasticPlastic = () => (
+  <g><BG />
+    <path d="M450 80 V620" stroke="#d5dbe5" strokeWidth="4" strokeDasharray="14 10" />
+    <rect x="120" y="90" width="220" height="22" rx="6" fill="var(--a3-line)" />
+    <g transform="translate(230 112)"><path d={coil(0, 0, 220, 12, 26)} fill="none" stroke="#5b6478" strokeWidth="7" className="a3-bob" /></g>
+    <path d="M150 340 C 150 300, 310 300, 310 340" fill="none" stroke="#17a05d" strokeWidth="6" />
+    <Label x={230} y={430} size={34} c="#17a05d">серпімді</Label><Label x={230} y={480} size={26} c="#44506e">пішіні қайта оралады</Label>
+    <ellipse cx="610" cy="250" rx="70" ry="70" fill="#8b5cf6" /><path d="M610 340 v40" stroke="var(--a3-hot)" strokeWidth="8" />
+    <path d="M592 362 l18 22 l18 -22" fill="var(--a3-hot)" />
+    <path d="M520 450 q120 -60 240 0 v20 h-240z" fill="#8b5cf6" />
+    <Label x={640} y={540} size={34} c="#8b5cf6">пластикалық</Label><Label x={640} y={590} size={26} c="#44506e">пішіні өзгеріп қалады</Label>
+    <Label x={230} y={590} size={26} c="#44506e">серіппе, резеңке, садақ</Label><Label x={640} y={640} size={26} c="#44506e">ермексаз, балшық, қорғасын</Label>
+  </g>
+);
 const FrictionForce = () => (
   <g><BG />
     <path d="M60 520 h780" stroke="#b98a5a" strokeWidth="40" /><path d="M60 500 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10" fill="none" stroke="#8a5a3a" strokeWidth="4" />
@@ -747,7 +791,7 @@ const PowerPlant = () => (
 export const SCENES_M: Record<string, () => ReactNode> = {
   science: () => <Science />, measure: () => <Measure />, si: () => <SI />, vectors: () => <Vectors />, car_motion: () => <CarMotion />, relativity: () => <Relativity />,
   graph_xt: () => <GraphXT />, balance: () => <Balance />, volume: () => <Volume />, density: () => <Density />, inertia: () => <Inertia />, forces: () => <Forces />,
-  gravity: () => <Gravity />, spring_scene: () => <SpringScene />, friction_force: () => <FrictionForce />, pressure: () => <PressureBricks />, pascal: () => <Pascal />,
+  gravity: () => <Gravity />, spring_scene: () => <SpringScene />, hooke_graph: () => <HookeGraph />, lab_setup: () => <LabSetup />, elastic_plastic: () => <ElasticPlastic />, friction_force: () => <FrictionForce />, pressure: () => <PressureBricks />, pascal: () => <Pascal />,
   hydrostatic: () => <Hydrostatic />, vessels: () => <Vessels />, torricelli: () => <Torricelli />, hydraulic: () => <Hydraulic />, archimedes: () => <ArchimedesScene />,
   floating: () => <Floating />, work: () => <Work />, skate: () => <Skate />, lever: () => <Lever />, pulley: () => <Pulley />, incline: () => <Incline />,
   center_mass: () => <CenterMass />, sky: () => <SkyScene />, solar: () => <SolarSystem />, seasons: () => <Seasons />, moon: () => <Moon />,
