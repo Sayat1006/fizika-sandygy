@@ -31,12 +31,22 @@ function plans() {
   if (!PLANS) { try { PLANS = JSON.parse(fs.readFileSync(path.join(ROOT, 'plans.json'), 'utf8')); } catch (_) { PLANS = {}; } }
   return PLANS;
 }
-/** сыныптың жазылымы: { active, trial } — trial: тегін 3 күндік кезең */
+/** әкімші ашқан тегін кезең (барлық мұғалімге): бүгін жүріп тұрған, осы сыныпты қамтитын */
+async function freeOf(grade, token) {
+  const t = week(Date.now()).today;
+  const r = await sb(`/rest/v1/free_periods?select=starts,ends,max_files&active=eq.true&starts=lte.${t}&ends=gte.${t}&grades=cs.%7B${grade}%7D&order=ends.desc&limit=1`, token);
+  const a = r.ok ? await r.json() : [];
+  return a[0] || null;
+}
+/** сыныптың жазылымы: { active, trial, free } — trial: тегін 3 күндік кезең, free: әкімшінің тегін кезеңі */
 async function subOf(uid, grade, token) {
   const s = await sb(`/rest/v1/subscriptions?select=paid_until,trial&user_id=eq.${uid}&grade=eq.${grade}`, token);
   const subs = s.ok ? await s.json() : [];
   const active = !!subs.length && subs[0].paid_until >= week(Date.now()).today;
-  return { active, trial: active && !!subs[0].trial };
+  if (active && !subs[0].trial) return { active, trial: false, free: null };
+  const free = await freeOf(grade, token);
+  if (free) return { active: true, trial: false, free };
+  return { active, trial: active && !!subs[0].trial, free: null };
 }
 function manifest() {
   if (!MANIFEST) MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
@@ -137,6 +147,14 @@ module.exports = async (req, res) => {
       const used = all.ok ? (await all.json()).length : TRIAL_FILES;
       if (used >= TRIAL_FILES) return fail(res, 403, `Тегін кезеңде ${TRIAL_FILES} файл жүктеуге болады — шек бітті. Жазылымды рәсімдесеңіз, шектеу алынады.`);
       trialLeft = TRIAL_FILES - used - 1;
+    } else if (sub.free && sub.free.max_files != null) {
+      // әкімшінің тегін кезеңі: кезең басталғаннан бері барлық сынып бойынша max_files файлға дейін
+      const lim = sub.free.max_files;
+      const since = encodeURIComponent(`${sub.free.starts}T00:00:00+05:00`);
+      const all = await sb(`/rest/v1/downloads?select=id&user_id=eq.${user.id}&created_at=gte.${since}&limit=${lim + 1}`, token);
+      const used = all.ok ? (await all.json()).length : lim;
+      if (used >= lim) return fail(res, 403, `Тегін кезеңде ${lim} файл жүктеуге болады — шек бітті. Жазылымды рәсімдесеңіз, шектеу алынады.`);
+      trialLeft = lim - used - 1;
     }
 
     const c = await sb(`/rest/v1/downloads?select=id&user_id=eq.${user.id}&grade=eq.${grade}&n=eq.${n}&kind=eq.${kind}&variant=eq.${encodeURIComponent(v)}`, token);

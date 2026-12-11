@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAccount } from '../../lib/account';
 import { week } from '../../lib/config';
-import { dayPart, firstName, loadLessons, type Lesson } from '../../lib/data';
+import { dayPart, dmy, firstName, loadLessons, type Lesson } from '../../lib/data';
 import { useToast } from '../../ui/kit';
 import { AccountNav, Footer } from '../../ui/Layout';
 import { AuthView, RecoverView } from '../Auth';
@@ -45,7 +45,7 @@ function Skeleton() {
 type SheetId = 'subscribe' | 'classes' | 'tg' | 'profile' | 'review' | 'chat' | null;
 
 function Teacher() {
-  const { profile, subs } = useAccount();
+  const { profile, subs, free } = useAccount();
   const toast = useToast();
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [sheet, setSheet] = useState<SheetId>(null);
@@ -76,7 +76,8 @@ function Teacher() {
   const today = week().today;
   const paid = subs.filter((x) => !x.trial && x.paid_until >= today);
   const trial = subs.filter((x) => x.trial && x.paid_until >= today);
-  const left = trial.length && !paid.length ? Math.max(0, Math.round((Date.parse(trial[0].paid_until) - Date.parse(today)) / 864e5)) : null;
+  const freeOn = !!free && !paid.length;
+  const left = !freeOn && trial.length && !paid.length ? Math.max(0, Math.round((Date.parse(trial[0].paid_until) - Date.parse(today)) / 864e5)) : null;
   const name = firstName(profile.full_name);
   const lock = (g: number) => { setViewing(null); setPreset(g); setSheet('subscribe'); toast('Материалдар жазылыммен ашылады'); };
   const open = (id: SheetId) => { setPreset(null); setSheet(id); };
@@ -98,8 +99,9 @@ function Teacher() {
       <div className="cab__main">
       <header className="hello">
         <h1 className="t-title rise rise-1">Қайырлы {dayPart()}{name ? `, ${name}` : ''}!</h1>
-        {(left !== null || !(profile.phone || '').trim()) && (
+        {(left !== null || freeOn || !(profile.phone || '').trim()) && (
           <p className="hello__sub rise rise-2">
+            {freeOn && free && <span className="hello__free">🎁 Тегін кезең: {dmy(free.ends)} дейін {free.grades.length === 5 ? 'барлық сыныптың' : free.grades.join(', ') + '-сыныптың'} материалдары мен тақтасы ашық{free.max_files != null ? ` (${free.max_files} файл жүктеуге болады)` : ''}</span>}
             {left !== null && <span>{left > 0 ? `Тегін сынақ: тағы ${left} күн` : 'Тегін сынақ бүгін аяқталады'}</span>}
             {!(profile.phone || '').trim() && <button className="link" type="button" onClick={() => open('profile')}>Телефон нөмірін жазу</button>}
           </p>

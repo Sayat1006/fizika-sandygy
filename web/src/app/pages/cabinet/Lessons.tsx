@@ -57,7 +57,7 @@ export default function Lessons({ lessons, onView, onLock, onClasses, sel, onSel
       <div className="lessons__meta">
         <span>{g}-сынып{vs.length === 1 && g >= 10 ? ` · ${VARIANT[vs[0]].short}` : ''}</span>
         {sub
-          ? <span className="lessons__sub">{sub.trial ? 'Тегін сынақ' : 'Жазылым'} · {dm(sub.paid_until)} дейін</span>
+          ? <span className="lessons__sub">{sub.free ? 'Тегін кезең' : sub.trial ? 'Тегін сынақ' : 'Жазылым'} · {dm(sub.paid_until)} дейін</span>
           : <button className="link lessons__lock" type="button" onClick={() => onLock(g)}><IcLock width={13} height={13} />Жазылым жоқ</button>}
       </div>
 

@@ -136,7 +136,13 @@ module.exports = async (req, res) => {
     const user = await u.json();
 
     const s = await sb(`/rest/v1/subscriptions?select=grade&user_id=eq.${user.id}&paid_until=gte.${today()}&limit=1`, token);
-    const subs = s.ok ? await s.json() : [];
+    let subs = s.ok ? await s.json() : [];
+    if (!subs.length) {
+      // әкімші ашқан тегін кезең де ЖИ-ді ашады
+      const t = today();
+      const f = await sb(`/rest/v1/free_periods?select=id&active=eq.true&starts=lte.${t}&ends=gte.${t}&limit=1`, token);
+      subs = f.ok ? await f.json() : [];
+    }
     if (!subs.length) return fail(res, 402, 'Сабақтас ЖИ жазылыммен ашылады. Кабинеттен жазылымды рәсімдеңіз.');
 
     // күнделікті шек

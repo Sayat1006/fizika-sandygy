@@ -8,7 +8,9 @@ export interface Profile {
   id: string; full_name: string; phone: string; school: string; email?: string;
   is_admin?: boolean; classes_set?: boolean; variants?: string[] | null; tg_chat_id?: number | null; created_at?: string;
 }
-export interface Sub { user_id?: string; grade: number; paid_until: string; trial: boolean }
+export interface Sub { user_id?: string; grade: number; paid_until: string; trial: boolean; /** әкімші ашқан тегін кезең арқылы */ free?: boolean }
+/** Әкімші барлық мұғалімге ашатын тегін кезең */
+export interface FreePeriod { id: string; starts: string; ends: string; grades: number[]; max_files: number | null; note: string | null; active: boolean; created_at?: string }
 export interface PayRequest { id: string; user_id: string; grades: number[]; plan: 'month' | 'year'; amount: number; status: 'pending' | 'approved' | 'rejected'; created_at: string; decided_at?: string | null;
   /** промокодқа дейінгі сома, промокод және жеңілдік (₸) */ base_amount?: number | null; promo_code?: string | null; discount?: number }
 export interface DownloadRow { user_id?: string; variant: string | null; grade: number; n: number; kind: Kind; created_at?: string }

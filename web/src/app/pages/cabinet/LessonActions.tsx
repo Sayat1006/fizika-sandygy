@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '../../lib/account';
-import { CONFIG, labOf } from '../../lib/config';
+import { labOf } from '../../lib/config';
 import { KIND_LABEL, downloadFile, type Kind, type Lesson } from '../../lib/data';
 import { useOnline } from '../../lib/offline';
 import { canPickFolder, saveToUsb } from '../../lib/usb';
@@ -44,7 +44,7 @@ export function DownloadAct({ l, kind, big }: { l: Lesson; kind: Kind; big?: boo
     setState('busy');
     try {
       const left = await downloadFile(l.v, l.n, kind); markGot(key); setState('done'); setTimeout(() => setState('idle'), 2200);
-      if (left !== null) toast(left > 0 ? `Тегін кезең: тағы ${left} файл жүктеуге болады` : `Тегін кезеңдегі ${CONFIG.trialFiles} файлдың соңғысы жүктелді`);
+      if (left !== null) toast(left > 0 ? `Тегін кезең: тағы ${left} файл жүктеуге болады` : "Тегін кезеңдегі соңғы файл жүктелді");
     }
     catch (e) { toast((e as Error).message); setState('idle'); }
   };

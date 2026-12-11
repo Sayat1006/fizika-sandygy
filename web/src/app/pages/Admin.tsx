@@ -5,6 +5,7 @@ import { KIND_LABEL, accountFn, dmy, money, sb, type DownloadRow, type Lesson, t
 import { Note, PasswordInput, Segmented, Sheet, useToast } from '../ui/kit';
 import { AccountNav, Footer } from '../ui/Layout';
 import { allReviews, deleteReview, setApproved, type Review } from '../lib/reviews';
+import { AdminFree } from './AdminFree';
 import { AdminPrices, AdminPromos } from './AdminPricing';
 import { AdminInbox, AdminNotices } from './AdminComms';
 
@@ -239,6 +240,7 @@ function Dashboard() {
 
       <AdminPrices />
       <AdminPromos />
+      <AdminFree users={P.filter((x) => !x.is_admin).length} />
 
       <AdminReviews />
 

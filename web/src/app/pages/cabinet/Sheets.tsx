@@ -58,7 +58,7 @@ export function ViewerSheet({ lesson, onClose, onLock }: { lesson: Lesson | null
 
 /* ───────── Жазылым: сыныптардың күйі, өтінімдер, жаңа өтінім, төлем ───────── */
 export function SubscribeSheet({ open, onClose, preset }: { open: boolean; onClose: () => void; preset: number | null }) {
-  const { profile, session, subs, reqs, reload } = useAccount();
+  const { profile, session, subs, reqs, reload, subOf } = useAccount();
   const today = week().today;
   const teaches = (g: number) => (profile?.variants || []).some((v) => v === String(g) || v.startsWith(g + '-'));
   const [picked, setPicked] = useState<Set<number>>(new Set());
@@ -116,8 +116,9 @@ export function SubscribeSheet({ open, onClose, preset }: { open: boolean; onClo
       <div className="sheet__body subsheet">
         <div className="group">
           {GRADES.map((g) => {
-            const s = subs.find((x) => x.grade === g);
-            const chip = s && s.paid_until >= today ? <span className={`chip chip--${s.trial ? 'warn' : 'ok'}`}>{s.trial ? 'Тегін сынақ, ' : ''}{dmy(s.paid_until)} дейін</span>
+            const s = subs.find((x) => x.grade === g && x.paid_until >= today) || subOf(g) || subs.find((x) => x.grade === g);
+            const chip = s?.free ? <span className="chip chip--warn">Тегін кезең, {dmy(s.paid_until)} дейін</span>
+              : s && s.paid_until >= today ? <span className={`chip chip--${s.trial ? 'warn' : 'ok'}`}>{s.trial ? 'Тегін сынақ, ' : ''}{dmy(s.paid_until)} дейін</span>
               : s ? <span className="chip chip--err">Мерзімі өтті</span> : <span className="chip">Жазылым жоқ</span>;
             return <div key={g} className="group__row group__row--static"><span className="group__t">{g}-сынып</span>{chip}</div>;
           })}

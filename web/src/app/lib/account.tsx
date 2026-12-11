@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { week } from './config';
-import { sb, type PayRequest, type Profile, type Sub } from './data';
+import { sb, type FreePeriod, type PayRequest, type Profile, type Sub } from './data';
 
 /** Кірген мұғалімнің деректері: профиль, жазылымдар, өтінімдер, бұрын жүктелген файлдар */
 interface Account {
@@ -17,8 +17,10 @@ interface Account {
   patchProfile: (p: Partial<Profile>) => void;
   markGot: (key: string) => void;
   endRecovery: () => void;
-  /** Сыныптың белсенді жазылымы (тегін сынақ та есептеледі) */
+  /** Сыныптың белсенді жазылымы (тегін сынақ пен әкімші ашқан тегін кезең де есептеледі) */
   subOf: (grade: number) => Sub | undefined;
+  /** Қазір жүріп жатқан тегін кезең (жоқ болса null) */
+  free: FreePeriod | null;
 }
 
 /** Интернет жоқта токен жаңартылмай, сессия бос келуі мүмкін — сақталған сабақтарды ашу үшін соңғы сессияны оқимыз */
@@ -43,20 +45,24 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [subs, setSubs] = useState<Sub[]>([]);
   const [reqs, setReqs] = useState<PayRequest[]>([]);
   const [got, setGot] = useState<Set<string>>(new Set());
+  const [free, setFree] = useState<FreePeriod | null>(null);
 
   const load = useCallback(async (s: Session | null) => {
-    if (!s) { setProfile(null); setSubs([]); setReqs([]); setGot(new Set()); return; }
-    const uid = s.user.id;
-    const [p, su, r, d] = await Promise.all([
+    if (!s) { setProfile(null); setSubs([]); setReqs([]); setGot(new Set()); setFree(null); return; }
+    const uid = s.user.id, day = week().today;
+    const [p, su, r, d, f] = await Promise.all([
       sb.from('profiles').select('*').eq('id', uid).single(),
       sb.from('subscriptions').select('grade,paid_until,trial').eq('user_id', uid),
       sb.from('payment_requests').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(10),
       sb.from('downloads').select('variant,grade,n,kind').eq('user_id', uid).limit(2000),
+      sb.from('free_periods').select('*').eq('active', true).lte('starts', day).gte('ends', day).order('ends', { ascending: false }).limit(1),
     ]);
     // интернет жоқта (сыныптағы тақта) — соңғы сақталған профиль мен жазылымдар
     const ck = 'sbq-acct-' + uid, net = !p.error && !su.error;
-    let old: { p?: Profile; s?: Sub[] } = {};
-    try { if (net) localStorage.setItem(ck, JSON.stringify({ p: p.data, s: su.data })); else old = JSON.parse(localStorage.getItem(ck) || '{}'); } catch { /* */ }
+    let old: { p?: Profile; s?: Sub[]; f?: FreePeriod | null } = {};
+    const fp = ((f.data as FreePeriod[] | null) || [])[0] || null;
+    try { if (net) localStorage.setItem(ck, JSON.stringify({ p: p.data, s: su.data, f: fp })); else old = JSON.parse(localStorage.getItem(ck) || '{}'); } catch { /* */ }
+    setFree(net ? fp : old.f || null);
     setProfile((p.data as Profile) || old.p || { id: uid, full_name: '', phone: '', school: '' });
     setSubs((su.data as Sub[]) || old.s || []);
     setReqs((r.data as PayRequest[]) || []);
@@ -90,9 +96,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       patchProfile: (x) => setProfile((p) => (p ? { ...p, ...x } : p)),
       markGot: (k) => setGot((g) => new Set(g).add(k)),
       endRecovery: () => { setRecovering(false); history.replaceState(null, '', '/app'); },
-      subOf: (g) => subs.find((s) => s.grade === g && s.paid_until >= today),
+      free: free && free.starts <= today && free.ends >= today ? free : null,
+      subOf: (g) => {
+        const own = subs.find((s) => s.grade === g && s.paid_until >= today);
+        // өз жазылымы (ақылы немесе сынақ) әрқашан бірінші; әйтпесе — әкімшінің тегін кезеңі
+        if (own && (!own.trial || !free || own.paid_until >= free.ends)) return own;
+        if (free && free.starts <= today && free.ends >= today && free.grades.includes(g)) return { grade: g, paid_until: free.ends, trial: true, free: true };
+        return own;
+      },
     };
-  }, [ready, session, recovering, profile, subs, reqs, got, load]);
+  }, [ready, session, recovering, profile, subs, reqs, got, free, load]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
