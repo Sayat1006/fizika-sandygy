@@ -1,0 +1,171 @@
+// ҚМЖ v4 шаблоны (бекітілген үлгі: 7-сынып №27). Қолданылуы:
+//   node tools/kmzh/v4/build.js tools/kmzh/v4/spec/7-27.json materials/7/kmzh_027.docx
+// Spec: сабақтың мазмұны (JSON). Мәтін белгілері: **қалың**, //курсив//, {{жауап (жасыл)}}, X_индекс.
+// Блоктар: "мәтін" | {num:[...]} | {img, w, h, cap} | {formula, parts:[...]} | {table:{head, w, rows}} | {lines:n} | {grid:true} | {small:"мәтін"}
+const fs = require('fs');
+const path = require('path');
+const {
+  Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType, BorderStyle,
+  AlignmentType, VerticalAlign, ImageRun, LevelFormat, TableLayoutType,
+} = require('docx');
+
+const ROOT = path.join(__dirname, '../../..');
+const DIRS = [path.join(__dirname, 'img'), path.join(ROOT, 'tools/deck/art')];
+const IMG = (f) => { for (const d of DIRS) { const p = path.join(d, f); if (fs.existsSync(p)) return fs.readFileSync(p); } throw new Error('сурет жоқ: ' + f); };
+const FONT = 'Times New Roman';
+const W = 10206;
+const C = { label: 'E8F0FB', head: '1E3A8A', green: '15803D', amberBg: 'FFF7E6', line: 'A9B8CC' };
+const STAGE = [['2563EB', 'E8F1FF'], ['7C3AED', 'F1EBFF'], ['16A34A', 'E8F7EE'], ['D97706', 'FFF4E0'], ['DC2626', 'FDECEC'], ['0891B2', 'E6F7FA']];
+const border = { style: BorderStyle.SINGLE, size: 4, color: C.line };
+const borders = { top: border, bottom: border, left: border, right: border };
+const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+const noBorders = { top: none, bottom: none, left: none, right: none };
+
+function runs(text, base = {}) {
+  const out = [];
+  const push = (t, extra) => {
+    for (const q of t.split(/(_[A-Za-zА-Яа-яӘәҒғҚқҢңӨөҰұҮүҺһІі0-9]+)/)) {
+      if (!q) continue;
+      if (q.startsWith('_')) out.push(new TextRun({ ...base, ...extra, text: q.slice(1), font: FONT, subScript: true }));
+      else out.push(new TextRun({ ...base, ...extra, text: q, font: FONT }));
+    }
+  };
+  for (const part of String(text).split(/(\*\*[^*]+\*\*|\/\/[^/]+\/\/|\{\{[^}]+\}\})/)) {
+    if (!part) continue;
+    if (part.startsWith('**')) push(part.slice(2, -2), { bold: true });
+    else if (part.startsWith('//')) push(part.slice(2, -2), { italics: true, color: base.color || '374151' });
+    else if (part.startsWith('{{')) push(part.slice(2, -2), { bold: true, color: C.green });
+    else push(part, {});
+  }
+  return out;
+}
+const P = (text, o = {}) => new Paragraph({ children: runs(text, { size: o.size || 24, color: o.color, bold: o.bold }), alignment: o.align, spacing: { before: o.before ?? 0, after: o.after ?? 60, line: o.line ?? 264 }, pageBreakBefore: o.pageBreak });
+let numInst = 0;
+const NUM = (items, size = 24) => { const inst = ++numInst; return items.map((t) => new Paragraph({ children: runs(t, { size }), numbering: { reference: 'num', level: 0, instance: inst }, spacing: { after: 30, line: 260 } })); };
+const H = (text, o = {}) => new Paragraph({ children: [new TextRun({ text, bold: true, font: FONT, size: 26, color: C.head })], spacing: { before: o.before ?? 200, after: 100 }, keepNext: true });
+const img = (f, w, h, alt) => new Paragraph({ children: [new ImageRun({ type: 'png', data: IMG(f), transformation: { width: w, height: h }, altText: { title: alt || f, description: alt || f, name: f } })], alignment: AlignmentType.CENTER, spacing: { before: 40, after: 40 } });
+const cap = (t) => P(`//${t}//`, { size: 20, align: AlignmentType.CENTER, after: 80 });
+
+function cell(children, o = {}) {
+  return new TableCell({
+    children: Array.isArray(children) ? children : [children], width: { size: o.w, type: WidthType.DXA }, columnSpan: o.span,
+    shading: o.fill ? { fill: o.fill, type: ShadingType.CLEAR, color: 'auto' } : undefined,
+    margins: { top: 70, bottom: 70, left: 100, right: 100 }, verticalAlign: o.v || VerticalAlign.TOP, borders: o.noBorder ? noBorders : borders,
+  });
+}
+function table(widths, rows, o = {}) {
+  return new Table({ width: { size: widths.reduce((a, b) => a + b, 0), type: WidthType.DXA }, columnWidths: widths, layout: TableLayoutType.FIXED,
+    rows: rows.map((r, i) => new TableRow({ children: r, tableHeader: o.header && i === 0, cantSplit: true })) });
+}
+
+/* блок → абзацтар/кестелер; width – қолжетімді ені (twip) */
+function blocks(list, width, size = 24) {
+  const out = [];
+  for (const b of list || []) {
+    if (typeof b === 'string') out.push(P(b, { size }));
+    else if (b.num) out.push(...NUM(b.num, size));
+    else if (b.small) out.push(P(b.small, { size: 21 }));
+    else if (b.img) { out.push(img(b.img, b.w, b.h, b.cap)); if (b.cap) out.push(cap(b.cap)); }
+    else if (b.formula) {
+      const a = Math.round((width - 200) * 0.62), c = width - 200 - a;
+      out.push(table([a, c], [[
+        cell(P(`**${b.formula}**`, { size: 30, align: AlignmentType.CENTER, after: 0 }), { w: a, fill: C.amberBg, v: VerticalAlign.CENTER }),
+        cell((b.parts || []).map((t) => P(t, { after: 0, size: 21 })), { w: c }),
+      ]]));
+      out.push(P('', { after: 40 }));
+    } else if (b.table) {
+      const t = b.table, ws = t.w || t.head.map(() => Math.floor((width - 200) / t.head.length));
+      out.push(table(ws, [
+        t.head.map((h, i) => cell(P(`**${h}**`, { after: 0, size: 20, align: AlignmentType.CENTER }), { w: ws[i], fill: C.label, v: VerticalAlign.CENTER })),
+        ...t.rows.map((r) => r.map((x, i) => cell(P(String(x), { after: 0, size: t.size || 20, align: AlignmentType.CENTER }), { w: ws[i] }))),
+      ]));
+      out.push(P('', { after: 40 }));
+    } else if (b.lines) {
+      for (let i = 0; i < b.lines; i++) out.push(new Paragraph({ children: [], border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: '9CA3AF', space: 1 } }, spacing: { before: 230, after: 40 } }));
+    } else if (b.grid) { out.push(img(b.grid === true ? 'grid_blank.png' : b.grid, b.w || 390, b.h || 280, 'Миллиметрлік тор')); }
+    else if (b.qr) {
+      out.push(new Paragraph({ children: [new ImageRun({ type: 'png', data: IMG(b.qr), transformation: { width: 66, height: 66 }, altText: { title: 'QR', description: 'Сабақты тақтада ашу', name: 'qr' } })], spacing: { before: 60, after: 20 } }));
+      out.push(P('//Сабақты тақтада ашу//', { size: 18, after: 0 }));
+    }
+  }
+  return out;
+}
+
+function build(spec) {
+  numInst = 0;
+  const L = 3000, V1 = 3600, V2 = W - L - V1;
+  const lab = (t) => cell(P(`**${t}**`, { after: 0 }), { w: L, fill: C.label });
+  const val = (ch) => cell(ch, { w: V1 + V2, span: 2 });
+  const lastP = (arr) => arr.map((t, i) => P(t, { after: i === arr.length - 1 ? 0 : 30 }));
+  const header = table([L, V1, V2], [
+    [lab('Бөлім:'), val(P(spec.bolim, { after: 0 }))],
+    [lab('Педагогтің тегі, аты, әкесінің аты:'), val(P('', { after: 0 }))],
+    [lab('Күні:'), val(P('', { after: 0 }))],
+    [cell(P(`**Сынып:** ${spec.grade}`, { after: 0 }), { w: L, fill: C.label }), cell(P('**Қатысушылар саны:**', { after: 0 }), { w: V1 }), cell(P('**Қатыспағандар саны:**', { after: 0 }), { w: V2 })],
+    [lab('Сабақтың тақырыбы:'), val(P(`**${spec.topic}**`, { after: 0 }))],
+    [lab('Оқу бағдарламасына сәйкес оқу мақсаттары:'), val(lastP(spec.goals))],
+    [lab('Сабақтың мақсаты:'), val(lastP(spec.aims.map((a) => `- ${a}`)))],
+    [lab('Құндылықтарға баулу:'), val(P(spec.value, { after: 0 }))],
+  ]);
+
+  const c1 = 1550, c2 = 4700, c3 = 1400, c4 = 1300, c5 = W - c1 - c2 - c3 - c4;
+  const th = (t, w) => cell(P(`**${t}**`, { after: 0, size: 21, align: AlignmentType.CENTER }), { w, fill: C.label, v: VerticalAlign.CENTER });
+  const small = (arr, w) => cell(blocks(arr, w, 21), { w });
+  const rows = [[th('Кезең / уақыт', c1), th('Педагогтің әрекеті', c2), th('Оқушының әрекеті', c3), th('Бағалау', c4), th('Ресурстар', c5)]];
+  spec.stages.forEach((s, i) => {
+    const [fg, bg] = STAGE[s.color ?? i % STAGE.length];
+    rows.push([
+      cell([P(`**${s.name}**`, { after: 40, size: 22 }), new Paragraph({ children: [new TextRun({ text: s.time, bold: true, font: FONT, size: 26, color: fg })], spacing: { after: 40 } }), P(`//${s.slides || ''}//`, { size: 21, after: 0 })], { w: c1, fill: bg }),
+      cell(blocks(s.teacher, c2), { w: c2 }),
+      small(s.student, c3), small(s.assess, c4), small([...(s.res || []), ...(s.qr ? [{ qr: spec.qr }] : [])], c5),
+    ]);
+  });
+
+  const keyL = 5000, keyR = W - keyL;
+  const key = spec.key && (spec.key.img
+    ? table([keyL, keyR], [[cell(blocks(spec.key.left, keyL), { w: keyL, noBorder: true }), cell(blocks([spec.key.img], keyR), { w: keyR, noBorder: true })]])
+    : table([W], [[cell(blocks(spec.key.left, W), { w: W, noBorder: true })]]));
+
+  const rw = [700, 6406, 1500, 1600];
+  const total = spec.rubric.reduce((a, [, b]) => a + (typeof b === 'number' ? b : 0), 0);
+  const rubric = table(rw, [
+    ['№', 'Критерий', 'Балл', 'Менің балым'].map((t, i) => cell(P(`**${t}**`, { after: 0, align: AlignmentType.CENTER }), { w: rw[i], fill: C.label })),
+    ...spec.rubric.map(([t, b], i) => [cell(P(String(i + 1), { after: 0, align: AlignmentType.CENTER }), { w: rw[0] }), cell(P(t, { after: 0 }), { w: rw[1] }), cell(P(String(b), { after: 0, align: AlignmentType.CENTER }), { w: rw[2] }), cell(P('', { after: 0 }), { w: rw[3] })]),
+    [cell(P('', { after: 0 }), { w: rw[0] }), cell(P(`**Барлығы** (${spec.scale || 'шкала: 90–100% – «өте жақсы», 70–89% – «жақсы», 50–69% – «қанағаттанарлық»'})`, { after: 0 }), { w: rw[1] }), cell(P(`**${total}**`, { after: 0, align: AlignmentType.CENTER }), { w: rw[2] }), cell(P('', { after: 0 }), { w: rw[3] })],
+  ]);
+
+  const ws = spec.ws ? [
+    P('**Қосымша 1. Оқушының жұмыс парағы**', { size: 28, align: AlignmentType.CENTER, after: 40, color: C.head, pageBreak: true }),
+    P(spec.topic, { align: AlignmentType.CENTER, after: 120 }),
+    P('Аты-жөні: ________________________________   Сынып: ______   Күні: ____________', { after: 160 }),
+    ...blocks(spec.ws, W),
+    P('**Өзімді бағалаймын:**   ☐ бәрін түсіндім     ☐ сұрағым бар     ☐ көмек керек', { before: 120, after: 0 }),
+  ] : [];
+
+  return new Document({
+    creator: 'Sabaqtas', title: `ҚМЖ: ${spec.grade}-сынып, №${spec.n}. ${spec.topic}`,
+    styles: { default: { document: { run: { font: FONT, size: 24 } } } },
+    numbering: { config: [{ reference: 'num', levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1)', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 320, hanging: 280 } } } }] }] },
+    sections: [{
+      properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 850, bottom: 850, left: 850, right: 850 } } },
+      children: [
+        P('Бекітемін: _______________________', { align: AlignmentType.RIGHT, size: 20, after: 0 }),
+        P('Оқу ісі жөніндегі орынбасары', { align: AlignmentType.RIGHT, size: 20, after: 120 }),
+        P('**ҚЫСҚА МЕРЗІМДІ ЖОСПАР**', { align: AlignmentType.CENTER, size: 28, after: 120, color: C.head }),
+        header,
+        H('Сабақтың барысы', { before: 160 }),
+        table([c1, c2, c3, c4, c5], rows, { header: true }),
+        ...(key ? [H('Жауаптар кілті (мұғалімге)'), key] : []),
+        H('Бағалау парағы'), rubric,
+        ...ws,
+      ],
+    }],
+  });
+}
+
+if (require.main === module) {
+  const [specPath, out] = process.argv.slice(2);
+  const spec = JSON.parse(fs.readFileSync(specPath, 'utf8'));
+  Packer.toBuffer(build(spec)).then((b) => { fs.writeFileSync(out, b); console.log('ok', out, b.length); });
+}
+module.exports = { build };

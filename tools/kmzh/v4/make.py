@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""ҚМЖ v4: spec/*.json → materials/{v}/kmzh_NNN.docx. Қолданылуы: python3 tools/kmzh/v4/make.py 7-27 7-1 ... (бос болса – бәрі)"""
+import json, os, subprocess, sys, glob, zipfile, qrcode
+H = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(H, '../../..'))
+names = sys.argv[1:] or [os.path.basename(p)[:-5] for p in sorted(glob.glob(f'{H}/spec/*.json'))]
+for nm in names:
+    sp = json.load(open(f'{H}/spec/{nm}.json'))
+    v, n = sp['v'], sp['n']
+    qr = f'qr_{v}_{n}.png'
+    q = qrcode.QRCode(border=1, box_size=12); q.add_data(f'https://sabaqtas-kz.vercel.app/board?v={v}&n={n}'); q.make()
+    q.make_image(fill_color='#0b1f3a', back_color='white').convert('RGB').save(f'{H}/img/{qr}')
+    sp['qr'] = qr
+    tmp = f'/tmp/spec_{nm}.json'; json.dump(sp, open(tmp, 'w'), ensure_ascii=False)
+    out = sp.get('out') or f'{ROOT}/materials/{v}/kmzh_{n:03d}.docx'
+    subprocess.run(['node', f'{H}/build.js', tmp, out], check=True)
+    # ZIP ішіндегі папка жазбаларын алып тастау (Word кейде ашпайды)
+    z = zipfile.ZipFile(out); items = [(i, z.read(i.filename)) for i in z.infolist() if not i.filename.endswith('/')]; z.close()
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as w:
+        for i, d in items: w.writestr(i, d)
