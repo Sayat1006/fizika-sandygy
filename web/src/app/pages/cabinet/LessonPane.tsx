@@ -11,12 +11,16 @@ import LessonActions from './LessonActions';
 
 const Deck = lazy(() => import('../../deck/Deck'));
 
+/** Ашық терезе (dialog) немесе ЖИ панелі бар ма: View Transition суреті бәрінің үстінен салынады,
+ *  сондықтан терезе ашық тұрғанда анимация жасамаймыз (әйтпесе астындағы презентация терезенің үстіне жыпылықтап шығады). */
+export const overlayOpen = () => typeof document !== 'undefined' && !!document.querySelector("dialog[open], #aic.is-open");
+
 /** Morph ауысуы (PowerPoint «Morph» сияқты): бірдей атаулы элементтер бір күйден екіншісіне жылжиды.
- *  View Transitions API жоқ браузерде — бірден ауысады. */
+ *  View Transitions API жоқ браузерде немесе терезе ашық тұрғанда — бірден ауысады. */
 export function morph(fn: () => void) {
   const d = document as Document & { startViewTransition?: (cb: () => void) => unknown };
   const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (d.startViewTransition && !calm) d.startViewTransition(() => flushSync(fn)); else fn();
+  if (d.startViewTransition && !calm && !overlayOpen()) d.startViewTransition(() => flushSync(fn)); else fn();
 }
 
 /** Кең экранда тақырып таңдалса — оң жақта ҚМЖ мен анимациялы презентация */
@@ -124,7 +128,7 @@ function Pages({ data, wide, lock, unit, g }: { data: ViewPages | string | undef
   useEffect(() => { setAt(0); }, [data]);
   useEffect(() => {
     if (!wide || !data || typeof data === 'string' || data.pages.length < 2) return;
-    const t = setInterval(() => { if (!document.hidden) morph(() => setAt((x) => (x + 1) % data.pages.length)); }, 4000);
+    const t = setInterval(() => { if (!document.hidden && !overlayOpen()) morph(() => setAt((x) => (x + 1) % data.pages.length)); }, 4000);
     return () => clearInterval(t);
   }, [wide, data]);
   if (data === undefined) return <div className={`pane__stage pane__stage--wait${wide ? '' : ' pane__stage--doc'}`}><i className="pane__spin" /></div>;
