@@ -102,7 +102,7 @@ function build(spec) {
     [lab('Педагогтің тегі, аты, әкесінің аты:'), val(P('', { after: 0 }))],
     [lab('Күні:'), val(P('', { after: 0 }))],
     [cell(P(`**Сынып:** ${spec.grade}`, { after: 0 }), { w: L, fill: C.label }), cell(P('**Қатысушылар саны:**', { after: 0 }), { w: V1 }), cell(P('**Қатыспағандар саны:**', { after: 0 }), { w: V2 })],
-    [lab('Сабақтың тақырыбы:'), val(P(`**${spec.topic}**`, { after: 0 }))],
+    [lab('Сабақтың тақырыбы:'), val([P(`**${spec.topic}**`, { after: spec.book ? 30 : 0 }), ...(spec.book ? [P(`//Оқулық: Башарұлы Р. Физика, 7-сынып, «Атамұра» – «${spec.book}» тақырыбы//`, { size: 21, after: 0 })] : [])])],
     [lab('Оқу бағдарламасына сәйкес оқу мақсаттары:'), val(lastP(spec.goals))],
     [lab('Сабақтың мақсаты:'), val(lastP(spec.aims.map((a) => `- ${a}`)))],
     [lab('Құндылықтарға баулу:'), val(P(spec.value, { after: 0 }))],
