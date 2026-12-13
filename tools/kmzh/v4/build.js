@@ -30,10 +30,10 @@ function runs(text, base = {}) {
       else out.push(new TextRun({ ...base, ...extra, text: q, font: FONT }));
     }
   };
-  for (const part of String(text).split(/(\*\*[^*]+\*\*|\/\/[^/]+\/\/|\{\{[^}]+\}\})/)) {
+  for (const part of String(text).split(/(\*\*[^*]+\*\*|\/\/(?:(?!\/\/).)+\/\/|\{\{[^}]+\}\})/)) {
     if (!part) continue;
     if (part.startsWith('**')) push(part.slice(2, -2), { bold: true });
-    else if (part.startsWith('//')) push(part.slice(2, -2), { italics: true, color: base.color || '374151' });
+    else if (part.startsWith('//')) for (const q of part.slice(2, -2).split(/(\*\*[^*]+\*\*)/)) { if (q) push(q.startsWith('**') ? q.slice(2, -2) : q, { italics: true, bold: q.startsWith('**') || undefined, color: base.color || '374151' }); }
     else if (part.startsWith('{{')) push(part.slice(2, -2), { bold: true, color: C.green });
     else push(part, {});
   }
@@ -102,7 +102,7 @@ function build(spec) {
     [lab('Педагогтің тегі, аты, әкесінің аты:'), val(P('', { after: 0 }))],
     [lab('Күні:'), val(P('', { after: 0 }))],
     [cell(P(`**Сынып:** ${spec.grade}`, { after: 0 }), { w: L, fill: C.label }), cell(P('**Қатысушылар саны:**', { after: 0 }), { w: V1 }), cell(P('**Қатыспағандар саны:**', { after: 0 }), { w: V2 })],
-    [lab('Сабақтың тақырыбы:'), val([P(`**${spec.topic}**`, { after: spec.book ? 30 : 0 }), ...(spec.book ? [P(`//Оқулық: Башарұлы Р. Физика, 7-сынып, «Атамұра» – «${spec.book}» тақырыбы//`, { size: 21, after: 0 })] : [])])],
+    [lab('Сабақтың тақырыбы:'), val([P(`**${spec.topic}**`, { after: 0 })])],
     [lab('Оқу бағдарламасына сәйкес оқу мақсаттары:'), val(lastP(spec.goals))],
     [lab('Сабақтың мақсаты:'), val(lastP(spec.aims.map((a) => `- ${a}`)))],
     [lab('Құндылықтарға баулу:'), val(P(spec.value, { after: 0 }))],
