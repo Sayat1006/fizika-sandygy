@@ -65,6 +65,7 @@ def parse(path, v='7'):
             sp['stages'].append(st); continue
         m = re.match(r'(\S+)\s?(.*)', line); tag, x = m.group(1), m.group(2).strip()
         if tag == 'n': sp['n'] = int(x)
+        elif tag == 'noqr': sp['noqr'] = True
         elif tag in ('topic', 'bolim', 'value', 'scale'): sp[tag] = x
         elif tag == 'goal': sp['goals'].append(x)
         elif tag == 'aim': sp['aims'].append(x)
@@ -79,6 +80,7 @@ def parse(path, v='7'):
     for k in ('topic', 'bolim', 'value'):
         sp.setdefault(k, a.get(k, ''))
     if not sp['goals']: sp['goals'] = a.get('goals', [])
+    if sp.pop('noqr', False) and sp['stages']: sp['stages'][0]['qr'] = False
     if key:
         imgs = [b for b in key if isinstance(b, dict) and 'img' in b]
         sp['key'] = {'left': [b for b in key if b not in imgs]}
