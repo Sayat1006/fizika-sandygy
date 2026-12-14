@@ -39,7 +39,7 @@ function runs(text, base = {}) {
   }
   return out;
 }
-const P = (text, o = {}) => new Paragraph({ children: runs(text, { size: o.size || 24, color: o.color, bold: o.bold }), alignment: o.align, spacing: { before: o.before ?? 0, after: o.after ?? 60, line: o.line ?? 264 }, pageBreakBefore: o.pageBreak });
+const P = (text, o = {}) => new Paragraph({ children: runs(text, { size: o.size || 24, color: o.color, bold: o.bold }), alignment: o.align, spacing: { before: o.before ?? 0, after: o.after ?? 60, line: o.line ?? 264 }, keepNext: o.keepNext, pageBreakBefore: o.pageBreak });
 let numInst = 0;
 const NUM = (items, size = 24) => { const inst = ++numInst; return items.map((t) => new Paragraph({ children: runs(t, { size }), numbering: { reference: 'num', level: 0, instance: inst }, spacing: { after: 30, line: 260 } })); };
 const H = (text, o = {}) => new Paragraph({ children: [new TextRun({ text, bold: true, font: FONT, size: 26, color: C.head })], spacing: { before: o.before ?? 200, after: 100 }, keepNext: true });
@@ -55,7 +55,7 @@ function cell(children, o = {}) {
 }
 function table(widths, rows, o = {}) {
   return new Table({ width: { size: widths.reduce((a, b) => a + b, 0), type: WidthType.DXA }, columnWidths: widths, layout: TableLayoutType.FIXED,
-    rows: rows.map((r, i) => new TableRow({ children: r, tableHeader: o.header && i === 0, cantSplit: true })) });
+    rows: rows.map((r, i) => new TableRow({ children: r, tableHeader: o.header && i === 0, cantSplit: !o.split || i === 0 })) });
 }
 
 /* блок → абзацтар/кестелер; width – қолжетімді ені (twip) */
@@ -129,8 +129,8 @@ function build(spec) {
   const rw = [700, 6406, 1500, 1600];
   const total = spec.rubric.reduce((a, [, b]) => a + (typeof b === 'number' ? b : 0), 0);
   const rubric = table(rw, [
-    ['№', 'Критерий', 'Балл', 'Менің балым'].map((t, i) => cell(P(`**${t}**`, { after: 0, align: AlignmentType.CENTER }), { w: rw[i], fill: C.label })),
-    ...spec.rubric.map(([t, b], i) => [cell(P(String(i + 1), { after: 0, align: AlignmentType.CENTER }), { w: rw[0] }), cell(P(t, { after: 0 }), { w: rw[1] }), cell(P(String(b), { after: 0, align: AlignmentType.CENTER }), { w: rw[2] }), cell(P('', { after: 0 }), { w: rw[3] })]),
+    ['№', 'Критерий', 'Балл', 'Менің балым'].map((t, i) => cell(P(`**${t}**`, { after: 0, align: AlignmentType.CENTER, keepNext: true }), { w: rw[i], fill: C.label })),
+    ...spec.rubric.map(([t, b], i) => [cell(P(String(i + 1), { after: 0, align: AlignmentType.CENTER, keepNext: true }), { w: rw[0] }), cell(P(t, { after: 0, keepNext: true }), { w: rw[1] }), cell(P(String(b), { after: 0, align: AlignmentType.CENTER, keepNext: true }), { w: rw[2] }), cell(P('', { after: 0 }), { w: rw[3] })]),
     [cell(P('', { after: 0 }), { w: rw[0] }), cell(P(`**Барлығы** (${spec.scale || 'шкала: 90–100% – «өте жақсы», 70–89% – «жақсы», 50–69% – «қанағаттанарлық»'})`, { after: 0 }), { w: rw[1] }), cell(P(`**${total}**`, { after: 0, align: AlignmentType.CENTER }), { w: rw[2] }), cell(P('', { after: 0 }), { w: rw[3] })],
   ]);
 
@@ -154,7 +154,7 @@ function build(spec) {
         P('**ҚЫСҚА МЕРЗІМДІ ЖОСПАР**', { align: AlignmentType.CENTER, size: 28, after: 120, color: C.head }),
         header,
         H('Сабақтың барысы', { before: 160 }),
-        table([c1, c2, c3, c4, c5], rows, { header: true }),
+        table([c1, c2, c3, c4, c5], rows, { header: true, split: true }),
         ...(key ? [H('Жауаптар кілті (мұғалімге)'), key] : []),
         H('Бағалау парағы'), rubric,
         ...ws,
