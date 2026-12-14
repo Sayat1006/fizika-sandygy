@@ -82,36 +82,54 @@ function blocks(list, width, size = 24) {
       out.push(P('', { after: 40 }));
     } else if (b.lines) {
       for (let i = 0; i < b.lines; i++) out.push(new Paragraph({ children: [], border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: '9CA3AF', space: 1 } }, spacing: { before: 230, after: 40 } }));
-    } else if (b.grid) { out.push(img(b.grid === true ? 'grid_blank.png' : b.grid, b.w || 390, b.h || 280, 'Миллиметрлік тор')); }
+    } else if (b.grid) { out.push(img(b.grid === true ? 'grid_blank.png' : b.grid, b.w || 390, b.h || 280, T().grid)); }
     else if (b.qr) {
-      out.push(new Paragraph({ children: [new ImageRun({ type: 'png', data: IMG(b.qr), transformation: { width: 66, height: 66 }, altText: { title: 'QR', description: 'Сабақты тақтада ашу', name: 'qr' } })], spacing: { before: 60, after: 20 } }));
-      out.push(P('//Сабақты тақтада ашу//', { size: 18, after: 0 }));
+      out.push(new Paragraph({ children: [new ImageRun({ type: 'png', data: IMG(b.qr), transformation: { width: 66, height: 66 }, altText: { title: 'QR', description: T().qr, name: 'qr' } })], spacing: { before: 60, after: 20 } }));
+      out.push(P(`//${T().qr}//`, { size: 18, after: 0 }));
     }
   }
   return out;
 }
 
+
+const L10N = {
+  kk: { qr: 'Сабақты тақтада ашу', grid: 'Миллиметрлік тор', bolim: 'Бөлім:', teacher: 'Педагогтің тегі, аты, әкесінің аты:', date: 'Күні:', grade: 'Сынып:', present: 'Қатысушылар саны:', absent: 'Қатыспағандар саны:',
+    topic: 'Сабақтың тақырыбы:', goals: 'Оқу бағдарламасына сәйкес оқу мақсаттары:', aims: 'Сабақтың мақсаты:', value: 'Құндылықтарға баулу:',
+    c1: 'Кезең / уақыт', c2: 'Педагогтің әрекеті', c3: 'Оқушының әрекеті', c4: 'Бағалау', c5: 'Ресурстар', rub: ['№', 'Критерий', 'Балл', 'Менің балым'], total: 'Барлығы',
+    scale: 'шкала: 90–100% – «өте жақсы», 70–89% – «жақсы», 50–69% – «қанағаттанарлық»', ws: 'Қосымша 1. Оқушының жұмыс парағы',
+    wsname: 'Аты-жөні: ________________________________   Сынып: ______   Күні: ____________', self: '**Өзімді бағалаймын:**   ☐ бәрін түсіндім     ☐ сұрағым бар     ☐ көмек керек',
+    approve: 'Бекітемін: _______________________', deputy: 'Оқу ісі жөніндегі орынбасары', title: 'ҚЫСҚА МЕРЗІМДІ ЖОСПАР', course: 'Сабақтың барысы', key: 'Жауаптар кілті (мұғалімге)', rubric: 'Бағалау парағы' },
+  ru: { qr: 'Открыть урок на доске', grid: 'Миллиметровая сетка', bolim: 'Раздел:', teacher: 'ФИО педагога:', date: 'Дата:', grade: 'Класс:', present: 'Количество присутствующих:', absent: 'Количество отсутствующих:',
+    topic: 'Тема урока:', goals: 'Цели обучения в соответствии с учебной программой:', aims: 'Цели урока:', value: 'Воспитание ценностей:',
+    c1: 'Этап / время', c2: 'Действия педагога', c3: 'Действия ученика', c4: 'Оцени\u00ADвание', c5: 'Ресурсы', rub: ['№', 'Критерий', 'Балл', 'Мой балл'], total: 'Итого',
+    scale: 'шкала: 90–100% – «отлично», 70–89% – «хорошо», 50–69% – «удовлетворительно»', ws: 'Приложение 1. Рабочий лист ученика',
+    wsname: 'ФИО: ________________________________   Класс: ______   Дата: ____________', self: '**Оцениваю себя:**   ☐ всё понял(а)     ☐ есть вопрос     ☐ нужна помощь',
+    approve: 'Утверждаю: _______________________', deputy: 'Заместитель директора по учебной работе', title: 'КРАТКОСРОЧНЫЙ ПЛАН', course: 'Ход урока', key: 'Ключ ответов (для учителя)', rubric: 'Лист оценивания' },
+};
+let LANG = 'kk';
+const T = () => L10N[LANG];
 function build(spec) {
+  LANG = spec.lang || 'kk';
   numInst = 0;
   const L = 3000, V1 = 3600, V2 = W - L - V1;
   const lab = (t) => cell(P(`**${t}**`, { after: 0 }), { w: L, fill: C.label });
   const val = (ch) => cell(ch, { w: V1 + V2, span: 2 });
   const lastP = (arr) => arr.map((t, i) => P(t, { after: i === arr.length - 1 ? 0 : 30 }));
   const header = table([L, V1, V2], [
-    [lab('Бөлім:'), val(P(spec.bolim, { after: 0 }))],
-    [lab('Педагогтің тегі, аты, әкесінің аты:'), val(P('', { after: 0 }))],
-    [lab('Күні:'), val(P('', { after: 0 }))],
-    [cell(P(`**Сынып:** ${spec.grade}`, { after: 0 }), { w: L, fill: C.label }), cell(P('**Қатысушылар саны:**', { after: 0 }), { w: V1 }), cell(P('**Қатыспағандар саны:**', { after: 0 }), { w: V2 })],
-    [lab('Сабақтың тақырыбы:'), val([P(`**${spec.topic}**`, { after: 0 })])],
-    [lab('Оқу бағдарламасына сәйкес оқу мақсаттары:'), val(lastP(spec.goals))],
-    [lab('Сабақтың мақсаты:'), val(lastP(spec.aims.map((a) => `- ${a}`)))],
-    [lab('Құндылықтарға баулу:'), val(P(spec.value, { after: 0 }))],
+    [lab(T().bolim), val(P(spec.bolim, { after: 0 }))],
+    [lab(T().teacher), val(P('', { after: 0 }))],
+    [lab(T().date), val(P('', { after: 0 }))],
+    [cell(P(`**${T().grade}** ${spec.grade}`, { after: 0 }), { w: L, fill: C.label }), cell(P(`**${T().present}**`, { after: 0 }), { w: V1 }), cell(P(`**${T().absent}**`, { after: 0 }), { w: V2 })],
+    [lab(T().topic), val([P(`**${spec.topic}**`, { after: 0 })])],
+    [lab(T().goals), val(lastP(spec.goals))],
+    [lab(T().aims), val(lastP(spec.aims.map((a) => `- ${a}`)))],
+    [lab(T().value), val(P(spec.value, { after: 0 }))],
   ]);
 
   const c1 = 1550, c2 = 4700, c3 = 1400, c4 = 1300, c5 = W - c1 - c2 - c3 - c4;
   const th = (t, w) => cell(P(`**${t}**`, { after: 0, size: 21, align: AlignmentType.CENTER }), { w, fill: C.label, v: VerticalAlign.CENTER });
   const small = (arr, w) => cell(blocks(arr, w, 21), { w });
-  const rows = [[th('Кезең / уақыт', c1), th('Педагогтің әрекеті', c2), th('Оқушының әрекеті', c3), th('Бағалау', c4), th('Ресурстар', c5)]];
+  const rows = [[th(T().c1, c1), th(T().c2, c2), th(T().c3, c3), th(T().c4, c4), th(T().c5, c5)]];
   spec.stages.forEach((s, i) => {
     const [fg, bg] = STAGE[s.color ?? i % STAGE.length];
     rows.push([
@@ -129,17 +147,17 @@ function build(spec) {
   const rw = [700, 6406, 1500, 1600];
   const total = spec.rubric.reduce((a, [, b]) => a + (typeof b === 'number' ? b : 0), 0);
   const rubric = table(rw, [
-    ['№', 'Критерий', 'Балл', 'Менің балым'].map((t, i) => cell(P(`**${t}**`, { after: 0, align: AlignmentType.CENTER, keepNext: true }), { w: rw[i], fill: C.label })),
+    T().rub.map((t, i) => cell(P(`**${t}**`, { after: 0, align: AlignmentType.CENTER, keepNext: true }), { w: rw[i], fill: C.label })),
     ...spec.rubric.map(([t, b], i) => [cell(P(String(i + 1), { after: 0, align: AlignmentType.CENTER, keepNext: true }), { w: rw[0] }), cell(P(t, { after: 0, keepNext: true }), { w: rw[1] }), cell(P(String(b), { after: 0, align: AlignmentType.CENTER, keepNext: true }), { w: rw[2] }), cell(P('', { after: 0 }), { w: rw[3] })]),
-    [cell(P('', { after: 0 }), { w: rw[0] }), cell(P(`**Барлығы** (${spec.scale || 'шкала: 90–100% – «өте жақсы», 70–89% – «жақсы», 50–69% – «қанағаттанарлық»'})`, { after: 0 }), { w: rw[1] }), cell(P(`**${total}**`, { after: 0, align: AlignmentType.CENTER }), { w: rw[2] }), cell(P('', { after: 0 }), { w: rw[3] })],
+    [cell(P('', { after: 0 }), { w: rw[0] }), cell(P(`**${T().total}** (${spec.scale || T().scale})`, { after: 0 }), { w: rw[1] }), cell(P(`**${total}**`, { after: 0, align: AlignmentType.CENTER }), { w: rw[2] }), cell(P('', { after: 0 }), { w: rw[3] })],
   ]);
 
   const ws = spec.ws ? [
-    P('**Қосымша 1. Оқушының жұмыс парағы**', { size: 28, align: AlignmentType.CENTER, after: 40, color: C.head, pageBreak: true }),
+    P(`**${T().ws}**`, { size: 28, align: AlignmentType.CENTER, after: 40, color: C.head, pageBreak: true }),
     P(spec.topic, { align: AlignmentType.CENTER, after: 120 }),
-    P('Аты-жөні: ________________________________   Сынып: ______   Күні: ____________', { after: 160 }),
+    P(T().wsname, { after: 160 }),
     ...blocks(spec.ws, W),
-    P('**Өзімді бағалаймын:**   ☐ бәрін түсіндім     ☐ сұрағым бар     ☐ көмек керек', { before: 120, after: 0 }),
+    P(T().self, { before: 120, after: 0 }),
   ] : [];
 
   return new Document({
@@ -149,14 +167,14 @@ function build(spec) {
     sections: [{
       properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 850, bottom: 850, left: 850, right: 850 } } },
       children: [
-        P('Бекітемін: _______________________', { align: AlignmentType.RIGHT, size: 20, after: 0 }),
-        P('Оқу ісі жөніндегі орынбасары', { align: AlignmentType.RIGHT, size: 20, after: 120 }),
-        P('**ҚЫСҚА МЕРЗІМДІ ЖОСПАР**', { align: AlignmentType.CENTER, size: 28, after: 120, color: C.head }),
+        P(T().approve, { align: AlignmentType.RIGHT, size: 20, after: 0 }),
+        P(T().deputy, { align: AlignmentType.RIGHT, size: 20, after: 120 }),
+        P(`**${T().title}**`, { align: AlignmentType.CENTER, size: 28, after: 120, color: C.head }),
         header,
-        H('Сабақтың барысы', { before: 160 }),
+        H(T().course, { before: 160 }),
         table([c1, c2, c3, c4, c5], rows, { header: true, split: true }),
-        ...(key ? [H('Жауаптар кілті (мұғалімге)'), key] : []),
-        H('Бағалау парағы'), rubric,
+        ...(key ? [H(T().key), key] : []),
+        H(T().rubric), rubric,
         ...ws,
       ],
     }],

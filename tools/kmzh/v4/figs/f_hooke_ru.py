@@ -1,0 +1,16 @@
+import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+plt.rcParams['font.family'] = 'Liberation Serif'
+f, ax = plt.subplots(figsize=(6, 4.2), dpi=200)
+ax.plot([0, 8.6], [0, 4.3], color='#2563EB', lw=2, label='Прямая: F = 50 Н/м · Δl')
+ax.plot([2, 4, 6, 8], [1, 2, 3, 4], 'o', mfc='white', mec='#DC2626', mew=2, ms=8, label='Результаты измерений')
+ax.plot([4, 6, 6], [2, 2, 3], '--', color='#EA580C'); ax.text(6.15, 2.45, 'ΔF = 1 Н', color='#EA580C'); ax.text(4.2, 1.7, 'Δ(Δl) = 2 см', color='#EA580C')
+ax.text(0.3, 4.05, 'k = ΔF / Δ(Δl) = 1 Н / 0,02 м = 50 Н/м', fontweight='bold', bbox=dict(fc='#FEF3C7', ec='#D97706'))
+ax.set_xlim(0, 9); ax.set_ylim(0, 4.5); ax.set_xlabel('Δl, см'); ax.set_ylabel('F, Н'); ax.grid(alpha=.3); ax.legend(loc='lower right')
+f.tight_layout(); f.savefig('img/graph_key_ru.png', facecolor='white'); plt.close(f)
+f, ax = plt.subplots(figsize=(5.2, 3.8), dpi=200)
+ax.plot([0, 4], [0, 4], color='#2563EB', lw=2.5); ax.plot([0, 8], [0, 3.2], color='#16A34A', lw=2.5)
+ax.plot([2], [2], 'o', color='#2563EB'); ax.plot([5], [2], 'o', color='#16A34A')
+ax.plot([0, 5], [2, 2], ':', color='gray'); ax.plot([2, 2], [0, 2], ':', color='gray'); ax.plot([5, 5], [0, 2], ':', color='gray')
+ax.text(0.4, 3.5, '1-я пружина', color='#2563EB', fontsize=13, fontweight='bold'); ax.text(5.3, 2.2, '2-я пружина', color='#16A34A', fontsize=13, fontweight='bold')
+ax.set_xlim(0, 8); ax.set_ylim(0, 4); ax.set_xlabel('Δl, см'); ax.set_ylabel('F, Н'); ax.grid(alpha=.3)
+f.tight_layout(); f.savefig('img/two_springs_ru.png', facecolor='white')

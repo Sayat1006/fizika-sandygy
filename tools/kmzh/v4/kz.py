@@ -52,7 +52,7 @@ def add(lst, kind, x):
         lst[-1]['table']['rows'].append([c.strip() for c in x.split('|')]); return
     lst.append(blk(kind, x))
 
-def parse(path, v='7'):
+def parse(path, v='7', lang='kk'):
     sp = {'grade': int(v), 'v': v, 'stages': [], 'rubric': [], 'aims': [], 'goals': []}
     key, ws, st = [], [], None
     for raw in open(path, encoding='utf-8'):
@@ -76,7 +76,7 @@ def parse(path, v='7'):
             lst = st['teacher'] if tag[0] == 't' else key if tag[0] == 'k' else ws
             add(lst, tag[1:] if len(tag) > 1 else '', x)
         else: raise ValueError(f'{path}: {line}')
-    a = auto(v, sp['n'])
+    a = auto(v, sp['n']) if lang == 'kk' else {}
     for k in ('topic', 'bolim', 'value'):
         sp.setdefault(k, a.get(k, ''))
     if not sp['goals']: sp['goals'] = a.get('goals', [])
