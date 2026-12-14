@@ -35,7 +35,8 @@ for k in sorted(glob.glob(f'{V4}/spec/ru/*.k')):
     if not os.path.exists(f'{ROOT}/materials/{path}'): print('нет файла', path); continue
     kk = man.get(f'{v}:{n}', {})
     topic = sp['topic'].strip().rstrip('.')
-    man[f'ru:{v}:{n}'] = {'date': kk.get('date', ''), 'kmzh': {'path': path, 'name': f'КСП_{v}_{n:02d}_{safe(topic)}.docx'}}
+    old = man.get(f'ru:{v}:{n}', {})  # орысша слайдтар (tools/deck/build_ru.py) сақталады
+    man[f'ru:{v}:{n}'] = {**old, 'date': kk.get('date', ''), 'kmzh': {'path': path, 'name': f'КСП_{v}_{n:02d}_{safe(topic)}.docx'}}
     st = []
     for s in sp['stages']:
         m = re.findall(r'\d+', s.get('time', ''))
@@ -45,7 +46,7 @@ for k in sorted(glob.glob(f'{V4}/spec/ru/*.k')):
     plans[f'ru:{v}:{n}'] = st
     for l in les:
         if l['v'] == v and l['n'] == n:
-            l['topic_ru'], l['bolim_ru'], l['ru'] = topic, sp['bolim'].strip(), ['kmzh']
+            l['topic_ru'], l['bolim_ru'], l['ru'] = topic, sp['bolim'].strip(), [k for k in ('kmzh', 'pres', 'ws') if k in man[f'ru:{v}:{n}']]
     done += 1
 json.dump(man, open(man_p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 json.dump(plans, open(plans_p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

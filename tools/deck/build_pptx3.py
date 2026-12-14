@@ -335,7 +335,10 @@ T = dict(cover=s_cover, ask=s_ask, aims=s_aims, trio=s_trio, sum=s_trio, idea=s_
          job=s_job, home=s_home, stars=s_stars, bye=lambda pg, s, D: s_cover(pg, s, D, bye=True))
 
 
-def build(deck_path, out):
+def build(deck_path, out, lang='kk'):
+    """lang='ru': суреттер tools/deck/art_ru/-дан, жинағыштың өз жазулары орысша (pptx_ru)"""
+    global ART
+    ART = os.path.join(HERE, 'art_ru' if lang == 'ru' else 'art')
     D = json.load(open(deck_path, encoding='utf-8'))
     prs = Presentation()
     prs.slide_width, prs.slide_height = px(W), px(H)
@@ -355,9 +358,13 @@ def build(deck_path, out):
         if s.get('notes'):
             pg.s.notes_slide.notes_text_frame.text = re.sub(r'\*\*(.+?)\*\*', r'\1', s['notes'])
         pg.transition(); pg.timing()
+    if lang == 'ru':
+        import pptx_ru
+        left = pptx_ru.translate(prs)
+        assert not left, f'аударылмаған: {left[:10]}'
     prs.save(out)
     print('ok', out, len(D['slides']), 'слайд')
 
 
 if __name__ == '__main__':
-    build(sys.argv[1], sys.argv[2])
+    build(sys.argv[1], sys.argv[2], *sys.argv[3:4])

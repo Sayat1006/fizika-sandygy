@@ -20,9 +20,14 @@ SECRET = 'sabaqtas-pv-7f3a91'
 
 
 def render(job):
-    dp, path, key = job
+    dp, path, key, *lang = job  # lang: ['ru'] — орысша (tools/deck/build_ru.py)
     out = os.path.join(REPO, 'materials', path)
-    (build_pptx3 if json.load(open(dp, encoding='utf-8')).get('ver') == 3 else build_pptx).build(dp, out)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    if json.load(open(dp, encoding='utf-8')).get('ver') == 3:
+        build_pptx3.build(dp, out, *lang)
+    else:
+        assert not lang, 'орысша .pptx тек v3 презентациядан'
+        build_pptx.build(dp, out)
     with tempfile.TemporaryDirectory() as t:
         prof = f'-env:UserInstallation=file://{tempfile.gettempdir()}/lo-{os.getpid()}'  # ағынның тұрақты профилі (әр жолы жаңасын жасау баяу)
         subprocess.run(['soffice', prof, '--headless', '--convert-to', 'pdf', '--outdir', t, out], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
