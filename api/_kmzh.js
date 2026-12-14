@@ -41,7 +41,9 @@ function personalizeKmzh(buf, { teacher, date }) {
     if (!doc) return buf;
     let xml = entryData(doc).toString('utf8');
     // ескі үлгі «Педагогтың аты-жөні:», жаңа үлгі (130-бұйрық) «Педагогтің тегі, аты, әкесінің аты»
-    xml = xml.includes('Педагогтің тегі, аты') ? fillNextCell(xml, 'Педагогтің тегі, аты', teacher) : fillNextCell(xml, 'Педагогтың аты-жөні:', teacher);
+    if (xml.includes('Педагогтің тегі, аты')) xml = fillNextCell(xml, 'Педагогтің тегі, аты', teacher);
+    else if (xml.includes('ФИО педагога')) xml = fillNextCell(xml, 'ФИО педагога', teacher); // орысша КСП
+    else xml = fillNextCell(xml, 'Педагогтың аты-жөні:', teacher);
     // Күнді қоймаймыз: әр мұғалімнің сабақ кестесі әртүрлі
     return writeZip(entries.map((e) => (e === doc ? { name: e.name, data: Buffer.from(xml, 'utf8') } : e)));
   } catch (e) {
