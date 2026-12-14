@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useDeckRu } from './ru';
 import type { Chart, DeckData, Dir, Quote, Scale, Slide, Vec, Visual } from './types';
 import Illus, { ILLUS } from './Illus';
 import Slide3, { V3 } from './v3/Slides3';
@@ -17,6 +18,7 @@ export default function Deck({ data, index, step, theme, stageRef }: { data: Dec
   }, []);
   const s = data.slides[index];
   const sec = useRef<HTMLElement>(null);
+  useDeckRu(box, [index, step, data]);
   // мәтін слайдқа сыймаса — сыйғанша біртіндеп кішірейтеміз (суретпен қабаттаспайды, шетінен шықпайды)
   useLayoutEffect(() => {
     const el = sec.current; if (!el) return;
@@ -238,7 +240,7 @@ function SlideView({ s, step, custom }: { s: Slide; step: number; custom: boolea
           <Head tag={s.tag} time={s.time} title={s.title} />
           {s.sub && <p className="dk-lead">{s.sub}</p>}
           <div className="dk-paras">{s.paras.map((t, i) => <p key={i}><Rich t={t} /></p>)}</div>
-          {s.task && <div className="dk-taskbox"><small>Тапсырма</small><Rich t={s.task.replace(/^\*\*Тапсырма:\*\*\s*/, '')} /></div>}
+          {s.task && <div className="dk-taskbox"><small>Тапсырма</small><Rich t={s.task.replace(/^\*\*(Тапсырма|Задание):\*\*\s*/, '')} /></div>}
           {s.quote && <QuoteView q={s.quote} small />}
         </div>
       );
@@ -581,18 +583,18 @@ function BreakArt() {
 }
 
 const EQUIP: [RegExp, string][] = [
-  [/сызғыш|рулетка/, 'M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2'],
-  [/мензурка|цилиндр|стакан|стақан|ыдыс|колба/, 'M8 3h8M9 3v6L5 19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2l-4-10V3M7 15h10'],
+  [/сызғыш|рулетка|линейка/, 'M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2'],
+  [/мензурка|цилиндр|стакан|стақан|ыдыс|колба|сосуд/, 'M8 3h8M9 3v6L5 19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2l-4-10V3M7 15h10'],
   [/термометр/, 'M14 14V5a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0zM12 9v6'],
-  [/секундомер|сағат/, 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M10 2h4'],
-  [/динамометр|серіппе/, 'M12 2v3M8 5h8l-6 3 6 3-6 3 6 3H8M12 17v5'],
-  [/таразы|гир/, 'M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8'],
+  [/секундомер|сағат|часы/, 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M10 2h4'],
+  [/динамометр|серіппе|пружин/, 'M12 2v3M8 5h8l-6 3 6 3-6 3 6 3H8M12 17v5'],
+  [/таразы|гир|весы/, 'M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8'],
   [/амперметр|вольтметр|мультиметр|гальванометр/, 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 12l4-4M8 16h8'],
-  [/батарея|ток көзі|аккумулятор/, 'M3 8h16v8H3zM19 11h2v2h-2M7 12h4M9 10v4'],
+  [/батарея|ток көзі|источник тока|аккумулятор/, 'M3 8h16v8H3zM19 11h2v2h-2M7 12h4M9 10v4'],
   [/шам|лампа/, 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5V16h8v-2.5A6 6 0 0 0 12 3z'],
   [/магнит/, 'M5 4v8a7 7 0 0 0 14 0V4h-4v8a3 3 0 0 1-6 0V4z'],
-  [/линза|айна|экран|призма/, 'M12 3c3 4 3 14 0 18-3-4-3-14 0-18z'],
-  [/сым|кілт|реостат|резистор/, 'M2 12h4l2-4 3 8 3-8 3 8 2-4h3'],
+  [/линза|айна|зеркал|экран|призма/, 'M12 3c3 4 3 14 0 18-3-4-3-14 0-18z'],
+  [/сым|кілт|провод|ключ|реостат|резистор/, 'M2 12h4l2-4 3 8 3-8 3 8 2-4h3'],
 ];
 function EquipIcon({ name }: { name: string }) {
   const d = (EQUIP.find(([r]) => r.test(name.toLowerCase())) || [null, 'M4 7h16v12H4zM9 7V4h6v3'])[1];

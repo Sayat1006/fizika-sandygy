@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { stepsOf, type DeckData } from '../deck/types';
+import { isRu } from '../lib/i18n';
 
 const Deck = lazy(() => import('../deck/Deck'));
 
@@ -12,7 +13,7 @@ export default function HeroBoard({ lang }: { lang: 'kk' | 'ru' }) {
   const [step, setStep] = useState(0);
   const [on, setOn] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { fetch('/demo/deck.json').then((r) => r.json()).then(setDeck).catch(() => {}); }, []);
+  useEffect(() => { fetch(isRu() ? '/demo/deck_ru.json' : '/demo/deck.json').then((r) => r.json()).then(setDeck).catch(() => {}); }, []);
   useEffect(() => {
     const el = box.current; if (!el) return;
     const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { threshold: 0.3 });

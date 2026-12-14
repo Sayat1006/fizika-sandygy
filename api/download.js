@@ -13,9 +13,10 @@ const ROOT = path.join(process.cwd(), 'materials');
 let MANIFEST, PREVIEWS, PLANS;
 const DECKS = {};
 // Анимациялы презентация (тақтаға): materials/decks/{нұсқа}-{n}.json
-function deck(v, n, grade) {
-  for (const k of [`${v}-${n}`, grade < 10 ? `${grade}-${n}` : null]) {
-    if (!k) continue;
+// lang=ru: алдымен materials/decks/ru/… (орысшасы жоқ болса — қазақшасы)
+function deck(v, n, grade, ru) {
+  const base = [`${v}-${n}`, grade < 10 ? `${grade}-${n}` : null].filter(Boolean);
+  for (const k of [...(ru ? base.map((b) => 'ru/' + b) : []), ...base]) {
     if (!(k in DECKS)) { try { DECKS[k] = fs.readFileSync(path.join(ROOT, 'decks', k + '.json'), 'utf8'); } catch (_) { DECKS[k] = null; } }
     if (DECKS[k]) return DECKS[k];
   }
@@ -115,7 +116,7 @@ module.exports = async (req, res) => {
     }
 
     if (kind === 'deck') {
-      const d = deck(v, n, grade);
+      const d = deck(v, n, grade, ru);
       if (!d) return fail(res, 404, E('Бұл сабақтың анимациялы презентациясы әзірге жоқ.', 'Анимированной презентации к этому уроку пока нет.'));
       if (!(await subOf(user.id, grade, token)).active) return fail(res, 402, E(`Тақта жазылыммен ашылады: ${grade}-сынып.`, `Доска доступна по подписке: ${grade} класс.`));
       res.statusCode = 200;
