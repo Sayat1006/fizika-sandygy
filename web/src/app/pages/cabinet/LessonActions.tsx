@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '../../lib/account';
 import { labOf } from '../../lib/config';
-import { KIND_LABEL, downloadFile, type Kind, type Lesson } from '../../lib/data';
+import { KIND_LABEL, downloadFile, kkOnly, type Kind, type Lesson } from '../../lib/data';
 import { useOnline } from '../../lib/offline';
 import { canPickFolder, saveToUsb } from '../../lib/usb';
 import { IcBoard, IcBusy, IcDone, IcEye, IcLab, IcLock, KindIcon } from '../../ui/icons';
 import { useToast } from '../../ui/kit';
+import { L } from '../../lib/i18n';
 
 /** Сабақтың әрекеттері: тақтада ашу, 3D тәжірибе, қарау, файлдарды жүктеу. Жазылымсыз — құлып. */
 export default function LessonActions({ l, grade, onView, onLock, layout = 'grid', noView, compact, brief }: {
@@ -21,13 +22,13 @@ export default function LessonActions({ l, grade, onView, onLock, layout = 'grid
   return (
     <div className={`acts acts--${layout}`}>
       {ok
-        ? <Link className="act act--primary act--wide" to={`/board?v=${encodeURIComponent(l.v)}&n=${l.n}`}><IcBoard />Тақтада ашу</Link>
-        : <button className="act act--lock act--wide" type="button" onClick={() => onLock(grade)}><IcLock />Тақтада ашу</button>}
-      {lab?.exp && <a className="act act--dark act--wide" href={`/lab/experiments/${lab.exp}`}><IcLab />3D тәжірибе</a>}
+        ? <Link className="act act--primary act--wide" to={`/board?v=${encodeURIComponent(l.v)}&n=${l.n}`}><IcBoard />{L('Тақтада ашу', 'Открыть на доске')}</Link>
+        : <button className="act act--lock act--wide" type="button" onClick={() => onLock(grade)}><IcLock />{L('Тақтада ашу', 'Открыть на доске')}</button>}
+      {lab?.exp && <a className="act act--dark act--wide" href={`/lab/experiments/${lab.exp}`}><IcLab />{L('3D тәжірибе', '3D-опыт')}</a>}
       {compact ? null : <>
-      {!noView && <button className="act" type="button" onClick={() => onView(l)}><IcEye />Қарау</button>}
+      {!noView && <button className="act" type="button" onClick={() => onView(l)}><IcEye />{L('Қарау', 'Просмотр')}</button>}
       {!brief && kinds.map((k) => ok ? <DownloadAct key={k} l={l} kind={k} /> : (
-        <button key={k} className="act act--lock" type="button" title="Жазылыммен ашылады" onClick={() => onLock(grade)}><IcLock />{KIND_LABEL[k]}</button>
+        <button key={k} className="act act--lock" type="button" title={L('Жазылыммен ашылады', 'Доступно по подписке')} onClick={() => onLock(grade)}><IcLock />{KIND_LABEL[k]}{kkOnly(l, k) && <small className="act__kk"> · каз.</small>}</button>
       ))}
       {!brief && ok && <UsbAct l={l} />}
       </>}
@@ -44,15 +45,15 @@ export function DownloadAct({ l, kind, big }: { l: Lesson; kind: Kind; big?: boo
     setState('busy');
     try {
       const left = await downloadFile(l.v, l.n, kind); markGot(key); setState('done'); setTimeout(() => setState('idle'), 2200);
-      if (left !== null) toast(left > 0 ? `Тегін кезең: тағы ${left} файл жүктеуге болады` : "Тегін кезеңдегі соңғы файл жүктелді");
+      if (left !== null) toast(left > 0 ? L(`Тегін кезең: тағы ${left} файл жүктеуге болады`, `Бесплатный период: можно скачать ещё ${left} файл(ов)`) : L('Тегін кезеңдегі соңғы файл жүктелді', 'Скачан последний файл бесплатного периода'));
     }
     catch (e) { toast((e as Error).message); setState('idle'); }
   };
   const cls = big ? 'btn btn--lg btn--primary' : `act${got.has(key) ? ' act--got' : ''}${state === 'done' ? ' act--done' : ''}`;
   return (
-    <button className={cls} type="button" onClick={run} disabled={state === 'busy'} title={got.has(key) ? 'Бұрын жүктелген' : 'Жүктеу'}>
+    <button className={cls} type="button" onClick={run} disabled={state === 'busy'} title={(got.has(key) ? L('Бұрын жүктелген', 'Уже скачано') : L('Жүктеу', 'Скачать')) + (kkOnly(l, kind) ? L('', ' (пока на казахском)') : '')}>
       {state === 'busy' ? <IcBusy className="spin" /> : state === 'done' ? <IcDone /> : <Ic />}
-      {KIND_LABEL[kind]}{big ? ' жүктеу' : ''}
+      {big ? L(`${KIND_LABEL[kind]} жүктеу`, `Скачать: ${KIND_LABEL[kind]}`) : KIND_LABEL[kind]}{kkOnly(l, kind) && <small className="act__kk"> · каз.</small>}
     </button>
   );
 }
@@ -68,16 +69,16 @@ export function UsbAct({ l }: { l: Lesson }) {
     setK(0); setDone(null);
     const r = await saveToUsb(l, setK);
     setK(null);
-    if (r.ok) { setDone(r.where); toast(r.zip ? 'ZIP жүктелді: флешкаға көшіріп, «Барлығын шығару» (Extract) жасаңыз' : 'Флешкаға жазылды: тақтада «Сабақты ашу.html» файлын ашыңыз'); }
+    if (r.ok) { setDone(r.where); toast(r.zip ? L('ZIP жүктелді: флешкаға көшіріп, «Барлығын шығару» (Extract) жасаңыз', 'ZIP скачан: скопируйте на флешку и выполните «Извлечь всё» (Extract)') : L('Флешкаға жазылды: тақтада «Сабақты ашу.html» файлын ашыңыз', 'Записано на флешку: на доске откройте файл «Открыть урок.html»')); }
     else if (!r.cancelled) toast(r.error);
   };
   if (k !== null) return (
-    <span className="act act--wide act--off is-busy" role="status"><IcBusy className="spin" />Жазылуда… {Math.round(k * 100)}%<i className="act__bar"><b style={{ width: `${k * 100}%` }} /></i></span>
+    <span className="act act--wide act--off is-busy" role="status"><IcBusy className="spin" />{L('Жазылуда…', 'Запись…')} {Math.round(k * 100)}%<i className="act__bar"><b style={{ width: `${k * 100}%` }} /></i></span>
   );
   return (
     <button className={`act act--wide act--off${done ? ' is-ready' : ''}`} type="button" onClick={run} disabled={!online}
-      title={done ? `Жазылды: ${done}` : canPickFolder() ? 'Флешканы (немесе ондағы папканы) таңдаңыз — сабақ жеке папка болып жазылады' : 'Сабақ ZIP болып жүктеледі — оны флешкаға көшіріңіз'}>
-      {done ? <IcDone /> : <IcUsb />}{done ? 'Флешкада бар · қайта жазу' : 'Флешкаға жазу'}
+      title={done ? L(`Жазылды: ${done}`, `Записано: ${done}`) : canPickFolder() ? L('Флешканы (немесе ондағы папканы) таңдаңыз — сабақ жеке папка болып жазылады', 'Выберите флешку (или папку на ней) — урок запишется отдельной папкой') : L('Сабақ ZIP болып жүктеледі — оны флешкаға көшіріңіз', 'Урок скачается ZIP-архивом — скопируйте его на флешку')}>
+      {done ? <IcDone /> : <IcUsb />}{done ? L('Флешкада бар · қайта жазу', 'Есть на флешке · перезаписать') : L('Флешкаға жазу', 'Записать на флешку')}
     </button>
   );
 }

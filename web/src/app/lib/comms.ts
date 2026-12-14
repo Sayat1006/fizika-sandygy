@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { sb } from './data';
+import { L } from './i18n';
 
 /** Хабарландыру (әкімші → барлық мұғалім) */
 export type NoticeKind = 'holiday' | 'sale' | 'update' | 'info';
@@ -8,10 +9,10 @@ export interface Notice {
   starts_at: string; ends_at: string | null; active: boolean; created_at: string;
 }
 export const NOTICE_KIND: Record<NoticeKind, { label: string; icon: string }> = {
-  holiday: { label: 'Мереке', icon: '🎉' },
-  sale: { label: 'Жеңілдік', icon: '🏷️' },
-  update: { label: 'Жаңарту', icon: '✨' },
-  info: { label: 'Хабар', icon: '📢' },
+  holiday: { get label() { return L('Мереке', 'Праздник'); }, icon: '🎉' },
+  sale: { get label() { return L('Жеңілдік', 'Скидка'); }, icon: '🏷️' },
+  update: { get label() { return L('Жаңарту', 'Обновление'); }, icon: '✨' },
+  info: { get label() { return L('Хабар', 'Сообщение'); }, icon: '📢' },
 };
 /** cta_url = 'subscribe' — жазылым терезесін ашады; '/…' — сайт ішіндегі бет; әйтпесе сыртқы сілтеме */
 export const SUBSCRIBE_CTA = 'subscribe';
@@ -66,7 +67,7 @@ export const pingUnread = () => window.dispatchEvent(new Event('fs-unread'));
 export const hm = (s: string) => new Date(s).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 export const dayLabel = (s: string) => {
   const d = new Date(s), t = new Date(), y = new Date(Date.now() - 864e5);
-  if (d.toDateString() === t.toDateString()) return 'Бүгін';
-  if (d.toDateString() === y.toDateString()) return 'Кеше';
+  if (d.toDateString() === t.toDateString()) return L('Бүгін', 'Сегодня');
+  if (d.toDateString() === y.toDateString()) return L('Кеше', 'Вчера');
   return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
 };

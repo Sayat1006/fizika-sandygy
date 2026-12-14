@@ -1,6 +1,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import type { DeckData, Slide } from '../deck/types';
 import { sb } from './data';
+import { L, getLang } from './i18n';
 
 /* Сабақ кезінде оқушылардың телефоннан қосылуы (Supabase: live_sessions / live_participants / live_answers).
    Мұғалім тақтадан сұрақ жібереді → оқушылар /s бетінде жауап береді → тақтада нәтиже бірден көрінеді. */
@@ -16,7 +17,7 @@ export interface LiveSession { id: string; code: string; title: string; question
 export interface Participant { id: string; name: string; joined_at: string }
 export interface Answer { participant_id: string; qid: string; answer: string }
 
-export const joinUrl = (code: string) => `${location.origin}/s?c=${code}`;
+export const joinUrl = (code: string) => `${location.origin}/s?c=${code}${getLang() === 'ru' ? '&lang=ru' : ''}`; // оқушының телефоны мұғалімнің тілінде ашылады
 const rid = () => Math.random().toString(36).slice(2, 10);
 
 /** Жауапты салыстыру үшін қалыпқа келтіру: кіші әріп, бос орын, үтір/нүкте, бірлік алдындағы бос орын */
@@ -34,11 +35,11 @@ export function isCorrect(q: LiveQuestion, a: string) {
 
 /* ───────── жылдам сұрақтар және слайдтан сұрақ ───────── */
 export const QUICK: { label: string; make: () => Omit<LiveQuestion, 'open' | 'reveal'> }[] = [
-  { label: 'A / B / C / D', make: () => ({ id: rid(), kind: 'choice', text: 'Тақтадағы сұрақтың дұрыс жауабын таңда', options: ['A', 'B', 'C', 'D'] }) },
-  { label: 'Иә / Жоқ', make: () => ({ id: rid(), kind: 'choice', text: 'Тұжырым дұрыс па?', options: ['Иә', 'Жоқ'] }) },
-  { label: 'Түсіндің бе?', make: () => ({ id: rid(), kind: 'choice', text: 'Тақырып саған түсінікті ме?', options: ['Түсіндім', 'Жартылай', 'Түсінбедім'] }) },
-  { label: 'Сан', make: () => ({ id: rid(), kind: 'number', text: 'Жауабыңды сан түрінде жаз' }) },
-  { label: 'Мәтін', make: () => ({ id: rid(), kind: 'text', text: 'Жауабыңды жаз' }) },
+  { label: 'A / B / C / D', make: () => ({ id: rid(), kind: 'choice', text: L('Тақтадағы сұрақтың дұрыс жауабын таңда', 'Выбери правильный ответ на вопрос с доски'), options: ['A', 'B', 'C', 'D'] }) },
+  { get label() { return L('Иә / Жоқ', 'Да / Нет'); }, make: () => ({ id: rid(), kind: 'choice', text: L('Тұжырым дұрыс па?', 'Утверждение верно?'), options: L(['Иә', 'Жоқ'], ['Да', 'Нет']) }) },
+  { get label() { return L('Түсіндің бе?', 'Понятно?'); }, make: () => ({ id: rid(), kind: 'choice', text: L('Тақырып саған түсінікті ме?', 'Тема тебе понятна?'), options: L(['Түсіндім', 'Жартылай', 'Түсінбедім'], ['Понял(а)', 'Частично', 'Не понял(а)']) }) },
+  { get label() { return L('Сан', 'Число'); }, make: () => ({ id: rid(), kind: 'number', text: L('Жауабыңды сан түрінде жаз', 'Напиши ответ числом') }) },
+  { get label() { return L('Мәтін', 'Текст'); }, make: () => ({ id: rid(), kind: 'text', text: L('Жауабыңды жаз', 'Напиши свой ответ') }) },
 ];
 
 export type SlideQ = Omit<LiveQuestion, 'open' | 'reveal'> & { tag?: string };
@@ -125,7 +126,7 @@ export const saveMe = (code: string, me: Me) => { try { localStorage.setItem(meK
 
 export async function join(code: string, name: string): Promise<Me & { title: string }> {
   const { data, error } = await sb.rpc('live_join', { p_code: code, p_name: name });
-  if (error) throw new Error(/not found/.test(error.message) ? 'Мұндай код жоқ немесе сабақ аяқталған.' : /full/.test(error.message) ? 'Сабаққа қосылғандар саны шегіне жетті.' : /bad name/.test(error.message) ? 'Атыңды жаз (40 таңбаға дейін).' : 'Қосылу мүмкін болмады. Қайталап көр.');
+  if (error) throw new Error(/not found/.test(error.message) ? L('Мұндай код жоқ немесе сабақ аяқталған.', 'Такого кода нет или урок завершён.') : /full/.test(error.message) ? L('Сабаққа қосылғандар саны шегіне жетті.', 'Достигнут лимит участников урока.') : /bad name/.test(error.message) ? L('Атыңды жаз (40 таңбаға дейін).', 'Напиши имя (до 40 символов).') : L('Қосылу мүмкін болмады. Қайталап көр.', 'Не удалось подключиться. Попробуй ещё раз.'));
   return { pid: data.pid, secret: data.secret, name, title: data.title };
 }
 export interface StudentState { ended: boolean; title?: string; question: LiveQuestion | null; mine: string | null; joined: boolean }

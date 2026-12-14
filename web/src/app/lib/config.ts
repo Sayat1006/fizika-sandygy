@@ -1,4 +1,5 @@
 /* ===== Сайттың баптаулары: байланыс деректері мен бағаларды осы жерде өзгертіңіз ===== */
+import { L } from './i18n';
 export const CONFIG = {
   supabaseUrl: 'https://rumnyvcgpswdxjheaeif.supabase.co',
   supabaseKey: 'sb_publishable_l7Xeu0foTUzNVh_-w258nw_42HAgAaw',
@@ -39,13 +40,18 @@ export function week(now = Date.now()) {
 
 /* Курс нұсқалары. 7–9: бір нұсқа (аптасына 2 сағат). 10–11: бағыт (ЖМБ/ҚГБ) × аптасына 1/2/3 сағат. */
 export interface Variant { id: string; grade: number; dir: '' | 'zhmb' | 'kgb'; hours: number; dirName: string; short: string; label: string }
-const DIR = { zhmb: 'ЖМБ', kgb: 'ҚГБ' } as const;
+const DIR = { zhmb: ['ЖМБ', 'ЕМН'], kgb: ['ҚГБ', 'ОГН'] } as const;
+/** «7-сынып» / «7 класс» */
+export const gradeName = (g: number | string) => L(`${g}-сынып`, `${g} класс`);
+// жазулар тілге қарай есептеледі (getter), сондықтан тіл ауысқанда да дұрыс
 export const VARIANTS: Variant[] = (() => {
   const list: Variant[] = [];
-  for (const g of [7, 8, 9]) list.push({ id: String(g), grade: g, dir: '', hours: 2, dirName: '', short: '', label: `${g}-сынып` });
+  for (const g of [7, 8, 9]) list.push({ id: String(g), grade: g, dir: '', hours: 2, dirName: '', short: '', get label() { return gradeName(g); } });
   for (const g of [10, 11]) for (const d of ['zhmb', 'kgb'] as const) for (const h of [1, 2, 3]) {
-    const short = `${DIR[d]} · ${h} сағ.`;
-    list.push({ id: `${g}-${d}-${h}`, grade: g, dir: d, hours: h, dirName: DIR[d], short, label: `${g}-сынып · ${short}` });
+    list.push({ id: `${g}-${d}-${h}`, grade: g, dir: d, hours: h,
+      get dirName() { return L(DIR[d][0], DIR[d][1]); },
+      get short() { return `${L(DIR[d][0], DIR[d][1])} · ${h} ${L('сағ.', 'ч.')}`; },
+      get label() { return `${gradeName(g)} · ${this.short}`; } });
   }
   return list;
 })();
@@ -58,8 +64,8 @@ export const LAB3D: Record<number, Record<number, string>> = {
   9: { 1: 'g9-1', 3: 'g9-3' },
 };
 /** Зертханалық жұмыс ҚТЖ тақырыбындағы «№ N зертханалық жұмыс» жазуынан анықталады. */
-export function labOf(l: { topic: string; v: string }) {
-  const m = /№\s*(\d+)[\s.\-–]*зертханалық\s+жұмыс/i.exec(l.topic || '');
+export function labOf(l: { topic: string; v: string; topic_kk?: string }) {
+  const m = /№\s*(\d+)[\s.\-–]*зертханалық\s+жұмыс/i.exec(l.topic_kk || l.topic || '');
   if (!m) return null;
   const no = +m[1];
   return { no, exp: (LAB3D[parseInt(l.v, 10)] || {})[no] || null };

@@ -1,4 +1,5 @@
 import { sb } from './data';
+import { L } from './i18n';
 
 /* Мұғалімдердің нақты пікірлері (supabase: reviews). Мұғалім кабинеттен жазады,
    әкімші бекітеді, басты бетте тек бекітілгені көрінеді. Ойдан шығарылған пікір жоқ. */
@@ -14,7 +15,7 @@ export async function myReview(uid: string): Promise<Review | null> {
 }
 export async function sendReview(r: { name: string; school: string; text: string }) {
   const { error } = await sb.from('reviews').insert({ ...r, consent: true });
-  if (error) throw new Error(/check/.test(error.message) ? 'Пікір 20–600 таңба болуы керек.' : 'Жіберу мүмкін болмады. Қайталап көріңіз.');
+  if (error) throw new Error(/check/.test(error.message) ? L('Пікір 20–600 таңба болуы керек.', 'Отзыв должен быть от 20 до 600 символов.') : L('Жіберу мүмкін болмады. Қайталап көріңіз.', 'Не удалось отправить. Попробуйте ещё раз.'));
 }
 export async function deleteReview(id: string) { await sb.from('reviews').delete().eq('id', id); }
 /* әкімші */

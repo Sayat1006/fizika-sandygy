@@ -6,6 +6,7 @@ import { dm, type Lesson } from '../../lib/data';
 import { lessonKey, prepareLesson, swReady, useOnline, useSavedLessons } from '../../lib/offline';
 import { IcBoard, IcLock, IcSearch } from '../../ui/icons';
 import { Segmented } from '../../ui/kit';
+import { L, locale } from '../../lib/i18n';
 
 /* «Сабақ барысы» режимі: интерактивті тақтаға арналған қарапайым экран.
    Тек бүгінгі (не келесі) сабақтар — үлкен тақталар, бір басқанда тақта ашылады.
@@ -13,14 +14,16 @@ import { Segmented } from '../../ui/kit';
 
 const DOW_FULL = ['дүйсенбі', 'сейсенбі', 'сәрсенбі', 'бейсенбі', 'жұма', 'сенбі', 'жексенбі'];
 const MON = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
-const dowOf = (d: string) => DOW_FULL[((Date.parse(d) / 864e5 + 3) % 7 + 7) % 7];
-const longDate = (d: string) => `${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]}, ${dowOf(d)}`;
+const DOW_RU = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+const MON_RU = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const dowOf = (d: string) => L(DOW_FULL, DOW_RU)[((Date.parse(d) / 864e5 + 3) % 7 + 7) % 7];
+const longDate = (d: string) => `${+d.slice(8)} ${L(MON, MON_RU)[+d.slice(5, 7) - 1]}, ${dowOf(d)}`;
 const boardUrl = (l: Lesson) => `/board?v=${encodeURIComponent(l.v)}&n=${l.n}`;
 
 function useClock() {
   const [t, setT] = useState(() => new Date());
   useEffect(() => { const i = setInterval(() => setT(new Date()), 15000); return () => clearInterval(i); }, []);
-  return t.toLocaleTimeString('kk-KZ', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Almaty' });
+  return t.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Almaty' });
 }
 
 export default function ClassMode({ lessons, onLock }: { lessons: Lesson[]; onLock: (g: number) => void }) {
@@ -58,30 +61,30 @@ export default function ClassMode({ lessons, onLock }: { lessons: Lesson[]; onLo
   return (
     <section className="cm">
       <header className="cm__head">
-        <div><small>Бүгін</small><h1>{longDate(w.today)}</h1></div>
+        <div><small>{L('Бүгін', 'Сегодня')}</small><h1>{longDate(w.today)}</h1></div>
         <b className="cm__clock tabular">{clock}</b>
       </header>
-      {!online && <p className="cm__net">Интернет жоқ. Алдын ала жүктелген сабақтар ашылады.</p>}
-      {!today.length && <p className="cm__none">Бүгін сабақ жоқ.</p>}
+      {!online && <p className="cm__net">{L('Интернет жоқ. Алдын ала жүктелген сабақтар ашылады.', 'Нет интернета. Откроются заранее загруженные уроки.')}</p>}
+      {!today.length && <p className="cm__none">{L('Бүгін сабақ жоқ.', 'Сегодня уроков нет.')}</p>}
       {day.length > 0 && (
         <div className="cm__bar">
-          <h2>{today.length ? 'Бүгінгі сабақтар' : `Келесі сабақтар · ${longDate(nextDay!)}`}</h2>
+          <h2>{today.length ? L('Бүгінгі сабақтар', 'Уроки сегодня') : `${L('Келесі сабақтар', 'Следующие уроки')} · ${longDate(nextDay!)}`}</h2>
           {grades.length > 1 && (
-            <div className="cm__chips" role="group" aria-label="Сынып">
-              <button type="button" aria-pressed={!g} onClick={() => choose(null)}>Барлығы</button>
-              {grades.map((x) => <button key={x} type="button" aria-pressed={g === x} onClick={() => choose(x)}>{x} сынып</button>)}
+            <div className="cm__chips" role="group" aria-label={L('Сынып', 'Класс')}>
+              <button type="button" aria-pressed={!g} onClick={() => choose(null)}>{L('Барлығы', 'Все')}</button>
+              {grades.map((x) => <button key={x} type="button" aria-pressed={g === x} onClick={() => choose(x)}>{x} {L('сынып', 'класс')}</button>)}
             </div>
           )}
         </div>
       )}
-      {!day.length && <p className="cm__sub">Жақын күндері сабақ жоқ.</p>}
+      {!day.length && <p className="cm__sub">{L('Жақын күндері сабақ жоқ.', 'В ближайшие дни уроков нет.')}</p>}
       <div className="cm__tiles">
         {shown.map((l, i) => {
           const gr = gradeOf(l), ok = !!subOf(gr), first = i === 0;
           const body = (<>
-            <span className="cm__g"><b>{gr}</b><small>сынып</small></span>
-            <span className="cm__t"><small>№{l.disp}{gr >= 10 && VARIANT[l.v] ? ` · ${VARIANT[l.v].short}` : ''}{(lessonKey(l) in kept || saved.has(l.v + '|' + l.n) && swReady()) && <em className="cm__off" title="Интернет үзілсе де ашылады">✓ офлайн дайын</em>}</small><b>{l.topic}</b></span>
-            <span className="cm__go">{ok ? <><IcBoard />Тақтада ашу</> : <><IcLock />Жазылым керек</>}</span>
+            <span className="cm__g"><b>{gr}</b><small>{L('сынып', 'класс')}</small></span>
+            <span className="cm__t"><small>№{l.disp}{gr >= 10 && VARIANT[l.v] ? ` · ${VARIANT[l.v].short}` : ''}{(lessonKey(l) in kept || saved.has(l.v + '|' + l.n) && swReady()) && <em className="cm__off" title={L('Интернет үзілсе де ашылады', 'Откроется даже без интернета')}>✓ {L('офлайн дайын', 'готово офлайн')}</em>}</small><b>{l.topic}</b></span>
+            <span className="cm__go">{ok ? <><IcBoard />{L('Тақтада ашу', 'Открыть на доске')}</> : <><IcLock />{L('Жазылым керек', 'Нужна подписка')}</>}</span>
           </>);
           const cls = `cm__tile rise${first ? ' cm__tile--first' : ''}${ok ? '' : ' cm__tile--lock'}`;
           return ok
@@ -89,7 +92,7 @@ export default function ClassMode({ lessons, onLock }: { lessons: Lesson[]; onLo
             : <button key={l.v + l.n} type="button" className={cls} onClick={() => onLock(gr)}>{body}</button>;
         })}
       </div>
-      <button type="button" className="cm__other" onClick={() => setPick(true)}><IcSearch />Басқа тақырыпты ашу</button>
+      <button type="button" className="cm__other" onClick={() => setPick(true)}><IcSearch />{L('Басқа тақырыпты ашу', 'Открыть другую тему')}</button>
     </section>
   );
 }
@@ -107,9 +110,9 @@ function Picker({ lessons, onBack, onLock }: { lessons: Lesson[]; onBack: () => 
   const vs = [...new Set(rows.map((l) => l.v))];
   return (
     <section className="cm">
-      <header className="cm__head"><div><small>Сабақ барысы</small><h1>Басқа тақырып</h1></div><button type="button" className="cm__back" onClick={onBack}>‹ Бүгінгі сабақтар</button></header>
-      {grades.length > 1 && <Segmented label="Сынып" value={g} onChange={setG} items={grades.map((x) => ({ value: x, label: `${x}-сынып` }))} />}
-      <label className="search cm__search"><IcSearch /><input type="search" placeholder="Тақырып немесе нөмір" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" aria-label="Іздеу" /></label>
+      <header className="cm__head"><div><small>{L('Сабақ барысы', 'На уроке')}</small><h1>{L('Басқа тақырып', 'Другая тема')}</h1></div><button type="button" className="cm__back" onClick={onBack}>‹ {L('Бүгінгі сабақтар', 'Уроки сегодня')}</button></header>
+      {grades.length > 1 && <Segmented label={L('Сынып', 'Класс')} value={g} onChange={setG} items={grades.map((x) => ({ value: x, label: L(`${x}-сынып`, `${x} класс`) }))} />}
+      <label className="search cm__search"><IcSearch /><input type="search" placeholder={L('Тақырып немесе нөмір', 'Тема или номер')} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" aria-label={L('Іздеу', 'Поиск')} /></label>
       <div className="cm__list">
         {vs.map((v) => (
           <div key={v}>
@@ -121,7 +124,7 @@ function Picker({ lessons, onBack, onLock }: { lessons: Lesson[]; onBack: () => 
             ))}
           </div>
         ))}
-        {!rows.length && <div className="empty">Ештеңе табылмады.</div>}
+        {!rows.length && <div className="empty">{L('Ештеңе табылмады.', 'Ничего не найдено.')}</div>}
       </div>
     </section>
   );

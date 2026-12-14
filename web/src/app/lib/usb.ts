@@ -10,6 +10,8 @@
 import { labOf } from './config';
 import { lessonDeck, lessonPlan, viewPages, type Lesson } from './data';
 import { videosOf } from './videos';
+import { L, getLang } from './i18n';
+const OPEN = () => L('Сабақты ашу.html', 'Открыть урок.html');
 
 type Src = string | Blob;
 interface Entry { path: string; src: Src }
@@ -17,7 +19,7 @@ const enc = (s: string) => new Blob([s], { type: 'text/plain;charset=utf-8' });
 const ext = (u: string, d: string) => (/\.([a-z0-9]{2,5})(?:$|\?)/i.exec(u)?.[1] || d).toLowerCase();
 const two = (n: number) => String(n).padStart(2, '0');
 /** Windows папка атауына жарамды */
-export const folderName = (l: Lesson) => `${l.grade}-сынып №${l.disp} ${l.topic}`.replace(/[\\/:*?"<>|«»]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90).trim();
+export const folderName = (l: Lesson) => `${L(`${l.grade}-сынып`, `${l.grade} класс`)} №${l.disp} ${l.topic}`.replace(/[\\/:*?"<>|«»]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90).trim();
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 const page = (title: string, css: string[], js: string[]) => `<!doctype html>
@@ -37,9 +39,9 @@ async function collect(l: Lesson): Promise<{ entries: Entry[] } | { error: strin
     l.ws ? viewPages(l.v, l.n, 'ws').catch(() => null) : null,
     videosOf(l.v, l.n, l.grade).catch(() => []),
   ]);
-  if (plan.status === 402) return { error: 'Бұл сабақ жазылыммен ашылады.' };
-  if (plan.status === 401) return { error: 'Сессия аяқталды. Кабинетке қайта кіріңіз.' };
-  if (plan.status >= 400) return { error: 'Материалдарды алу мүмкін болмады. Қайталап көріңіз.' };
+  if (plan.status === 402) return { error: L('Бұл сабақ жазылыммен ашылады.', 'Этот урок доступен по подписке.') };
+  if (plan.status === 401) return { error: L('Сессия аяқталды. Кабинетке қайта кіріңіз.', 'Сессия истекла. Войдите в кабинет снова.') };
+  if (plan.status >= 400) return { error: L('Материалдарды алу мүмкін болмады. Қайталап көріңіз.', 'Не удалось получить материалы. Попробуйте ещё раз.') };
   const e: Entry[] = [];
   const add = (path: string, src: Src) => { e.push({ path, src }); return path; };
   const dk = deck?.slides?.length ? deck : null; // анимациялы презентация болса, слайд суреттері керек емес
@@ -56,6 +58,7 @@ async function collect(l: Lesson): Promise<{ entries: Entry[] } | { error: strin
     pages: { pres: dk ? dk.slides.map((_, k) => `deck:${k}`) : presP, ws: wsP },
     deck: dk, stages: plan.stages || [], videos,
     lab: exp ? `files/lab.html?embed=1#/experiments/${exp}` : null,
+    lang: getLang(),
   };
   add('files/data.js', enc(`window.SBQ = ${JSON.stringify(data)};\n`));
   // қаріптер: салыстырмалы жолмен
@@ -64,17 +67,22 @@ async function collect(l: Lesson): Promise<{ entries: Entry[] } | { error: strin
   fonts.forEach((f) => add('files/fonts/' + f.split('/').pop(), f));
   add('files/fonts.css', enc(fontsCss.replace(/url\(\/assets\/fonts\//g, 'url(fonts/')));
   add('files/board.js', '/usb/board.js'); add('files/board.css', '/usb/board.css');
-  add('Сабақты ашу.html', enc(page(`${l.topic} · Сабақтас`, ['files/fonts.css', 'files/board.css'], ['files/data.js', 'files/board.js'])));
+  add(OPEN(), enc(page(`${l.topic} · Сабақтас`, ['files/fonts.css', 'files/board.css'], ['files/data.js', 'files/board.js'])));
   if (exp) {
     add('files/lab.js', '/usb/lab.js'); add('files/lab.css', '/usb/lab.css');
-    add('files/lab.html', enc(page('3D тәжірибе · Сабақтас', ['fonts.css', 'lab.css'], ['lab.js'])));
+    add('files/lab.html', enc(page(L('3D тәжірибе · Сабақтас', '3D-опыт · Сабақтас'), ['fonts.css', 'lab.css'], ['lab.js'])));
   }
-  add('Нұсқаулық.txt', enc([
+  add(L('Нұсқаулық.txt', 'Инструкция.txt'), enc(L([
     `«Сабақтас» — ${l.grade}-сынып, №${l.disp}: ${l.topic}`, '',
     'Тақтада ашу:', '1. Флешканы тақтаға (компьютерге) қосыңыз.', '2. Осы папкадағы «Сабақты ашу.html» файлын екі рет басыңыз (Chrome, Edge немесе Яндекс браузер).',
     '3. Интернет те, кабинетке кіру де керек емес.', '', 'Басқару: → / PageDown — келесі, ← / PageUp — алдыңғы, F — толық экран, B — экранды қарайту.',
     '«files» папкасын өшірмеңіз және жылжытпаңыз — сабақтың файлдары сонда.', '',
-  ].join('\r\n')));
+  ], [
+    `«Сабақтас» — ${l.grade} класс, №${l.disp}: ${l.topic}`, '',
+    'Как открыть на доске:', '1. Подключите флешку к доске (компьютеру).', '2. Дважды щёлкните файл «Открыть урок.html» в этой папке (Chrome, Edge или Яндекс Браузер).',
+    '3. Интернет и вход в кабинет не нужны.', '', 'Управление: → / PageDown — вперёд, ← / PageUp — назад, F — полный экран, B — затемнить экран.',
+    'Не удаляйте и не перемещайте папку «files» — в ней файлы урока.', '',
+  ]).join('\r\n')));
   return { entries: e };
 }
 
@@ -93,7 +101,7 @@ export type UsbResult = { ok: true; where: string; zip: boolean } | { ok: false;
 
 /** Флешкаға жазу. onProgress(0..1) */
 export async function saveToUsb(l: Lesson, onProgress?: (k: number) => void): Promise<UsbResult> {
-  if (!navigator.onLine) return { ok: false, error: 'Интернет жоқ. Сабақты флешкаға интернет бар кезде жазыңыз.' };
+  if (!navigator.onLine) return { ok: false, error: L('Интернет жоқ. Сабақты флешкаға интернет бар кезде жазыңыз.', 'Нет интернета. Запишите урок на флешку, когда появится интернет.') };
   // папканы таңдау терезесі пайдаланушы басқан сәтте ашылуы керек — сондықтан бірінші
   let dir: FsDir | null = null;
   if (canPickFolder()) {
@@ -134,6 +142,6 @@ export async function saveToUsb(l: Lesson, onProgress?: (k: number) => void): Pr
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
     return { ok: true, where: name + '.zip', zip: true };
   } catch {
-    return { ok: false, error: 'Жазу аяқталмады. Флешкада орын бар ма және ол қосулы ма — тексеріп, қайталаңыз.' };
+    return { ok: false, error: L('Жазу аяқталмады. Флешкада орын бар ма және ол қосулы ма — тексеріп, қайталаңыз.', 'Запись не завершена. Проверьте, есть ли место на флешке и подключена ли она, и повторите.') };
   }
 }

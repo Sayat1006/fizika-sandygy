@@ -1,5 +1,6 @@
 import { createClient, type Session } from '@supabase/supabase-js';
 import { CONFIG } from './config';
+import { getLang, L } from './i18n';
 
 export const sb = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
 
@@ -15,16 +16,28 @@ export interface PayRequest { id: string; user_id: string; grades: number[]; pla
   /** промокодқа дейінгі сома, промокод және жеңілдік (₸) */ base_amount?: number | null; promo_code?: string | null; discount?: number }
 export interface DownloadRow { user_id?: string; variant: string | null; grade: number; n: number; kind: Kind; created_at?: string }
 export type Kind = 'kmzh' | 'pres' | 'ws' | 'sa';
-export const KIND_LABEL: Record<Kind, string> = { kmzh: 'ҚМЖ', pres: 'Слайд', ws: 'Парақ', sa: 'БЖБ/ТЖБ' };
+const KL: Record<Kind, [string, string]> = { kmzh: ['ҚМЖ', 'КСП'], pres: ['Слайд', 'Слайды'], ws: ['Парақ', 'Лист'], sa: ['БЖБ/ТЖБ', 'СОР/СОЧ'] };
+/** Файл түрінің атауы (ағымдағы тілде) */
+export const KIND_LABEL = new Proxy({} as Record<Kind, string>, { get: (_, k: string) => (KL[k as Kind] ? L(KL[k as Kind][0], KL[k as Kind][1]) : undefined) });
 
-export interface Lesson { grade: number; n: number; disp: string; topic: string; bolim: string; date: string; kmzh: boolean; pres: boolean; ws: boolean; /** бұл сабақта өтетін жиынтық бағалау (БЖБ/ТЖБ) */ sa?: boolean; v: string }
+export interface Lesson { grade: number; n: number; disp: string; topic: string; bolim: string; date: string; kmzh: boolean; pres: boolean; ws: boolean; /** бұл сабақта өтетін жиынтық бағалау (БЖБ/ТЖБ) */ sa?: boolean; v: string;
+  /** қазақша тақырып (тіл орысша болса да — зертхана т.б. ережелер үшін) */ topic_kk?: string; bolim_kk?: string;
+  topic_ru?: string; bolim_ru?: string; /** орысша дайын файл түрлері (қалғаны қазақшасынан беріледі) */ ru?: Kind[] }
 
-let lessonsP: Promise<Lesson[]> | null = null;
-/** ҚТЖ: барлық нұсқаның сабақтары (бір рет жүктеледі) */
-export function loadLessons() {
-  if (!lessonsP) lessonsP = fetch('/lessons.json').then((r) => r.json()).then((a: Lesson[]) => a.map((l) => ({ ...l, topic: l.topic.replace(/[.\s]+$/, '') }))).catch(() => { lessonsP = null; return []; });
-  return lessonsP;
+let rawP: Promise<Lesson[]> | null = null;
+const byLang: Partial<Record<string, Promise<Lesson[]>>> = {};
+/** ҚТЖ: барлық нұсқаның сабақтары (бір рет жүктеледі). Орысша тілде тақырып/бөлім орысшасы (бар болса) */
+export function loadLessons(): Promise<Lesson[]> {
+  const lang = getLang();
+  if (!rawP) rawP = fetch('/lessons.json').then((r) => r.json()).catch(() => { rawP = null; delete byLang.kk; delete byLang.ru; return []; });
+  return (byLang[lang] ||= rawP.then((a: Lesson[]) => a.map((l) => {
+    const kk = l.topic.replace(/[.\s]+$/, '');
+    const ru = lang === 'ru';
+    return { ...l, topic_kk: kk, bolim_kk: l.bolim, topic: ru && l.topic_ru ? l.topic_ru : kk, bolim: ru && l.bolim_ru ? l.bolim_ru : l.bolim };
+  })));
 }
+/** Файл орысша тілде қазақшасынан берілсе (орысшасы әлі жоқ) — true */
+export const kkOnly = (l: Pick<Lesson, 'ru'>, kind: Kind) => getLang() === 'ru' && !(l.ru || []).includes(kind);
 
 /* ───────── формат ───────── */
 export const money = (n: number) => n.toLocaleString('ru-RU').replace(/\s/g, ' ') + ' ₸';
@@ -36,23 +49,23 @@ export function firstName(full = '') { const p = full.split(' ').filter(Boolean)
 
 export function authError(e: { message?: string } | null) {
   const m = (e && e.message) || '';
-  if (/Invalid login/i.test(m)) return 'Логин немесе құпиясөз қате.';
-  if (/not confirmed/i.test(m)) return 'Email расталмаған. Поштаңыздағы хатты ашып, сілтемені басыңыз.';
-  if (/already registered/i.test(m)) return 'Бұл email тіркелген. «Кіру» бөлімін қолданыңыз.';
-  if (/rate limit/i.test(m)) return 'Тым көп әрекет. Бірнеше минуттан соң қайталаңыз.';
-  return 'Қате: ' + m;
+  if (/Invalid login/i.test(m)) return L('Логин немесе құпиясөз қате.', 'Неверный логин или пароль.');
+  if (/not confirmed/i.test(m)) return L('Email расталмаған. Поштаңыздағы хатты ашып, сілтемені басыңыз.', 'Email не подтверждён. Откройте письмо в почте и перейдите по ссылке.');
+  if (/already registered/i.test(m)) return L('Бұл email тіркелген. «Кіру» бөлімін қолданыңыз.', 'Этот email уже зарегистрирован. Используйте раздел «Вход».');
+  if (/rate limit/i.test(m)) return L('Тым көп әрекет. Бірнеше минуттан соң қайталаңыз.', 'Слишком много попыток. Повторите через несколько минут.');
+  return L('Қате: ', 'Ошибка: ') + m;
 }
 
 /* ───────── материалдар API (api/download.js) ───────── */
 async function token() { const { data } = await sb.auth.getSession(); return data.session?.access_token || ''; }
-function url(v: string, n: number, kind: string, view = false) { return `/api/download?v=${encodeURIComponent(v)}&n=${n}&kind=${kind}${view ? '&view=1' : ''}`; }
+function url(v: string, n: number, kind: string, view = false) { return `/api/download?v=${encodeURIComponent(v)}&n=${n}&kind=${kind}${view ? '&view=1' : ''}${getLang() === 'ru' ? '&lang=ru' : ''}`; }
 
 export interface ViewPages { total: number; locked: boolean; w: number; h: number; pages: string[] }
 /** Беттердің суреттері (жазылымсыз — алғашқы беттері ғана) */
 export async function viewPages(v: string, n: number, kind: Kind): Promise<ViewPages> {
   const r = await fetch(url(v, n, kind, true), { headers: { Authorization: 'Bearer ' + (await token()) } });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'Қарау мүмкін болмады.');
+  if (!r.ok) throw new Error(j.error || L('Қарау мүмкін болмады.', 'Не удалось открыть просмотр.'));
   return j;
 }
 export interface Stage { stage: string; min: number; sub: string; teacher: string[]; student: string[] }
@@ -65,7 +78,7 @@ export async function lessonPlan(v: string, n: number): Promise<{ status: number
 /** Файлды жүктеп, браузерде сақтау */
 export async function downloadFile(v: string, n: number, kind: Kind) {
   const r = await fetch(url(v, n, kind), { headers: { Authorization: 'Bearer ' + (await token()) } });
-  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'Жүктеу мүмкін болмады.'); }
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || L('Жүктеу мүмкін болмады.', 'Не удалось скачать.')); }
   const m = (r.headers.get('Content-Disposition') || '').match(/filename\*=UTF-8''([^;]+)/);
   const name = m ? decodeURIComponent(m[1]) : `${kind}_${v}_${n}`;
   const a = document.createElement('a');
@@ -84,7 +97,7 @@ export async function accountFn(body: Record<string, unknown>, session?: Session
     body: JSON.stringify(body),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'Сұраныс орындалмады.');
+  if (!r.ok) throw new Error(j.error || L('Сұраныс орындалмады.', 'Запрос не выполнен.'));
   return j;
 }
 
@@ -107,15 +120,15 @@ export async function askAi(lesson: AiLesson | null, q: string, history: AiMsg[]
   const r = await fetch('/api/ai', {
     method: 'POST', signal,
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await token()) },
-    body: JSON.stringify({ q, history, ...(lesson ? { v: lesson.v, n: lesson.n, topic: lesson.topic, bolim: lesson.bolim } : {}) }),
+    body: JSON.stringify({ q, history, lang: getLang(), ...(lesson ? { v: lesson.v, n: lesson.n, topic: lesson.topic, bolim: lesson.bolim } : {}) }),
   });
-  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'ЖИ жауап бере алмады.'); }
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || L('ЖИ жауап бере алмады.', 'ИИ не смог ответить.')); }
   const left = r.headers.get('X-AI-Left'); let text = '';
   if (r.body) {
     const rd = r.body.getReader(), dec = new TextDecoder();
     for (;;) { const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); onText(text); }
     text += dec.decode(); onText(text);
   } else { text = await r.text(); onText(text); }
-  if (!text.trim()) throw new Error('ЖИ бос жауап берді. Қайталап көріңіз.');
+  if (!text.trim()) throw new Error(L('ЖИ бос жауап берді. Қайталап көріңіз.', 'ИИ вернул пустой ответ. Попробуйте ещё раз.'));
   return { text, left: left === null ? null : parseInt(left, 10) };
 }

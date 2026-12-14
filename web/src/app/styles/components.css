@@ -12,6 +12,14 @@
 .nav__right { margin-left: auto; display: flex; align-items: center; gap: var(--s-4); min-width: 0; }
 .nav__link { font-size: 13px; color: var(--fg-2); white-space: nowrap; background: none; border: 0; padding: 6px 0; }
 .nav__link:hover { color: var(--fg); text-decoration: none; }
+/* ҚАЗ | РУС — сайттың тілі */
+.lswitch { display: inline-flex; flex: none; padding: 2px; border-radius: var(--r-full); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line); }
+.lswitch button { min-width: 38px; min-height: 28px; padding: 0 8px; border: 0; border-radius: var(--r-full); background: none; color: var(--fg-2); font: 600 11.5px/1 var(--font-display, inherit); letter-spacing: 0.04em; cursor: pointer; }
+.lswitch button:hover { color: var(--fg); }
+.lswitch button[aria-checked="true"] { background: var(--bg); color: var(--fg); box-shadow: var(--shadow-1, 0 1px 2px rgba(0,0,0,.12)); }
+.lswitch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lswitch--join { margin-left: auto; }
+.act__kk { font-weight: 500; opacity: 0.65; }
 .nav__who { font-size: 13px; color: var(--fg-2); max-width: 30vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 600px) { .nav__who, .nav__hide-sm { display: none; } .nav__right { gap: var(--s-3); } }
 

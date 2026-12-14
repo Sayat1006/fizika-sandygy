@@ -85,24 +85,29 @@ module.exports = async (req, res) => {
   try {
     const auth = req.headers.authorization || '';
     const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-    if (!token) return fail(res, 401, 'Кабинетке кіріңіз.');
+    if (!token) return fail(res, 401, /[?&]lang=ru/.test(req.url || '') ? 'Войдите в кабинет.' : 'Кабинетке кіріңіз.');
 
     const url = new URL(req.url, 'http://x');
     const v = String(url.searchParams.get('v') || url.searchParams.get('grade') || '');
     const n = parseInt(url.searchParams.get('n'), 10);
     const kind = url.searchParams.get('kind');
-    if (!/^(7|8|9|10|11)(-(zhmb|kgb)-[123])?$/.test(v) || !(n > 0) || !['kmzh', 'pres', 'ws', 'sa', 'plan', 'deck'].includes(kind)) return fail(res, 400, 'Сұраныс қате.');
+    if (!/^(7|8|9|10|11)(-(zhmb|kgb)-[123])?$/.test(v) || !(n > 0) || !['kmzh', 'pres', 'ws', 'sa', 'plan', 'deck'].includes(kind)) return fail(res, 400, 'Сұраныс қате. / Неверный запрос.');
     const grade = parseInt(v, 10);
+    // lang=ru: орысша нұсқа (materials manifest/plans/previews кілттері 'ru:' бастауымен); жоқ болса — қазақшасы
+    const ru = url.searchParams.get('lang') === 'ru';
+    const E = (kk, rus) => (ru ? rus : kk);
+    const find = (obj, suffix = '') => (ru && (obj[`ru:${v}:${n}${suffix}`] || (grade < 10 && obj[`ru:${grade}:${n}${suffix}`])))
+      || obj[`${v}:${n}${suffix}`] || (grade < 10 ? obj[`${grade}:${n}${suffix}`] : null);
 
     const u = await sb('/auth/v1/user', token);
-    if (!u.ok) return fail(res, 401, 'Сессия аяқталды. Қайта кіріңіз.');
+    if (!u.ok) return fail(res, 401, E('Сессия аяқталды. Қайта кіріңіз.', 'Сессия истекла. Войдите снова.'));
     const user = await u.json();
 
     // Тақтаға арналған сабақ сценарийі (кезеңдер, минуттар, мұғалім жазбасы) — тек жазылыммен
     if (kind === 'plan') {
-      const st = plans()[`${v}:${n}`] || (grade < 10 ? plans()[`${grade}:${n}`] : null);
-      if (!st) return fail(res, 404, 'Бұл сабақтың сценарийі әзірге жоқ.');
-      if (!(await subOf(user.id, grade, token)).active) return fail(res, 402, `Тақта жазылыммен ашылады: ${grade}-сынып.`);
+      const st = find(plans());
+      if (!st) return fail(res, 404, E('Бұл сабақтың сценарийі әзірге жоқ.', 'Сценарий этого урока пока не готов.'));
+      if (!(await subOf(user.id, grade, token)).active) return fail(res, 402, E(`Тақта жазылыммен ашылады: ${grade}-сынып.`, `Доска доступна по подписке: ${grade} класс.`));
       res.statusCode = 200;
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.setHeader('Cache-Control', 'private, no-store');
@@ -111,8 +116,8 @@ module.exports = async (req, res) => {
 
     if (kind === 'deck') {
       const d = deck(v, n, grade);
-      if (!d) return fail(res, 404, 'Бұл сабақтың анимациялы презентациясы әзірге жоқ.');
-      if (!(await subOf(user.id, grade, token)).active) return fail(res, 402, `Тақта жазылыммен ашылады: ${grade}-сынып.`);
+      if (!d) return fail(res, 404, E('Бұл сабақтың анимациялы презентациясы әзірге жоқ.', 'Анимированной презентации к этому уроку пока нет.'));
+      if (!(await subOf(user.id, grade, token)).active) return fail(res, 402, E(`Тақта жазылыммен ашылады: ${grade}-сынып.`, `Доска доступна по подписке: ${grade} класс.`));
       res.statusCode = 200;
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.setHeader('Cache-Control', 'private, no-store');
@@ -121,13 +126,15 @@ module.exports = async (req, res) => {
 
     const me = await profileName(user.id, token);
 
-    const lesson = manifest()[`${v}:${n}`] || (grade < 10 ? manifest()[`${grade}:${n}`] : null);
+    // орысша нұсқада жоқ файл түрі (слайд, парақ…) қазақшасынан беріледі
+    const ruLesson = ru ? (manifest()[`ru:${v}:${n}`] || (grade < 10 ? manifest()[`ru:${grade}:${n}`] : null)) : null;
+    const lesson = (ruLesson && ruLesson[kind]) ? ruLesson : (manifest()[`${v}:${n}`] || (grade < 10 ? manifest()[`${grade}:${n}`] : null));
     const file = lesson && lesson[kind];
-    if (!file) return fail(res, 404, 'Бұл сабаққа мұндай файл жоқ.');
+    if (!file) return fail(res, 404, E('Бұл сабаққа мұндай файл жоқ.', 'У этого урока нет такого файла.'));
 
     if (url.searchParams.get('view') === '1') {
-      const pv = previews()[`${v}:${n}:${kind}`] || (grade < 10 ? previews()[`${grade}:${n}:${kind}`] : null);
-      if (!pv) return fail(res, 404, 'Бұл файлдың алдын ала көрінісі әзірге жоқ.');
+      const pv = ((ruLesson && ruLesson[kind]) ? find(previews(), ':' + kind) : (previews()[`${v}:${n}:${kind}`] || (grade < 10 ? previews()[`${grade}:${n}:${kind}`] : null)));
+      if (!pv) return fail(res, 404, E('Бұл файлдың алдын ала көрінісі әзірге жоқ.', 'Предпросмотр этого файла пока не готов.'));
       const total = pv.files.length;
       let open = total;
       if (!(await subOf(user.id, grade, token)).active) open = Math.min(total, FREE_PAGES[kind]);
@@ -139,13 +146,13 @@ module.exports = async (req, res) => {
     }
 
     const sub = await subOf(user.id, grade, token);
-    if (!sub.active) return fail(res, 402, `Материалдар жазылыммен ашылады: ${grade}-сынып.`);
+    if (!sub.active) return fail(res, 402, E(`Материалдар жазылыммен ашылады: ${grade}-сынып.`, `Материалы доступны по подписке: ${grade} класс.`));
     let trialLeft = null;
     if (sub.trial) {
       // тегін кезең: барлық сынып бойынша TRIAL_FILES файлға дейін (қарау шектелмейді)
       const all = await sb(`/rest/v1/downloads?select=id&user_id=eq.${user.id}&limit=${TRIAL_FILES + 1}`, token);
       const used = all.ok ? (await all.json()).length : TRIAL_FILES;
-      if (used >= TRIAL_FILES) return fail(res, 403, `Тегін кезеңде ${TRIAL_FILES} файл жүктеуге болады — шек бітті. Жазылымды рәсімдесеңіз, шектеу алынады.`);
+      if (used >= TRIAL_FILES) return fail(res, 403, E(`Тегін кезеңде ${TRIAL_FILES} файл жүктеуге болады — шек бітті. Жазылымды рәсімдесеңіз, шектеу алынады.`, `В бесплатный период можно скачать ${TRIAL_FILES} файлов — лимит исчерпан. Оформите подписку, чтобы снять ограничение.`));
       trialLeft = TRIAL_FILES - used - 1;
     } else if (sub.free && sub.free.max_files != null) {
       // әкімшінің тегін кезеңі: кезең басталғаннан бері барлық сынып бойынша max_files файлға дейін
@@ -153,16 +160,16 @@ module.exports = async (req, res) => {
       const since = encodeURIComponent(`${sub.free.starts}T00:00:00+05:00`);
       const all = await sb(`/rest/v1/downloads?select=id&user_id=eq.${user.id}&created_at=gte.${since}&limit=${lim + 1}`, token);
       const used = all.ok ? (await all.json()).length : lim;
-      if (used >= lim) return fail(res, 403, `Тегін кезеңде ${lim} файл жүктеуге болады — шек бітті. Жазылымды рәсімдесеңіз, шектеу алынады.`);
+      if (used >= lim) return fail(res, 403, E(`Тегін кезеңде ${lim} файл жүктеуге болады — шек бітті. Жазылымды рәсімдесеңіз, шектеу алынады.`, `В бесплатный период можно скачать ${lim} файлов — лимит исчерпан. Оформите подписку, чтобы снять ограничение.`));
       trialLeft = lim - used - 1;
     }
 
     const c = await sb(`/rest/v1/downloads?select=id&user_id=eq.${user.id}&grade=eq.${grade}&n=eq.${n}&kind=eq.${kind}&variant=eq.${encodeURIComponent(v)}`, token);
     const prev = c.ok ? await c.json() : [];
-    if (prev.length >= MAX_PER_FILE) return fail(res, 429, 'Бұл файлды жүктеу шегі бітті. Қажет болса, бізге жазыңыз.');
+    if (prev.length >= MAX_PER_FILE) return fail(res, 429, E('Бұл файлды жүктеу шегі бітті. Қажет болса, бізге жазыңыз.', 'Лимит скачиваний этого файла исчерпан. При необходимости напишите нам.'));
 
     const ins = await sb('/rest/v1/downloads', token, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: user.id, grade, n, kind, variant: v }) });
-    if (!ins.ok) return fail(res, 500, 'Жүктеуді тіркеу мүмкін болмады. Кейінірек қайталап көріңіз.');
+    if (!ins.ok) return fail(res, 500, E('Жүктеуді тіркеу мүмкін болмады. Кейінірек қайталап көріңіз.', 'Не удалось зарегистрировать скачивание. Попробуйте позже.'));
 
     let data = fs.readFileSync(path.join(ROOT, file.path));
     if (kind === 'kmzh') data = personalizeKmzh(data, { teacher: me, date: dmy(lesson.date) });
@@ -180,6 +187,6 @@ module.exports = async (req, res) => {
     res.end(data);
   } catch (e) {
     console.error(e);
-    fail(res, 500, 'Сервер қатесі. Кейінірек қайталап көріңіз.');
+    fail(res, 500, /[?&]lang=ru/.test(req.url || '') ? 'Ошибка сервера. Попробуйте позже.' : 'Сервер қатесі. Кейінірек қайталап көріңіз.');
   }
 };

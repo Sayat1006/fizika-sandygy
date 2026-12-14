@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAccount } from '../../lib/account';
 import { NOTICE_KIND, SUBSCRIBE_CTA, dayLabel, hm, loadThread, markNoticeSeen, markRead, pingUnread, sendMsg, unseenNotices, type Msg, type Notice } from '../../lib/comms';
 import { Sheet, useToast } from '../../ui/kit';
+import { L } from '../../lib/i18n';
 
 /** Хабарландыру карточкасы (кабинетте де, әкімшінің алдын ала қарауында да) */
 export function NoticeCard({ n, onCta, onClose }: { n: Pick<Notice, 'kind' | 'title' | 'body' | 'cta_label' | 'cta_url'>; onCta?: () => void; onClose?: () => void }) {
@@ -12,11 +13,11 @@ export function NoticeCard({ n, onCta, onClose }: { n: Pick<Notice, 'kind' | 'ti
       <div className="notice__art" aria-hidden><span className="notice__ic">{k.icon}</span><i /><i /><i /></div>
       <div className="notice__b">
         <span className="notice__k">{k.label}</span>
-        <h2 className="notice__t">{n.title || 'Тақырып'}</h2>
+        <h2 className="notice__t">{n.title || L('Тақырып', 'Заголовок')}</h2>
         {n.body && <p className="notice__p">{n.body}</p>}
         <div className="notice__acts">
           {n.cta_label && n.cta_url && <button className="btn btn--lg btn--primary" type="button" onClick={onCta}>{n.cta_label}</button>}
-          {onClose && <button className="btn btn--lg notice__ok" type="button" onClick={onClose}>{n.cta_label && n.cta_url ? 'Кейін' : 'Түсінікті'}</button>}
+          {onClose && <button className="btn btn--lg notice__ok" type="button" onClick={onClose}>{n.cta_label && n.cta_url ? L('Кейін', 'Позже') : L('Түсінікті', 'Понятно')}</button>}
         </div>
       </div>
     </div>
@@ -44,7 +45,7 @@ export function NoticePopup({ onSubscribe }: { onSubscribe: () => void }) {
   return (
     <dialog ref={ref} className="sheet notice-dlg" aria-label={cur.title} onCancel={(e) => { e.preventDefault(); done(); }} onClick={(e) => { if (e.target === ref.current) done(); }}>
       <NoticeCard n={cur} onCta={cta} onClose={done} />
-      {queue.length > 1 && <div className="notice__more">тағы {queue.length - 1} хабарландыру</div>}
+      {queue.length > 1 && <div className="notice__more">{L(`тағы ${queue.length - 1} хабарландыру`, `ещё объявлений: ${queue.length - 1}`)}</div>}
     </dialog>
   );
 }
@@ -62,7 +63,7 @@ export function ChatView({ uid, admin, peer }: { uid: string; admin?: boolean; p
   const send = async (e: FormEvent) => {
     e.preventDefault(); const b = text.trim(); if (!b || busy) return;
     setBusy(true); const { error } = await sendMsg(uid, b, admin); setBusy(false);
-    if (error) return toast('Жіберу мүмкін болмады: ' + error.message);
+    if (error) return toast(L('Жіберу мүмкін болмады: ', 'Не удалось отправить: ') + error.message);
     setText(''); void load();
   };
   let lastDay = '';
@@ -73,8 +74,8 @@ export function ChatView({ uid, admin, peer }: { uid: string; admin?: boolean; p
           : msgs.length === 0 ? (
             <div className="chat__empty">
               <span aria-hidden>💬</span>
-              <b>{admin ? 'Хат жоқ' : 'Сұрағыңызды жазыңыз'}</b>
-              {!admin && <p>Төлем, материалдар, тақта немесе ұсыныс — кез келген сұрақ бойынша жазыңыз. Жауап осы жерге және Telegram-ға келеді.</p>}
+              <b>{admin ? L('Хат жоқ', 'Сообщений нет') : L('Сұрағыңызды жазыңыз', 'Напишите свой вопрос')}</b>
+              {!admin && <p>{L('Төлем, материалдар, тақта немесе ұсыныс — кез келген сұрақ бойынша жазыңыз. Жауап осы жерге және Telegram-ға келеді.', 'Оплата, материалы, доска или предложение — пишите по любому вопросу. Ответ придёт сюда и в Telegram.')}</p>}
             </div>
           ) : msgs.map((m) => {
             const d = dayLabel(m.created_at), mine = m.from_admin === !!admin, show = d !== lastDay; lastDay = d;
@@ -82,9 +83,9 @@ export function ChatView({ uid, admin, peer }: { uid: string; admin?: boolean; p
               <Fragment key={m.id}>
                 {show && <div className="chat__day">{d}</div>}
                 <div className={`bubble${mine ? ' bubble--me' : ''}`}>
-                  {!mine && <span className="bubble__who">{admin ? peer || 'Мұғалім' : 'Әкімші'}</span>}
+                  {!mine && <span className="bubble__who">{admin ? peer || L('Мұғалім', 'Учитель') : L('Әкімші', 'Администратор')}</span>}
                   <span className="bubble__t">{m.body}</span>
-                  <span className="bubble__m">{hm(m.created_at)}{mine && <> · {m.read_at ? 'оқылды' : 'жіберілді'}</>}</span>
+                  <span className="bubble__m">{hm(m.created_at)}{mine && <> · {m.read_at ? L('оқылды', 'прочитано') : L('жіберілді', 'отправлено')}</>}</span>
                 </div>
               </Fragment>
             );
@@ -92,9 +93,9 @@ export function ChatView({ uid, admin, peer }: { uid: string; admin?: boolean; p
         <div ref={end} />
       </div>
       <form className="chat__form" onSubmit={send}>
-        <textarea className="input chat__in" rows={1} maxLength={4000} placeholder="Хат жазыңыз…" value={text} onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(e as unknown as FormEvent); } }} aria-label="Хат" />
-        <button className="chat__send" type="submit" disabled={!text.trim() || busy} aria-label="Жіберу">
+        <textarea className="input chat__in" rows={1} maxLength={4000} placeholder={L('Хат жазыңыз…', 'Напишите сообщение…')} value={text} onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(e as unknown as FormEvent); } }} aria-label={L('Хат', 'Сообщение')} />
+        <button className="chat__send" type="submit" disabled={!text.trim() || busy} aria-label={L('Жіберу', 'Отправить')}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" /></svg>
         </button>
       </form>
@@ -106,7 +107,7 @@ export function ChatView({ uid, admin, peer }: { uid: string; admin?: boolean; p
 export function ChatSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { session } = useAccount();
   return (
-    <Sheet open={open} onClose={onClose} title="Әкімшіге жазу" sub="Қолдау қызметі">
+    <Sheet open={open} onClose={onClose} title={L('Әкімшіге жазу', 'Написать администратору')} sub={L('Қолдау қызметі', 'Служба поддержки')}>
       <div className="sheet__body">{open && session && <ChatView uid={session.user.id} />}</div>
     </Sheet>
   );

@@ -3,6 +3,7 @@ import { downloadLab, fetchManifest, offlineSupported, persist, putAll, savedVer
 import { labOf } from './config';
 import { lessonDeck, lessonPlan, viewPages, type Lesson } from './data';
 import { videosOf } from './videos';
+import { L } from './i18n';
 
 /* Сыныпта интернет үзілсе де тақта ашылуы үшін: сервис-воркер (public/sw.js) жауаптарды сақтайды,
    ал бұл жерде бүгінгі сабақтардың материалдарын алдын ала жүктеп қоямыз. */
@@ -51,7 +52,7 @@ export const lessonOfflineSupported = () => offlineSupported() && import.meta.en
 
 /** Сабақты сақтау. onProgress(0..1). Сәтті болса — сақталған көлемі (байт), әйтпесе қате мәтіні */
 export async function saveLessonOffline(l: Lesson, onProgress?: (k: number) => void): Promise<{ ok: true; bytes: number } | { ok: false; error: string }> {
-  if (!navigator.onLine) return { ok: false, error: 'Интернет жоқ. Сабақты интернет бар кезде сақтаңыз.' };
+  if (!navigator.onLine) return { ok: false, error: L('Интернет жоқ. Сабақты интернет бар кезде сақтаңыз.', 'Нет интернета. Сохраните урок, когда появится интернет.') };
   void persist();
   const grade = l.grade, parts: { w: number; run: (p: (k: number) => void) => Promise<boolean> }[] = [];
   let bytes = 0;
@@ -63,9 +64,9 @@ export async function saveLessonOffline(l: Lesson, onProgress?: (k: number) => v
     videosOf(l.v, l.n, grade).catch(() => []),
     fetchManifest('app'), labOf(l)?.exp ? fetchManifest('lab') : null,
   ]);
-  if (plan.status === 402) return { ok: false, error: 'Бұл сабақ жазылыммен ашылады.' };
-  if (plan.status === 401) return { ok: false, error: 'Сессия аяқталды. Кабинетке қайта кіріңіз.' };
-  if (plan.status >= 400 || !deck && !pres && !ws) return { ok: false, error: 'Материалдарды алу мүмкін болмады. Қайталап көріңіз.' };
+  if (plan.status === 402) return { ok: false, error: L('Бұл сабақ жазылыммен ашылады.', 'Этот урок доступен по подписке.') };
+  if (plan.status === 401) return { ok: false, error: L('Сессия аяқталды. Кабинетке қайта кіріңіз.', 'Сессия истекла. Войдите в кабинет снова.') };
+  if (plan.status >= 400 || !deck && !pres && !ws) return { ok: false, error: L('Материалдарды алу мүмкін болмады. Қайталап көріңіз.', 'Не удалось получить материалы. Попробуйте ещё раз.') };
   const imgs = [...(pres?.pages || []), ...(ws?.pages || [])];
   // 2) сайттың қабығы мен тақтаның коды, сабақтар тізімі
   if (app) { bytes += savedVersion('app') === app.version ? 0 : app.bytes || 0; parts.push({ w: 3, run: (p) => downloadLab(app, p, 'app') }); }
@@ -82,7 +83,7 @@ export async function saveLessonOffline(l: Lesson, onProgress?: (k: number) => v
   let base = 1; onProgress?.(base / total);
   let ok = true;
   for (const x of parts) { const b0 = base; ok = (await x.run((k) => onProgress?.((b0 + k * x.w) / total))) && ok; base += x.w; onProgress?.(base / total); }
-  if (!ok) return { ok: false, error: 'Кейбір файлдар жүктелмеді. Интернетті тексеріп, қайталаңыз.' };
+  if (!ok) return { ok: false, error: L('Кейбір файлдар жүктелмеді. Интернетті тексеріп, қайталаңыз.', 'Некоторые файлы не загрузились. Проверьте интернет и повторите.') };
   // нақты көлем (видео мен суреттер)
   try {
     const sum = async (cache: string, list: string[]) => { const c = await caches.open(cache); let s = 0; for (const f of list) { const r = await c.match(f); if (r) s += +(r.headers.get('Content-Length') || 0) || (await r.clone().blob()).size; } return s; };

@@ -6,6 +6,8 @@ import { sb } from '../lib/data';
 import { CONFIG } from '../lib/config';
 import { setMode, useMode, type Mode } from '../lib/mode';
 import { Mark } from './icons';
+import { setLang, useLang } from '../lib/i18n';
+import { L } from '../lib/i18n';
 
 export function Brand() {
   return <Link className="brand" to="/"><Mark />Сабақтас</Link>;
@@ -18,9 +20,20 @@ export function Nav({ plain, children }: { plain?: boolean; children?: ReactNode
       <div className="container nav__in">
         <Brand />
         <ModeSwitch />
-        <div className="nav__right">{children}</div>
+        <div className="nav__right"><LangSwitch />{children}</div>
       </div>
     </header>
+  );
+}
+
+/** ҚАЗ | РУС: сайттың тілі (таңдау есте сақталады, lib/i18n.ts) */
+export function LangSwitch({ className = '' }: { className?: string }) {
+  const lang = useLang();
+  return (
+    <div className={`lswitch ${className}`} role="radiogroup" aria-label={lang === 'ru' ? 'Язык сайта' : 'Сайт тілі'}>
+      <button type="button" role="radio" aria-checked={lang === 'kk'} lang="kk" onClick={() => setLang('kk')}>ҚАЗ</button>
+      <button type="button" role="radio" aria-checked={lang === 'ru'} lang="ru" onClick={() => setLang('ru')}>РУС</button>
+    </div>
   );
 }
 
@@ -38,10 +51,10 @@ export function ModeSwitch() {
   };
   if (!session) return null; // жаңа келушіге түсініксіз — тек кірген мұғалімге
   return (
-    <div className={`mswitch mswitch--${mode}`} role="radiogroup" aria-label="Сайт режимі">
+    <div className={`mswitch mswitch--${mode}`} role="radiogroup" aria-label={L('Сайт режимі', 'Режим сайта')}>
       <i className="mswitch__thumb" aria-hidden />
-      <button type="button" role="radio" aria-checked={mode === 'prep'} onClick={(e) => go('prep', e)}><span className="mswitch__l">Сабақтан тыс</span><span className="mswitch__s">Дайындық</span></button>
-      <button type="button" role="radio" aria-checked={mode === 'class'} onClick={(e) => go('class', e)}><span className="mswitch__l">Сабақ барысы</span><span className="mswitch__s">Сабақ</span></button>
+      <button type="button" role="radio" aria-checked={mode === 'prep'} onClick={(e) => go('prep', e)}><span className="mswitch__l">{L('Сабақтан тыс', 'Вне урока')}</span><span className="mswitch__s">{L('Дайындық', 'Подготовка')}</span></button>
+      <button type="button" role="radio" aria-checked={mode === 'class'} onClick={(e) => go('class', e)}><span className="mswitch__l">{L('Сабақ барысы', 'На уроке')}</span><span className="mswitch__s">{L('Сабақ', 'Урок')}</span></button>
     </div>
   );
 }
@@ -79,15 +92,15 @@ export function AccountNav() {
         </button>
         {open && (
           <div className="umenu__list" role="menu">
-            <button role="menuitem" type="button" onClick={() => go('subscribe')}>Жазылым</button>
-            <button role="menuitem" type="button" onClick={() => go('classes')}>Менің сыныптарым</button>
+            <button role="menuitem" type="button" onClick={() => go('subscribe')}>{L('Жазылым', 'Подписка')}</button>
+            <button role="menuitem" type="button" onClick={() => go('classes')}>{L('Менің сыныптарым', 'Мои классы')}</button>
             {CONFIG.telegramBot && <button role="menuitem" type="button" onClick={() => go('tg')}>Telegram</button>}
-            <button role="menuitem" type="button" onClick={() => go('profile')}>Профиль</button>
-            <button role="menuitem" type="button" onClick={() => go('chat')}>Әкімшіге жазу{unread > 0 && <span className="umenu__badge">{unread}</span>}</button>
-            <button role="menuitem" type="button" onClick={() => go('review')}>Пікір қалдыру</button>
-            {profile?.is_admin && <Link role="menuitem" to="/admin" onClick={() => setOpen(false)}>Әкімші</Link>}
+            <button role="menuitem" type="button" onClick={() => go('profile')}>{L('Профиль', 'Профиль')}</button>
+            <button role="menuitem" type="button" onClick={() => go('chat')}>{L('Әкімшіге жазу', 'Написать администратору')}{unread > 0 && <span className="umenu__badge">{unread}</span>}</button>
+            <button role="menuitem" type="button" onClick={() => go('review')}>{L('Пікір қалдыру', 'Оставить отзыв')}</button>
+            {profile?.is_admin && <Link role="menuitem" to="/admin" onClick={() => setOpen(false)}>{L('Әкімші', 'Админ')}</Link>}
             <hr />
-            <button role="menuitem" type="button" className="umenu__out" onClick={async () => { setOpen(false); await sb.auth.signOut(); nav('/app'); }}>Шығу</button>
+            <button role="menuitem" type="button" className="umenu__out" onClick={async () => { setOpen(false); await sb.auth.signOut(); nav('/app'); }}>{L('Шығу', 'Выйти')}</button>
           </div>
         )}
       </div>
@@ -102,9 +115,9 @@ export function Footer({ children }: { children?: ReactNode }) {
         <span>© 2026 Сабақтас</span>
         <nav>
           {children}
-          <a href="/lab">3D зертхана</a>
-          <Link to="/oferta">Оферта</Link>
-          <Link to="/privacy">Құпиялылық</Link>
+          <a href="/lab">{L('3D зертхана', '3D-лаборатория')}</a>
+          <Link to="/oferta">{L('Оферта', 'Оферта')}</Link>
+          <Link to="/privacy">{L('Құпиялылық', 'Конфиденциальность')}</Link>
         </nav>
       </div>
     </footer>

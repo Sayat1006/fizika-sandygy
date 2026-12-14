@@ -14,6 +14,7 @@ import LessonPane, { morph, useWide } from './LessonPane';
 import { ClassesSheet, ProfileSheet, ReviewSheet, SubscribeSheet, TelegramSheet, ViewerSheet } from './Sheets';
 import { ChatSheet, NoticePopup } from './Comms';
 import AiChat from './AiChat';
+import { L } from '../../lib/i18n';
 
 
 /** /app — мұғалім кабинеті. Кірмеген болса — кіру/тіркелу. */
@@ -32,7 +33,7 @@ export default function Cabinet() {
 
 function Skeleton() {
   return (
-    <div className="cab" aria-label="Жүктелуде">
+    <div className="cab" aria-label={L('Жүктелуде', 'Загрузка')}>
       <div className="skel" style={{ width: 88, height: 88, borderRadius: 24, margin: '28px auto 12px' }} />
       <div className="skel" style={{ height: 44, maxWidth: 420, margin: '0 auto 40px' }} />
       <div className="skel" style={{ height: 44, marginBottom: 12 }} />
@@ -79,7 +80,7 @@ function Teacher() {
   const freeOn = !!free && !paid.length;
   const left = !freeOn && trial.length && !paid.length ? Math.max(0, Math.round((Date.parse(trial[0].paid_until) - Date.parse(today)) / 864e5)) : null;
   const name = firstName(profile.full_name);
-  const lock = (g: number) => { setViewing(null); setPreset(g); setSheet('subscribe'); toast('Материалдар жазылыммен ашылады'); };
+  const lock = (g: number) => { setViewing(null); setPreset(g); setSheet('subscribe'); toast(L('Материалдар жазылыммен ашылады', 'Материалы доступны по подписке')); };
   const open = (id: SheetId) => { setPreset(null); setSheet(id); };
 
   if (mode === 'class') return (
@@ -98,12 +99,12 @@ function Teacher() {
     <div className={`cab${wide ? ' cab--split' : ''}`}>
       <div className="cab__main">
       <header className="hello">
-        <h1 className="t-title rise rise-1">Қайырлы {dayPart()}{name ? `, ${name}` : ''}!</h1>
+        <h1 className="t-title rise rise-1">{L(`Қайырлы ${dayPart()}`, ({ 'таң': 'Доброе утро', 'күн': 'Добрый день', 'кеш': 'Добрый вечер', 'түн': 'Доброй ночи' } as Record<string, string>)[dayPart()])}{name ? `, ${name}` : ''}!</h1>
         {(left !== null || freeOn || !(profile.phone || '').trim()) && (
           <p className="hello__sub rise rise-2">
-            {freeOn && free && <span className="hello__free">🎁 Тегін кезең: {dmy(free.ends)} дейін {free.grades.length === 5 ? 'барлық сыныптың' : free.grades.join(', ') + '-сыныптың'} материалдары мен тақтасы ашық{free.max_files != null ? ` (${free.max_files} файл жүктеуге болады)` : ''}</span>}
-            {left !== null && <span>{left > 0 ? `Тегін сынақ: тағы ${left} күн` : 'Тегін сынақ бүгін аяқталады'}</span>}
-            {!(profile.phone || '').trim() && <button className="link" type="button" onClick={() => open('profile')}>Телефон нөмірін жазу</button>}
+            {freeOn && free && <span className="hello__free">🎁 {L(`Тегін кезең: ${dmy(free.ends)} дейін ${free.grades.length === 5 ? 'барлық сыныптың' : free.grades.join(', ') + '-сыныптың'} материалдары мен тақтасы ашық${free.max_files != null ? ` (${free.max_files} файл жүктеуге болады)` : ''}`, `Бесплатный период: до ${dmy(free.ends)} открыты материалы и доска ${free.grades.length === 5 ? 'всех классов' : free.grades.join(', ') + ' кл.'}${free.max_files != null ? ` (можно скачать ${free.max_files} файлов)` : ''}`)}</span>}
+            {left !== null && <span>{left > 0 ? L(`Тегін сынақ: тағы ${left} күн`, `Пробный период: ещё ${left} дн.`) : L('Тегін сынақ бүгін аяқталады', 'Пробный период заканчивается сегодня')}</span>}
+            {!(profile.phone || '').trim() && <button className="link" type="button" onClick={() => open('profile')}>{L('Телефон нөмірін жазу', 'Указать номер телефона')}</button>}
           </p>
         )}
       </header>

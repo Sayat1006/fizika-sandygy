@@ -4,6 +4,7 @@ import { AccountProvider } from './lib/account';
 import { ToastProvider } from './ui/kit';
 import { Footer, Nav } from './ui/Layout';
 import Landing from './pages/Landing';
+import { L, useLang } from './lib/i18n';
 
 /* Бір қосымша: басты бет, кабинет, тақта, үлгілер, құжаттар, әкімші. 3D зертхана — бөлек кіру нүктесі (/lab). */
 const Cabinet = lazy(() => import('./pages/cabinet/Cabinet'));
@@ -13,11 +14,12 @@ const Legal = lazy(() => import('./pages/Legal'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Join = lazy(() => import('./pages/Join'));
 
-const TITLES: Record<string, string> = { '/': 'Сабақтас', '/app': 'Кабинет · Сабақтас', '/samples': 'Тегін үлгілер · Сабақтас', '/admin': 'Әкімші · Сабақтас' };
+const titles = (): Record<string, string> => ({ '/': 'Сабақтас', '/app': L('Кабинет · Сабақтас', 'Кабинет · Сабақтас'), '/samples': L('Тегін үлгілер · Сабақтас', 'Бесплатные образцы · Сабақтас'), '/admin': L('Әкімші · Сабақтас', 'Админ · Сабақтас') });
 
 function Titles() {
   const { pathname } = useLocation();
-  useEffect(() => { if (TITLES[pathname]) document.title = TITLES[pathname]; }, [pathname]);
+  const lang = useLang();
+  useEffect(() => { const t = titles(); if (t[pathname]) document.title = t[pathname]; }, [pathname, lang]);
   return null;
 }
 
@@ -29,9 +31,9 @@ class Guard extends Component<{ children: ReactNode }, { err: boolean }> {
     if (!this.state.err) return this.props.children;
     return (
       <div className="shell"><main className="container notfound">
-        <h1 className="t-title">Бет жүктелмеді</h1>
-        <p className="t-muted">Интернет байланысын тексеріп, бетті қайта жүктеңіз.</p>
-        <button className="btn btn--primary" type="button" onClick={() => location.reload()}>Қайта жүктеу</button>
+        <h1 className="t-title">{L('Бет жүктелмеді', 'Страница не загрузилась')}</h1>
+        <p className="t-muted">{L('Интернет байланысын тексеріп, бетті қайта жүктеңіз.', 'Проверьте подключение к интернету и перезагрузите страницу.')}</p>
+        <button className="btn btn--primary" type="button" onClick={() => location.reload()}>{L('Қайта жүктеу', 'Перезагрузить')}</button>
       </main></div>
     );
   }
@@ -42,9 +44,9 @@ function NotFound() {
     <div className="shell">
       <Nav />
       <main className="container notfound">
-        <h1 className="t-title">Бет табылмады</h1>
-        <p className="t-muted">Сілтеме ескірген немесе қате терілген болуы мүмкін.</p>
-        <Link className="btn btn--primary" to="/">Басты бет</Link>
+        <h1 className="t-title">{L('Бет табылмады', 'Страница не найдена')}</h1>
+        <p className="t-muted">{L('Сілтеме ескірген немесе қате терілген болуы мүмкін.', 'Ссылка устарела или набрана с ошибкой.')}</p>
+        <Link className="btn btn--primary" to="/">{L('Басты бет', 'Главная')}</Link>
       </main>
       <Footer />
     </div>
@@ -52,12 +54,13 @@ function NotFound() {
 }
 
 export default function App() {
+  const lang = useLang(); // тіл ауысқанда бүкіл қосымша жаңа тілмен қайта салынады
   return (
     <BrowserRouter>
       <ToastProvider>
         <AccountProvider>
           <Titles />
-          <Guard>
+          <Guard key={lang}>
           <Suspense fallback={null}>
             <Routes>
               <Route path="/" element={<Landing />} />

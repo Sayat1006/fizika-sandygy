@@ -4,8 +4,23 @@ import { makeDocx, saveBlob } from '../../lib/docx';
 import { useOnline } from '../../lib/offline';
 import { IcAi, IcBusy, IcClose, IcSend } from '../../ui/icons';
 import { useToast } from '../../ui/kit';
+import { L } from '../../lib/i18n';
 
-const STARTERS = {
+const STARTERS_RU = {
+  cabinet: [
+    'Придумай интересное начало для завтрашнего урока',
+    'Напиши объявление для родителей',
+    'Составь 5 задач на второй закон Ньютона',
+    'Предложи активные методы для урока',
+  ],
+  board: [
+    'Дай классу 3 быстрых вопроса по этой теме',
+    'Объясни эту тему на простом примере',
+    'Дай одну задачу по теме для решения у доски',
+    'Предложи 2 вопроса для рефлексии в конце урока',
+  ],
+};
+const STARTERS_KK = {
   cabinet: [
     'Ертеңгі сабаққа қызықты кіріспе ойлап бер',
     'Ата-аналарға хабарландыру жазып бер',
@@ -22,7 +37,7 @@ const STARTERS = {
 const MAX_KEEP = 40;
 const clean = (s: string) => s.replace(/\*\*/g, '').replace(/^#+\s*/gm, '');
 const load = (k: string): AiMsg[] => { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a.slice(-MAX_KEEP) : []; } catch { return []; } };
-const fileName = (q: string) => `ЖИ — ${q.replace(/[\\/:*?"<>|\n\r]+/g, ' ').trim().slice(0, 50) || 'жауап'}.docx`;
+const fileName = (q: string) => `${L('ЖИ', 'ИИ')} — ${q.replace(/[\\/:*?"<>|\n\r]+/g, ' ').trim().slice(0, 50) || L('жауап', 'ответ')}.docx`;
 
 /** Сабақтас ЖИ: жанынан ашылатын чат.
  *  cabinet — оң жақ төменгі бұрыштағы дөңгелек батырма; board — тақтаның құралдар жолағындағы батырма.
@@ -84,34 +99,34 @@ export default function AiChat({ uid, lesson, variant = 'cabinet' }: { uid: stri
     }
     stop.current = null; setBusy(false); setStreaming(false);
   };
-  const copy = async (t: string) => { try { await navigator.clipboard.writeText(t); toast('Көшірілді'); } catch { toast('Көшіру мүмкін болмады'); } };
+  const copy = async (t: string) => { try { await navigator.clipboard.writeText(t); toast(L('Көшірілді', 'Скопировано')); } catch { toast(L('Көшіру мүмкін болмады', 'Не удалось скопировать')); } };
   const word = async (i: number) => {
-    const ask = [...msgs.slice(0, i)].reverse().find((m) => m.role === 'user')?.content || 'Сабақтас ЖИ';
-    try { saveBlob(await makeDocx(ask, msgs[i].content), fileName(ask)); toast('Word файлы жүктелді'); } catch { toast('Файл жасалмады'); }
+    const ask = [...msgs.slice(0, i)].reverse().find((m) => m.role === 'user')?.content || L('Сабақтас ЖИ', 'Сабақтас ИИ');
+    try { saveBlob(await makeDocx(ask, msgs[i].content), fileName(ask)); toast(L('Word файлы жүктелді', 'Файл Word скачан')); } catch { toast(L('Файл жасалмады', 'Не удалось создать файл')); }
   };
   const reset = () => { stop.current?.abort(); setMsgs([]); setQ(''); input.current?.focus(); };
 
   const trigger = variant === 'board'
-    ? <button type="button" className="bd-ib bd-ai" aria-pressed={open} onClick={() => setOpen(!open)} aria-controls="aic" aria-label="Сабақтас ЖИ" title="Сабақтас ЖИ"><IcAi /></button>
-    : <button type="button" className={`aic-fab${open ? ' is-open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="aic" aria-label={open ? 'ЖИ-көмекшіні жабу' : 'ЖИ-көмекшіні ашу'} title="Сабақтас ЖИ"><IcAi /></button>;
+    ? <button type="button" className="bd-ib bd-ai" aria-pressed={open} onClick={() => setOpen(!open)} aria-controls="aic" aria-label={L('Сабақтас ЖИ', 'Сабақтас ИИ')} title={L('Сабақтас ЖИ', 'Сабақтас ИИ')}><IcAi /></button>
+    : <button type="button" className={`aic-fab${open ? ' is-open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="aic" aria-label={open ? L('ЖИ-көмекшіні жабу', 'Закрыть ИИ-помощника') : L('ЖИ-көмекшіні ашу', 'Открыть ИИ-помощника')} title={L('Сабақтас ЖИ', 'Сабақтас ИИ')}><IcAi /></button>;
 
   return (
     <>
       {trigger}
-      <section id="aic" className={`aic aic--${variant}${open ? ' is-open' : ''}`} aria-label="Сабақтас ЖИ" aria-hidden={!open} inert={!open ? true : undefined}>
+      <section id="aic" className={`aic aic--${variant}${open ? ' is-open' : ''}`} aria-label={L('Сабақтас ЖИ', 'Сабақтас ИИ')} aria-hidden={!open} inert={!open ? true : undefined}>
         <header className="aic__head">
           <span className="aic__logo"><IcAi /></span>
-          <div className="aic__ttl"><b>Сабақтас ЖИ</b><small>Мұғалімнің көмекшісі</small></div>
-          {!!msgs.length && <button type="button" className="aic__new" onClick={reset}>Жаңа чат</button>}
-          <button type="button" className="aic__x" onClick={() => setOpen(false)} aria-label="Жабу"><IcClose /></button>
+          <div className="aic__ttl"><b>{L('Сабақтас ЖИ', 'Сабақтас ИИ')}</b><small>{L('Мұғалімнің көмекшісі', 'Помощник учителя')}</small></div>
+          {!!msgs.length && <button type="button" className="aic__new" onClick={reset}>{L('Жаңа чат', 'Новый чат')}</button>}
+          <button type="button" className="aic__x" onClick={() => setOpen(false)} aria-label={L('Жабу', 'Закрыть')}><IcClose /></button>
         </header>
 
         <div className="aic__log" ref={log} aria-live="polite">
           {!msgs.length && (
             <div className="aic__hi">
-              <p><b>Сәлеметсіз бе!</b> {variant === 'board' ? 'Сабақ үстінде керек нәрсені сұраңыз: сұрақ, есеп, түсіндірме, мысал.' : 'Сабақ жоспарлау, тапсырма, есеп, бағалау, хабарландыру немесе сайтты қолдану туралы кез келген сұрақ қойыңыз.'}</p>
+              <p><b>{L('Сәлеметсіз бе!', 'Здравствуйте!')}</b> {variant === 'board' ? L('Сабақ үстінде керек нәрсені сұраңыз: сұрақ, есеп, түсіндірме, мысал.', 'Спросите то, что нужно на уроке: вопрос, задачу, объяснение, пример.') : L('Сабақ жоспарлау, тапсырма, есеп, бағалау, хабарландыру немесе сайтты қолдану туралы кез келген сұрақ қойыңыз.', 'Задайте любой вопрос: планирование урока, задания, задачи, оценивание, объявления или работа с сайтом.')}</p>
               <div className="aic__starters">
-                {STARTERS[variant].map((s) => <button key={s} type="button" onClick={() => send(s)} disabled={busy || !online}>{s}</button>)}
+                {L(STARTERS_KK, STARTERS_RU)[variant].map((s) => <button key={s} type="button" onClick={() => send(s)} disabled={busy || !online}>{s}</button>)}
               </div>
             </div>
           )}
@@ -120,32 +135,32 @@ export default function AiChat({ uid, lesson, variant = 'cabinet' }: { uid: stri
               <div className="aic__txt">{m.content}{streaming && i === msgs.length - 1 && <i className="aic__caret" aria-hidden />}</div>
               {m.role === 'assistant' && !(busy && i === msgs.length - 1) && (
                 <div className="aic__acts">
-                  <button type="button" onClick={() => copy(m.content)}>Көшіру</button>
-                  <button type="button" onClick={() => word(i)}>Word файл</button>
+                  <button type="button" onClick={() => copy(m.content)}>{L('Көшіру', 'Копировать')}</button>
+                  <button type="button" onClick={() => word(i)}>{L('Word файл', 'Файл Word')}</button>
                 </div>
               )}
             </div>
           ))}
-          {busy && !streaming && <div className="aic__m aic__m--a aic__m--wait" role="status"><IcBusy className="spin" />Ойланып жатыр…</div>}
+          {busy && !streaming && <div className="aic__m aic__m--a aic__m--wait" role="status"><IcBusy className="spin" />{L('Ойланып жатыр…', 'Думаю…')}</div>}
         </div>
 
         <footer className="aic__foot">
           {lesson && (
             <label className={`aic__ctx${useLesson ? ' is-on' : ''}`}>
               <input type="checkbox" checked={useLesson} onChange={(e) => setUseLesson(e.target.checked)} />
-              <span>Сабақ: {lesson.topic}</span>
+              <span>{L('Сабақ', 'Урок')}: {lesson.topic}</span>
             </label>
           )}
           <form className="aic__ask" onSubmit={(e) => { e.preventDefault(); send(q); }}>
             <textarea ref={input} className="aic__in" rows={1} value={q} maxLength={2000} disabled={!online}
-              placeholder={online ? 'Сұрағыңызды жазыңыз…' : 'Интернет жоқ'} aria-label="ЖИ-ге хабарлама"
+              placeholder={online ? L('Сұрағыңызды жазыңыз…', 'Напишите свой вопрос…') : L('Интернет жоқ', 'Нет интернета')} aria-label={L('ЖИ-ге хабарлама', 'Сообщение ИИ')}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(q); } }} />
             {busy
-              ? <button className="aic__send aic__send--stop" type="button" onClick={() => stop.current?.abort()} aria-label="Тоқтату"><i /></button>
-              : <button className="aic__send" type="submit" disabled={!q.trim() || !online} aria-label="Жіберу"><IcSend /></button>}
+              ? <button className="aic__send aic__send--stop" type="button" onClick={() => stop.current?.abort()} aria-label={L('Тоқтату', 'Остановить')}><i /></button>
+              : <button className="aic__send" type="submit" disabled={!q.trim() || !online} aria-label={L('Жіберу', 'Отправить')}><IcSend /></button>}
           </form>
-          <p className="aic__note">ЖИ қателесуі мүмкін, маңызды деректерді тексеріңіз.{left !== null ? ` Бүгін тағы ${left} сұрау.` : ''}</p>
+          <p className="aic__note">{L('ЖИ қателесуі мүмкін, маңызды деректерді тексеріңіз.', 'ИИ может ошибаться, проверяйте важные данные.')}{left !== null ? L(` Бүгін тағы ${left} сұрау.`, ` Сегодня ещё запросов: ${left}.`) : ''}</p>
         </footer>
       </section>
     </>

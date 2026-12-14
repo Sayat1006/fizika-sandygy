@@ -1,6 +1,7 @@
 /* Негізгі компоненттер: хабар, парақша, сегмент, құпиясөз өрісі */
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { IcClose, IcEye } from './icons';
+import { L } from '../lib/i18n';
 
 /* ───────── хабар (toast) ───────── */
 const ToastCtx = createContext<(text: string) => void>(() => {});
@@ -46,7 +47,7 @@ export function Sheet({ open, onClose, title, sub, wide, foot, children, label }
               {sub && <div className="t-small" style={{ fontWeight: 600 }}>{sub}</div>}
               {title && <h2>{title}</h2>}
             </div>
-            <button className="icon-btn" type="button" onClick={onClose} aria-label="Жабу"><IcClose /></button>
+            <button className="icon-btn" type="button" onClick={onClose} aria-label={L('Жабу', 'Закрыть')}><IcClose /></button>
           </div>
           {children}
           {foot && <div className="sheet__foot">{foot}</div>}
@@ -89,7 +90,7 @@ export function PasswordInput(props: React.InputHTMLAttributes<HTMLInputElement>
   return (
     <div className="input-wrap">
       <input {...props} className="input" type={show ? 'text' : 'password'} />
-      <button type="button" aria-pressed={show} aria-label={show ? 'Құпиясөзді жасыру' : 'Құпиясөзді көрсету'} onClick={() => setShow(!show)}><IcEye /></button>
+      <button type="button" aria-pressed={show} aria-label={show ? L('Құпиясөзді жасыру', 'Скрыть пароль') : L('Құпиясөзді көрсету', 'Показать пароль')} onClick={() => setShow(!show)}><IcEye /></button>
     </div>
   );
 }
