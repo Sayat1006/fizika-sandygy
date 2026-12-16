@@ -3,6 +3,8 @@
     python3 tools/ws/build_ws.py              # барлық 615 сабақ
     python3 tools/ws/build_ws.py 8-5 9-33     # тек осылар
     python3 tools/ws/build_ws.py --html 8-5   # тексеру үшін HTML (scratch қалтасына)
+    python3 tools/ws/build_ws.py --ru 7-5     # орысша: materials/decks/ru/*.json → materials/ru/7/ws_NNN.pdf
+                                              # (manifest 'ru:7:5'.ws, previews 'ru:7:5:ws', lessons.json ru: [..., 'ws'])
 
 Құрылымы (2 бет + мұғалімге жауап беті):
   1. Ойлан! — сабақтың сұрағы (суретімен)        4. Тест — 4 сұрақ (A–D)
@@ -22,6 +24,14 @@ ART = os.path.join(REPO, 'tools', 'deck', 'art')
 SECRET = 'sabaqtas-pv-7f3a91'
 GC = {7: ('#0E7C86', '#E3F4F5'), 8: ('#3949AB', '#E8EAF8'), 9: ('#C2410C', '#FCEDE4'), 10: ('#1F6FD0', '#E4EFFC'), 11: ('#8E3BB8', '#F3E8FA')}
 LV = {'A': ('Түсінемін', '#17A05D'), 'B': ('Қолданамын', '#F08C00'), 'C': ('Талдаймын', '#D6336C')}
+LV_RU = {'A': 'Понимаю', 'B': 'Применяю', 'C': 'Анализирую'}
+RU = False  # --ru: орысша парақ
+
+
+def T(kk, ru):
+    return ru if RU else kk
+
+
 _IMG = {}
 
 
@@ -40,7 +50,7 @@ def rich(t):
 def img(aid, w=560):
     """презентация суретін PDF-ке шағын JPEG етіп қосу"""
     if aid not in _IMG:
-        p = os.path.join(ART, aid + '.png')
+        p = os.path.join(ART + ('_ru' if RU else ''), aid + '.png')
         if not os.path.exists(p):
             _IMG[aid] = None
         else:
@@ -110,7 +120,7 @@ def build_html(D, man_key, compact=0):
     if ask:
         num += 1
         a = img(ask.get('art') or cover['art'], 420)
-        parts.append(task(num, 'Ойлан!', 'Түсіну', f'<div class="row"><div class="grow"><p class="q">{rich(ask["q"])}</p>{lines(2)}</div>'
+        parts.append(task(num, T('Ойлан!', 'Подумай!'), T('Түсіну', 'Понимание'), f'<div class="row"><div class="grow"><p class="q">{rich(ask["q"])}</p>{lines(2)}</div>'
                           + (f'<img class="pic sm" src="{a}">' if a else '') + '</div>'))
 
     # 2. Сәйкестендір: ұғым ↔ анықтама
@@ -133,8 +143,8 @@ def build_html(D, man_key, compact=0):
         left = ''.join(f'<li><b>{i + 1}.</b> {rich(p[0])}</li>' for i, p in enumerate(pairs))
         right = ''.join(f'<li><b>{L[j]}.</b> {rich(pairs[o][1])}</li>' for j, o in enumerate(order))
         boxes = ''.join(f'<span class="box">{i + 1} — <i></i></span>' for i in range(len(pairs)))
-        parts.append(task(num, 'Сәйкестендір', 'Білу', f'<p class="hint">Ұғымды оның анықтамасымен сәйкестендір.</p><div class="match"><ol class="l">{left}</ol><ol class="r">{right}</ol></div><div class="boxes">{boxes}</div>'))
-        keys.append(('Сәйкестендір', ', '.join(f'{i + 1} — {L[order.index(i)]}' for i in range(len(pairs)))))
+        parts.append(task(num, T('Сәйкестендір', 'Сопоставь'), T('Білу', 'Знание'), f'<p class="hint">{T("Ұғымды оның анықтамасымен сәйкестендір.", "Сопоставь понятие с его определением.")}</p><div class="match"><ol class="l">{left}</ol><ol class="r">{right}</ol></div><div class="boxes">{boxes}</div>'))
+        keys.append((T('Сәйкестендір', 'Сопоставь'), ', '.join(f'{i + 1} — {L[order.index(i)]}' for i in range(len(pairs)))))
 
     # 3. Формула
     fs = get('bigf')
@@ -145,7 +155,7 @@ def build_html(D, man_key, compact=0):
         for i, (sym, name, unit) in enumerate(f['parts']):
             hide = i % 2 == 1  # әр екінші шаманың атауы мен бірлігін оқушы толтырады
             rows += f'<tr><td class="sym">{rich(sym)}</td><td>{"<i></i>" if hide else esc(name)}</td><td>{"<i></i>" if hide else esc(unit)}</td></tr>'
-        parts.append(task(num, 'Формуланы оқы', 'Білу', f'<div class="row"><div class="fml">{rich(f["f"])}</div><table class="ft"><tr><th>Белгі</th><th>Шама</th><th>Бірлігі</th></tr>{rows}</table></div>'))
+        parts.append(task(num, T('Формуланы оқы', 'Прочитай формулу'), T('Білу', 'Знание'), f'<div class="row"><div class="fml">{rich(f["f"])}</div><table class="ft"><tr><th>{T("Белгі", "Обозначение")}</th><th>{T("Шама", "Величина")}</th><th>{T("Бірлігі", "Единица")}</th></tr>{rows}</table></div>'))
         keys.append(('Формула ' + f['f'], '; '.join(f'{p[0]} — {p[1]}, {p[2]}' for p in f['parts'])))
 
     # 4. Тест
@@ -156,7 +166,7 @@ def build_html(D, man_key, compact=0):
         for i, (q, opts, ok) in enumerate(quiz[:4]):
             os_ = ''.join(f'<span class="o"><i>{"ABCD"[j]}</i>{rich(o)}</span>' for j, o in enumerate(opts))
             qs += f'<li><p>{rich(q)}</p><div class="opts">{os_}</div></li>'
-        parts.append(task(num, 'Тест', 'Түсіну', f'<p class="hint">Дұрыс жауапты дөңгелекпен белгіле.</p><ol class="quiz">{qs}</ol>'))
+        parts.append(task(num, 'Тест', T('Түсіну', 'Понимание'), f'<p class="hint">{T("Дұрыс жауапты дөңгелекпен белгіле.", "Обведи правильный ответ.")}</p><ol class="quiz">{qs}</ol>'))
         keys.append(('Тест', ', '.join(f'{i + 1} — {"ABCD"[q[1].index(q[2])] if q[2] in q[1] else "?"}' for i, q in enumerate(quiz[:4]))))
 
     # 5. Суретпен жұмыс (сабақтың мұқабадан басқа суреті)
@@ -165,16 +175,18 @@ def build_html(D, man_key, compact=0):
     p = img(pa, 440)
     if p and not compact:
         num += 1
-        parts.append(task(num, 'Суретпен жұмыс', 'Талдау', f'<div class="row"><img class="pic" src="{p}"><div class="grow"><p>1. Суретте қандай құбылыс бейнеленген?</p>{lines(2)}'
-                          f'<p>2. Суреттегі белгілеулерді (бағыттама, жазу) түсіндір.</p>{lines(2)}</div></div>'))
+        parts.append(task(num, T('Суретпен жұмыс', 'Работа с рисунком'), T('Талдау', 'Анализ'), f'<div class="row"><img class="pic" src="{p}"><div class="grow"><p>1. {T("Суретте қандай құбылыс бейнеленген?", "Какое явление изображено на рисунке?")}</p>{lines(2)}'
+                          f'<p>2. {T("Суреттегі белгілеулерді (бағыттама, жазу) түсіндір.", "Объясни обозначения на рисунке (стрелки, надписи).")}</p>{lines(2)}</div></div>'))
 
     # 6. Деңгейлік тапсырмалар
     for j in get('job'):
         num += 1
         nm, col = LV[j['level']]
+        nm = T(nm, LV_RU[j['level']])
+        lvt = T(f'{j["level"]} деңгейі', f'Уровень {j["level"]}')
         h = {'A': 2, 'B': 3, 'C': 4}[j['level']] - (1 if compact > 1 else 0)
-        parts.append(task(num, f'{j["level"]} деңгейі', nm, f'<p class="q">{rich(j["q"])}</p>{lines(h)}', f'lv{j["level"]}'))
-        keys.append((f'{j["level"]} деңгейі', j['answer']))
+        parts.append(task(num, lvt, nm, f'<p class="q">{rich(j["q"])}</p>{lines(h)}', f'lv{j["level"]}'))
+        keys.append((lvt, j['answer']))
 
     # 7. Рефлексия + үйге
     st = (get('stars') or [None])[0]
@@ -188,16 +200,16 @@ def build_html(D, man_key, compact=0):
     extra = ''
     if link and link.get('qr') or home:
         hw = ''.join(f'<li><b class="hl hl{lv}">{lv}</b> {rich(t)}</li>' for lv, t in (home['items'] if home else []))
-        qr = f'<div class="qr"><img src="{link["qr"]}"><small>Үйде виртуалды<br>зертханада тексер</small></div>' if link and link.get('qr') else ''
-        extra = f'<section class="home"><div class="grow"><h3>Үй тапсырмасы</h3><ul>{hw}</ul></div>{qr}</section>'
+        qr = f'<div class="qr"><img src="{link["qr"]}"><small>{T("Үйде виртуалды<br>зертханада тексер", "Проверь дома в<br>виртуальной лаборатории")}</small></div>' if link and link.get('qr') else ''
+        extra = f'<section class="home"><div class="grow"><h3>{T("Үй тапсырмасы", "Домашнее задание")}</h3><ul>{hw}</ul></div>{qr}</section>'
 
-    head = (f'<header class="hd"><div class="num">{D["n"]}</div><div><small>ЖҰМЫС ПАРАҒЫ · {g}-СЫНЫП · {esc(cover["kicker"].split("·")[-1].strip().upper())}</small>'
+    head = (f'<header class="hd"><div class="num">{D["n"]}</div><div><small>{T(f"ЖҰМЫС ПАРАҒЫ · {g}-СЫНЫП", f"РАБОЧИЙ ЛИСТ · {g} КЛАСС")} · {esc(cover["kicker"].split("·")[-1].strip().upper())}</small>'
             f'<h1>{esc(cover["title"])}</h1></div></header>'
-            '<div class="who"><span>Аты-жөні: <i class="w"></i></span><span>Сынып: <i></i></span><span>Күні: <i></i></span></div>')
+            f'<div class="who"><span>{T("Аты-жөні", "Фамилия, имя")}: <i class="w"></i></span><span>{T("Сынып", "Класс")}: <i></i></span><span>{T("Күні", "Дата")}: <i></i></span></div>')
     key = ''.join(f'<p><b>{esc(a)}:</b> {rich(b)}</p>' for a, b in keys)
     body = (head + ''.join(parts) + refl + extra
-            + f'<section class="key"><h2>Мұғалімге: жауаптар</h2><p class="kt">{esc(D["topic"])}</p>{key}</section>')
-    return f'<!doctype html><html lang="kk"><head><meta charset="utf-8"><style>:root{{--m:{main};--s:{soft}}}{CSS}</style></head><body>{body}</body></html>'
+            + f'<section class="key"><h2>{T("Мұғалімге: жауаптар", "Учителю: ответы")}</h2><p class="kt">{esc(D["topic"])}</p>{key}</section>')
+    return f'<!doctype html><html lang="{T('kk', 'ru')}"><head><meta charset="utf-8"><style>:root{{--m:{main};--s:{soft}}}{CSS}</style></head><body>{body}</body></html>'
 
 
 CSS = """
@@ -288,10 +300,13 @@ def previews(path, pdf):
 
 
 def main(args):
+    global RU
+    RU = '--ru' in args
+    P = 'ru:' if RU else ''  # manifest/previews кілтінің басы
     html_only = '--html' in args
     only = {a for a in args if not a.startswith('--')}
     man = json.load(open(os.path.join(REPO, 'materials/manifest.json'), encoding='utf-8'))
-    decks = sorted(glob.glob(os.path.join(REPO, 'materials/decks/*.json')))
+    decks = sorted(glob.glob(os.path.join(REPO, 'materials/decks', 'ru' if RU else '', '*.json')))
     tmp = tempfile.mkdtemp(prefix='ws-')
     jobs, meta, decks_used = [], [], []
     for dp in decks:
@@ -299,7 +314,7 @@ def main(args):
         if only and key not in only:
             continue
         v, n = key.rsplit('-', 1)
-        e = man.get(f'{v}:{n}')
+        e = man.get(f'{P}{v}:{n}')
         if not e:
             continue
         D = json.load(open(dp, encoding='utf-8'))
@@ -307,10 +322,10 @@ def main(args):
         folder = os.path.dirname(e['kmzh']['path']) if e.get('kmzh') else str(g)
         path = e.get('ws', {}).get('path') or f'{folder}/ws_{int(n):03d}.pdf'
         slug = re.sub(r'[^\w]+', '_', D['topic']).strip('_')[:60]
-        name = e.get('ws', {}).get('name') or f'Жұмыс_парағы_{g}-сынып_{int(n):02d}_{slug}.pdf'
+        name = e.get('ws', {}).get('name') or T(f'Жұмыс_парағы_{g}-сынып_{int(n):02d}_{slug}.pdf', f'Рабочий_лист_{g}_{int(n):02d}_{slug}.pdf')
         h = os.path.join(tmp, key + '.html')
         open(h, 'w', encoding='utf-8').write(build_html(D, f'{v}:{n}'))
-        jobs.append([h, os.path.join(REPO, 'materials', path), f'Сабақтас · Физика · {g}-сынып · Жұмыс парағы'])
+        jobs.append([h, os.path.join(REPO, 'materials', path), T(f'Сабақтас · Физика · {g}-сынып · Жұмыс парағы', f'Сабақтас · Физика · {g} класс · Рабочий лист')])
         meta.append((v, n, path, name)); decks_used.append(D)
     if html_only:
         print('\n'.join(j[0] for j in jobs)); return
@@ -344,10 +359,10 @@ def main(args):
         res = list(ex.map(lambda m: previews(m[2], os.path.join(REPO, 'materials', m[2])), meta))
     added = set()
     for (v, n, path, name), pv in zip(meta, res):
-        prev[f'{v}:{n}:ws'] = pv
-        if 'ws' not in man[f'{v}:{n}']:
+        prev[f'{P}{v}:{n}:ws'] = pv
+        if 'ws' not in man[f'{P}{v}:{n}']:
             added.add((v, int(n)))
-        man[f'{v}:{n}']['ws'] = {'path': path, 'name': name}
+        man[f'{P}{v}:{n}']['ws'] = {'path': path, 'name': name}
     json.dump(prev, open(pj, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     json.dump(man, open(os.path.join(REPO, 'materials/manifest.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if added:
@@ -355,7 +370,10 @@ def main(args):
         L = json.load(open(lp, encoding='utf-8'))
         for x in L:
             if (x['v'], x['n']) in added:
-                x['ws'] = True
+                if RU:
+                    x['ru'] = [*x.get('ru', []), 'ws']
+                else:
+                    x['ws'] = True
         json.dump(L, open(lp, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(f'жұмыс парағы: {len(meta)} (жаңа: {len(added)})')
 
