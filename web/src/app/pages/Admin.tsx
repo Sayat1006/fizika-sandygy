@@ -10,6 +10,8 @@ import { AdminPrices, AdminPromos } from './AdminPricing';
 import { AdminInbox, AdminNotices } from './AdminComms';
 
 const GRADES = [7, 8, 9, 10, 11];
+/** тіркелген соң алғашқы тәулікте осыдан көп файл жүктеген аккаунт күдікті болып белгіленеді */
+const SUS_FIRST_DAY = 20;
 const addMonths = (iso: string, m: number) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + m); return d.toISOString().slice(0, 10); };
 /** оқу жылының соңы: 31 мамыр (маусымнан бастап — келесі жылдың) */
 const yearEnd = (iso: string) => { const y = +iso.slice(0, 4), m = +iso.slice(5, 7); return `${m >= 6 ? y + 1 : y}-05-31`; };
@@ -73,7 +75,8 @@ function SubSheet({ user, subs, today, onClose, onDone }: { user: Profile | null
 }
 
 const tm = (s: string) => new Date(s).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-type Row = DownloadRow & { user_id: string; created_at: string };
+type Row = DownloadRow & { user_id: string; created_at: string; ip?: string | null };
+interface Block { user_id: string; reason: string | null; created_at: string }
 
 /** /admin — төлемдерді растау, мұғалімдер, есеп, Telegram бот, жүктеулер */
 export default function Admin() {
@@ -127,6 +130,8 @@ function Dashboard() {
   const [pw, setPw] = useState<Record<string, string>>({});
   const [bot, setBot] = useState<boolean | null>(null);
   const [subFor, setSubFor] = useState<Profile | null>(null);
+  const [B, setB] = useState<Record<string, Block>>({});
+  const [onlySus, setOnlySus] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -137,6 +142,9 @@ function Dashboard() {
         sb.from('downloads').select('*').gte('created_at', new Date(Date.now() - 30 * 864e5).toISOString()).order('created_at', { ascending: false }).limit(5000),
         sb.rpc('bot_token_set'),
       ]);
+      // бұғатталғандар (blocked_users кестесі көшірумен қосылады; жоқ болса — бос)
+      const bl = await sb.from('blocked_users').select('user_id,reason,created_at');
+      setB(Object.fromEntries(((bl.data as Block[]) || []).map((x) => [x.user_id, x])));
       if (p.error) throw p.error;
       setP(p.data as Profile[]); setS((s.data as never) || []); setR((r.data as PayRequest[]) || []); setD30((d.data as Row[]) || []); setBot(!!b.data);
     } catch (e) { toast('Жүктеу қатесі: ' + (e as Error).message); }
@@ -197,8 +205,45 @@ function Dashboard() {
     void load();
   };
 
+  // күдікті аккаунттар: тіркелген соң алғашқы тәулікте көп жүктеу немесе бір IP-ден бірнеше аккаунт (соңғы 30 күн)
+  const dl30: Record<string, number> = {}, first24: Record<string, number> = {}, ipsOf: Record<string, Set<string>> = {}, usersOfIp: Record<string, Set<string>> = {};
+  D30.forEach((x) => {
+    dl30[x.user_id] = (dl30[x.user_id] || 0) + 1;
+    const c = prof(x.user_id).created_at;
+    if (c && Date.parse(x.created_at) - Date.parse(c) < 864e5) first24[x.user_id] = (first24[x.user_id] || 0) + 1;
+    if (x.ip) { (ipsOf[x.user_id] ||= new Set()).add(x.ip); (usersOfIp[x.ip] ||= new Set()).add(x.user_id); }
+  });
+  const sameIp = (id: string) => { const o = new Set<string>(); ipsOf[id]?.forEach((ip) => usersOfIp[ip].forEach((u) => u !== id && o.add(u))); return [...o]; };
+  const susOf = (u: Profile) => {
+    if (u.is_admin) return '';
+    const why = [];
+    if ((first24[u.id] || 0) >= SUS_FIRST_DAY) why.push(`алғашқы тәулікте ${first24[u.id]} файл`);
+    const o = sameIp(u.id);
+    if (o.length) why.push(`бір IP-ден тағы ${o.length} аккаунт: ${o.slice(0, 3).map((id) => prof(id).full_name || prof(id).email || '—').join(', ')}`);
+    return why.join('; ');
+  };
+  const toggleBlock = async (u: Profile) => {
+    if (B[u.id]) {
+      if (!confirm(`${u.full_name || u.email}: бұғатты алу керек пе?`)) return;
+      setBusy(u.id);
+      const { error } = await sb.from('blocked_users').delete().eq('user_id', u.id);
+      setBusy(null);
+      if (error) return toast('Қате: ' + error.message);
+      toast('Бұғат алынды');
+    } else {
+      const reason = prompt(`${u.full_name || u.email} бұғатталады: материалды жүктей де, аша да алмайды. Себебі (міндетті емес):`, susOf(u) || '');
+      if (reason === null) return;
+      setBusy(u.id);
+      const { error } = await sb.from('blocked_users').insert({ user_id: u.id, reason: reason.trim().slice(0, 200) || null });
+      setBusy(null);
+      if (error) return toast('Қате: ' + error.message + (/blocked_users/.test(error.message) ? ' (Supabase-те көшіру әлі іске қосылмаған)' : ''));
+      toast('Бұғатталды');
+    }
+    void load();
+  };
+
   const ql = q.trim().toLowerCase();
-  const users = P.filter((u) => !ql || [u.full_name, u.phone, u.email, u.school].join(' ').toLowerCase().includes(ql));
+  const users = P.filter((u) => (!ql || [u.full_name, u.phone, u.email, u.school].join(' ').toLowerCase().includes(ql)) && (!onlySus || !!susOf(u) || !!B[u.id]));
   const per: Record<string, number> = {}; D.forEach((x) => { per[x.user_id] = (per[x.user_id] || 0) + 1; });
 
   return (
@@ -250,25 +295,29 @@ function Dashboard() {
       <section className="adm__sec">
         <h2 className="t-headline">Мұғалімдер</h2>
         <p className="hint">Мұғалім құпиясөзін ұмытса, «Жаңа құпиясөз» басыңыз: жаңа құпиясөз шығады және оны WhatsApp арқылы жіберу сілтемесі пайда болады.</p>
+        <p className="hint">Сары жол: күдікті аккаунт (тіркелген соң алғашқы тәулікте {SUS_FIRST_DAY}-тен көп файл жүктеген немесе бір IP-ден бірнеше аккаунт). «Бұғаттау» басылса, аккаунт материалды жүктей де, аша да алмайды; «Бұғатты алу» қайтарады.</p>
+        <label className="check" style={{ marginBottom: 8 }}><input type="checkbox" checked={onlySus} onChange={(e) => setOnlySus(e.target.checked)} /> Тек күдікті және бұғатталған аккаунттар</label>
         <label className="search"><input type="search" placeholder="Аты, телефон, email бойынша іздеу" aria-label="Іздеу" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         {users.length ? (
           <div className="tbl"><table>
-            <thead><tr><th>Мұғалім</th><th>Мектеп</th><th>Жазылым</th><th>Тіркелген</th><th /></tr></thead>
+            <thead><tr><th>Мұғалім</th><th>Мектеп</th><th>Жазылым</th><th>Тіркелген</th><th>Жүктеу, 30 күн</th><th /></tr></thead>
             <tbody>{users.map((u) => {
               const ss = S.filter((x) => x.user_id === u.id).sort((a, b) => a.grade - b.grade), paid = ss.filter((x) => !x.trial), trial = ss.filter((x) => x.trial);
               const phone = (u.phone || '').replace(/\D/g, '').replace(/^8/, '7');
               const text = pw[u.id] && `Сәлеметсіз бе! Сабақтас кабинетіне кіру: ${CONFIG.siteUrl}/app\nEmail: ${u.email}\nЖаңа құпиясөз: ${pw[u.id]}\nКіргеннен кейін құпиясөзді сақтап қойыңыз.`;
+              const sus = susOf(u), ips = [...(ipsOf[u.id] || [])];
               return (
-                <tr key={u.id}>
-                  <td>{u.full_name || '—'}{u.is_admin && <> <span className="chip">әкімші</span></>}{u.tg_chat_id ? <> <span className="chip">Telegram</span></> : null}<small>{u.phone} · {u.email}</small></td>
+                <tr key={u.id} className={sus && !B[u.id] ? 'flag' : ''}>
+                  <td>{u.full_name || '—'}{u.is_admin && <> <span className="chip">әкімші</span></>}{B[u.id] && <> <span className="chip chip--err">бұғатталған</span></>}{u.tg_chat_id ? <> <span className="chip">Telegram</span></> : null}<small>{u.phone} · {u.email}</small></td>
                   <td>{u.school}</td>
                   <td><div className="adm__chips">
                     {paid.map((x) => <span key={x.grade} className={`chip chip--${x.paid_until >= today ? 'ok' : 'err'}`}>{x.grade}: {dmy(x.paid_until)}</span>)}
                     {trial.length > 0 && <span className={`chip${trial[0].paid_until >= today ? ' chip--warn' : ''}`}>сынақ {trial.map((x) => x.grade).join(',')}: {dmy(trial[0].paid_until)}</span>}
                     {!ss.length && <span className="chip">жоқ</span>}
                   </div>{!u.is_admin && <button className="link" type="button" style={{ marginTop: 6 }} onClick={() => setSubFor(u)}>Басқару</button>}</td>
-                  <td className="tabular">{u.created_at ? dmy(u.created_at) : ''}</td>
-                  <td>{!u.is_admin && (pw[u.id]
+                  <td className="tabular">{u.created_at ? tm(u.created_at) : ''}</td>
+                  <td className="tabular">{dl30[u.id] || 0}{first24[u.id] ? <small>алғашқы тәулікте: {first24[u.id]}</small> : null}{ips.length > 0 && <small>IP: {ips.slice(0, 2).join(', ')}{ips.length > 2 ? ' …' : ''}</small>}{sus && <small>{sus}</small>}{B[u.id]?.reason && <small>себебі: {B[u.id].reason}</small>}</td>
+                  <td>{!u.is_admin && <button className="link" type="button" style={{ display: 'block', marginBottom: 6, color: B[u.id] ? undefined : 'var(--err)' }} disabled={busy === u.id} onClick={() => toggleBlock(u)}>{B[u.id] ? 'Бұғатты алу' : 'Бұғаттау'}</button>}{!u.is_admin && (pw[u.id]
                     ? <div className="adm__acts"><span className="chip chip--warn" style={{ userSelect: 'all' }}>{pw[u.id]}</span>{phone && <a className="link" target="_blank" rel="noopener" href={`https://wa.me/${phone}?text=${encodeURIComponent(text || '')}`}>WhatsApp-қа жіберу</a>}</div>
                     : <button className="link" type="button" disabled={busy === u.id} onClick={() => resetPw(u)}>Жаңа құпиясөз</button>)}</td>
                 </tr>

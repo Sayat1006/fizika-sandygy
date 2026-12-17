@@ -8,6 +8,17 @@ const { personalizeKmzh } = require('./_kmzh');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://rumnyvcgpswdxjheaeif.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_l7Xeu0foTUzNVh_-w258nw_42HAgAaw';
 const MAX_PER_FILE = 5; // бір файлды бір мұғалім ең көбі неше рет жүктей алады
+// Тегін кезеңді (3 күндік сынақ пен әкімшінің тегін кезеңі) көп аккаунт ашып пайдаланудан қорғау. Төленген жазылымға әсер етпейді.
+// Vercel баптауы (міндетті емес; төмендегі әдепкі мәндерді өзгертуге болады, 0 — тексеруді өшіреді):
+//   NEW_ACCOUNT_HOURS (24) — «жаңа аккаунт» мерзімі, сағат; NEW_ACCOUNT_FILES (15) — осы мерзімде барлығы неше файл жүктеуге болады;
+//   FREE_HOURLY (10) — тегін кезеңде бір сағатта неше файл жүктеуге болады;
+//   FREE_REQUIRE_CONFIRMED (0) — 1 болса, тегін кезеңде жүктеу үшін email немесе телефон расталған болуы керек.
+// Әкімші бұғаттаған аккаунт (blocked_users кестесі) ештеңе жүктей де, аша да алмайды.
+const num = (k, d) => { const x = parseInt(process.env[k] || '', 10); return Number.isFinite(x) && x >= 0 ? x : d; };
+const NEW_HOURS = num('NEW_ACCOUNT_HOURS', 24);
+const NEW_FILES = num('NEW_ACCOUNT_FILES', 15);
+const FREE_HOURLY = num('FREE_HOURLY', 10);
+const REQUIRE_CONFIRMED = process.env.FREE_REQUIRE_CONFIRMED === '1';
 
 const ROOT = path.join(process.cwd(), 'materials');
 let MANIFEST, PREVIEWS, PLANS;
@@ -77,6 +88,31 @@ function fail(res, code, message) {
   res.end(JSON.stringify({ error: message }));
 }
 
+/** әкімші бұғаттаған ба (кесте әлі жоқ болса — жоқ деп есептеледі) */
+async function blockedOf(uid, token) {
+  try { const r = await sb(`/rest/v1/blocked_users?select=user_id&user_id=eq.${uid}`, token); return r.ok && (await r.json()).length > 0; } catch (_) { return false; }
+}
+async function countDl(uid, token, limit, since) {
+  const r = await sb(`/rest/v1/downloads?select=id&user_id=eq.${uid}${since ? `&created_at=gte.${encodeURIComponent(since)}` : ''}&limit=${limit + 1}`, token);
+  return r.ok ? (await r.json()).length : limit;
+}
+/** тегін кезеңдегі қосымша шектер: жаңа аккаунт, сағаттық шек, расталған байланыс. Шек жетсе — хабар мәтіні */
+async function freeGuard(user, token, E) {
+  if (REQUIRE_CONFIRMED && !user.email_confirmed_at && !user.phone_confirmed_at) {
+    return E('Тегін кезеңде жүктеу үшін email-ыңызды растаңыз (поштаңызға келген сілтеме арқылы) немесе жазылымды рәсімдеңіз.', 'Чтобы скачивать в бесплатный период, подтвердите email (по ссылке в письме) или оформите подписку.');
+  }
+  const ageH = (Date.now() - Date.parse(user.created_at || 0)) / 3600e3;
+  if (NEW_HOURS && NEW_FILES && ageH < NEW_HOURS && (await countDl(user.id, token, NEW_FILES)) >= NEW_FILES) {
+    const h = Math.max(1, Math.ceil(NEW_HOURS - ageH));
+    return E(`Жаңа аккаунт алғашқы ${NEW_HOURS} сағатта ${NEW_FILES} файл жүктей алады. Қалғанын ${h} сағаттан кейін жүктей аласыз немесе жазылымды рәсімдесеңіз, шектеу алынады.`, `Новый аккаунт может скачать ${NEW_FILES} файлов за первые ${NEW_HOURS} ч. Остальное можно будет скачать через ${h} ч. или сразу после оформления подписки.`);
+  }
+  if (FREE_HOURLY && (await countDl(user.id, token, FREE_HOURLY, new Date(Date.now() - 3600e3).toISOString())) >= FREE_HOURLY) {
+    return E(`Тегін кезеңде сағатына ${FREE_HOURLY} файл жүктеуге болады. Сәл кейінірек жалғастырыңыз немесе жазылымды рәсімдеңіз.`, `В бесплатный период можно скачать ${FREE_HOURLY} файлов в час. Продолжите чуть позже или оформите подписку.`);
+  }
+  return null;
+}
+const clientIp = (req) => String(req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0] || '').trim().slice(0, 64) || null;
+
 const dmy = (iso) => iso.split('-').reverse().join('.');
 async function profileName(uid, token) {
   try { const r = await sb(`/rest/v1/profiles?select=full_name&id=eq.${uid}`, token); const j = r.ok ? await r.json() : []; return (j[0] && j[0].full_name || '').trim(); } catch (_) { return ''; }
@@ -103,6 +139,7 @@ module.exports = async (req, res) => {
     const u = await sb('/auth/v1/user', token);
     if (!u.ok) return fail(res, 401, E('Сессия аяқталды. Қайта кіріңіз.', 'Сессия истекла. Войдите снова.'));
     const user = await u.json();
+    if (await blockedOf(user.id, token)) return fail(res, 403, E('Бұл аккаунттан материалдарға қол жеткізу тоқтатылды. Қате деп ойласаңыз, бізге жазыңыз.', 'Доступ к материалам для этого аккаунта приостановлен. Если это ошибка, напишите нам.'));
 
     // Тақтаға арналған сабақ сценарийі (кезеңдер, минуттар, мұғалім жазбасы) — тек жазылыммен
     if (kind === 'plan') {
@@ -164,12 +201,20 @@ module.exports = async (req, res) => {
       if (used >= lim) return fail(res, 403, E(`Тегін кезеңде ${lim} файл жүктеуге болады — шек бітті. Жазылымды рәсімдесеңіз, шектеу алынады.`, `В бесплатный период можно скачать ${lim} файлов — лимит исчерпан. Оформите подписку, чтобы снять ограничение.`));
       trialLeft = lim - used - 1;
     }
+    if (sub.trial || sub.free) {
+      const stop = await freeGuard(user, token, E);
+      if (stop) return fail(res, 429, stop);
+    }
 
     const c = await sb(`/rest/v1/downloads?select=id&user_id=eq.${user.id}&grade=eq.${grade}&n=eq.${n}&kind=eq.${kind}&variant=eq.${encodeURIComponent(v)}`, token);
     const prev = c.ok ? await c.json() : [];
     if (prev.length >= MAX_PER_FILE) return fail(res, 429, E('Бұл файлды жүктеу шегі бітті. Қажет болса, бізге жазыңыз.', 'Лимит скачиваний этого файла исчерпан. При необходимости напишите нам.'));
 
-    const ins = await sb('/rest/v1/downloads', token, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: user.id, grade, n, kind, variant: v }) });
+    const row = { user_id: user.id, grade, n, kind, variant: v };
+    const ip = clientIp(req);
+    let ins = await sb('/rest/v1/downloads', token, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(ip ? { ...row, ip } : row) });
+    // downloads.ip бағаны әлі қосылмаған болса (көшіру іске қосылмаған), IP-сіз жазамыз
+    if (!ins.ok && ip) ins = await sb('/rest/v1/downloads', token, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
     if (!ins.ok) return fail(res, 500, E('Жүктеуді тіркеу мүмкін болмады. Кейінірек қайталап көріңіз.', 'Не удалось зарегистрировать скачивание. Попробуйте позже.'));
 
     let data = fs.readFileSync(path.join(ROOT, file.path));
