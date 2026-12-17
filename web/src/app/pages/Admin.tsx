@@ -46,7 +46,7 @@ function SubSheet({ user, subs, today, onClose, onDone }: { user: Profile | null
   };
   return (
     <Sheet open={!!user} onClose={onClose} title="Жазылымды басқару" sub={user ? `${user.full_name || user.email}${user.school ? ' · ' + user.school : ''}` : ''}>
-      {user && <div className="subm">
+      {user && <div className="sheet__body subm">
         <div className="subm__list">
           {GRADES.map((g) => { const x = by(g), on = !!x && x.paid_until >= today; return (
             <div key={g} className="subm__row">
