@@ -11,7 +11,7 @@ const {
 
 const ROOT = path.join(__dirname, '../../..');
 const DIRS = [path.join(__dirname, 'img'), path.join(ROOT, 'tools/deck/art')];
-const IMG = (f) => { if (LANG === 'ru' && !f.includes('_ru.')) { const r = f.replace(/\.png$/, '_ru.png'); for (const d of DIRS) { const p = path.join(d, r); if (fs.existsSync(p)) return fs.readFileSync(p); } } for (const d of DIRS) { const p = path.join(d, f); if (fs.existsSync(p)) return fs.readFileSync(p); } throw new Error('сурет жоқ: ' + f); };
+const IMG = (f) => { if (LANG === 'ru' && !f.includes('_ru.')) { const r = f.replace(/\.png$/, '_ru.png'); for (const d of DIRS) { const p = path.join(d, r); if (fs.existsSync(p)) return fs.readFileSync(p); } const a = path.join(ROOT, 'tools/deck/art_ru', f); if (fs.existsSync(a)) return fs.readFileSync(a); } for (const d of DIRS) { const p = path.join(d, f); if (fs.existsSync(p)) return fs.readFileSync(p); } throw new Error('сурет жоқ: ' + f); };
 const FONT = 'Times New Roman';
 const W = 10206;
 const C = { label: 'E8F0FB', head: '1E3A8A', green: '15803D', amberBg: 'FFF7E6', line: 'A9B8CC' };
