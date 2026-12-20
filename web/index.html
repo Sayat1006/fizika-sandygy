@@ -23,8 +23,142 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://sabaqtas-kz.vercel.app/">
 <link rel="stylesheet" href="/assets/fonts.css">
+<style id="intro-css">
+/* Кіріспе анимация (index.html-де: сайттың JS-і жүктелмей тұрып бірден көрінеді). Толқын → логотиптің екі қабаты → «Сабақтас». */
+#intro { --ib: #fff; --ia: #0071e3; --if: #1d1d1f; --i2: #6e6e73;
+  position: fixed; inset: 0; z-index: 2147483000; background: var(--ib); display: grid; place-items: center; overflow: hidden;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+@media (prefers-color-scheme: dark) { #intro { --ib: #000; --ia: #2997ff; --if: #f5f5f7; --i2: #a1a1a6; } }
+#intro .i-wave { position: absolute; left: 0; top: 50%; width: 100%; height: 180px; margin-top: -90px; overflow: visible; }
+#intro .i-wave path { fill: none; stroke: var(--ia); stroke-width: 5; stroke-linecap: round; }
+#intro .i-wave path + path { opacity: .35; }
+#intro .i-c { position: relative; display: grid; justify-items: center; gap: 22px; margin-top: 40px; }
+#intro .i-b { position: relative; width: 112px; height: 112px; }
+#intro .i-sq { position: absolute; inset: 0; border-radius: 25px; background: var(--ia); transform: scale(0); }
+#intro .i-m { position: absolute; inset: 16px; width: 80px; height: 80px; overflow: visible; }
+#intro .i-m path { fill: var(--ia); opacity: 0; }
+#intro .i-w { font: 700 clamp(34px, 6vw, 52px)/1 -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: -0.02em; color: var(--if); display: flex; }
+#intro .i-w span { display: inline-block; opacity: 0; }
+#intro .i-t { font: 500 15px/1.3 -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif; color: var(--i2); opacity: 0; margin-top: -10px; }
+#intro .i-skip { position: absolute; bottom: max(20px, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center;
+  font: 400 13px -apple-system, 'Inter', system-ui, sans-serif; color: var(--i2); opacity: 0; transition: opacity .4s; }
+#intro.i-hold .i-skip { opacity: .8; }
+</style>
 </head>
 <body>
+<div id="intro" aria-hidden="true">
+<svg class="i-wave"><path/><path/></svg>
+<div class="i-c">
+<div class="i-b"><div class="i-sq"></div><svg class="i-m" viewBox="118 117.5 390 390"><path d="M495 244 L313 155 L131 244 L131 277 L313 370 L313 345 L153 262 L313 183 L495 272 Z"/><path d="M131 381 L313 470 L495 381 L495 348 L313 255 L313 280 L473 363 L313 442 L131 353 Z"/></svg></div>
+<div class="i-w"></div>
+<div class="i-t"></div>
+</div>
+<div class="i-skip"></div>
+</div>
+<script>
+/* Кіріспе: сайт ашылған сайын бір рет (сайт ішінде бетке өткенде қайталанбайды).
+   Сабақ кезінде кедергі болмасын деп тақтада (/board), оқушы кіретін бетте (/s) және әкімші бетінде көрсетілмейді.
+   Басқанда немесе перне басқанда өткізіліп жіберіледі; «анимацияны азайту» қосулы болса — қысқа көрініс. */
+(function () {
+  var el = document.getElementById('intro'), css = document.getElementById('intro-css');
+  function drop() { if (el && el.parentNode) el.parentNode.removeChild(el); if (css && css.parentNode) css.parentNode.removeChild(css); }
+  var path = location.pathname.replace(/\/+$/, '') || '/';
+  if (!el || !el.animate || /^\/(board|admin|s)(\/|$)/.test(path)) { drop(); return; }
+
+  var ru = false;
+  try { var q = new URLSearchParams(location.search).get('lang'); ru = q ? q === 'ru' : localStorage.getItem('fs-lang') === 'ru'; } catch (e) { /* */ }
+  var $ = function (s) { return el.querySelector(s); };
+  var word = $('.i-w'), tag = $('.i-t'), badge = $('.i-b'), sq = $('.i-sq'), mark = $('.i-m'), layers = mark.querySelectorAll('path');
+  'Сабақтас'.split('').forEach(function (ch) { var s = document.createElement('span'); s.textContent = ch; word.appendChild(s); });
+  tag.textContent = ru ? 'Физика · 7–11 классы' : 'Физика · 7–11-сынып';
+  $('.i-skip').textContent = ru ? 'Нажмите, чтобы пропустить' : 'Өткізу үшін басыңыз';
+
+  var cs = getComputedStyle(el), ACC = cs.getPropertyValue('--ia').trim(), FG = cs.getPropertyValue('--if').trim();
+  var SPRING = 'cubic-bezier(0.34, 1.4, 0.5, 1)', OUT = 'cubic-bezier(0.2, 0.9, 0.25, 1)', IO = 'cubic-bezier(0.55, 0, 0.15, 1)';
+  var anims = [], timers = [], t0 = Date.now(), leaving = false;
+  function A(node, kf, o) { o.fill = 'both'; var a = node.animate(kf, o); anims.push(a); return a; }
+  function at(ms, f) { timers.push(setTimeout(f, ms)); }
+  function ready() { var r = document.getElementById('root'); return !!(r && r.firstElementChild); }
+
+  function leave(fast) {
+    if (leaving) return; leaving = true;
+    timers.forEach(clearTimeout);
+    var dur = 450;
+    if (fast) {
+      dur = 250;
+    } else {
+      A(word, [{ opacity: 1 }, { opacity: 0 }], { duration: 220 });
+      A(tag, [{ opacity: 1 }, { opacity: 0 }], { duration: 220 });
+      var t = document.querySelector('.brand svg'), r = t && t.getBoundingClientRect(), m = mark.getBoundingClientRect();
+      if (r && r.width && r.bottom > 0) {
+        /* логотип жоғарғы мәзірдегі өз орнына ұшады */
+        var dx = (r.left + r.width / 2) - (m.left + m.width / 2), dy = (r.top + r.height / 2) - (m.top + m.height / 2), k = r.width / m.width;
+        badge.getAnimations().forEach(function (a) { a.cancel(); });
+        A(badge, [{ transform: 'none' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')' }], { duration: 650, easing: IO });
+        A(sq, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'ease-out' });
+        layers.forEach(function (p) { A(p, [{ fill: '#fff' }, { fill: FG }], { duration: 350 }); });
+        dur = 650;
+      } else {
+        A(badge, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.9)', opacity: 0 }], { duration: 400, easing: 'ease-in' });
+      }
+    }
+    var bg = A(el, [{ backgroundColor: getComputedStyle(el).backgroundColor }, { backgroundColor: 'transparent' }], { duration: fast ? dur : 320, delay: fast ? 0 : dur - 320, easing: 'ease-out' });
+    if (fast) A(el, [{ opacity: 1 }, { opacity: 0 }], { duration: dur });
+    bg.onfinish = drop;
+    setTimeout(drop, dur + 600); // қандай жағдай болса да жабылады
+  }
+
+  /* сайт әлі жүктелмесе — логотип «тыныстап» күтеді (ең көбі 9 с) */
+  function waitThenLeave() {
+    if (ready() || Date.now() - t0 > 9000) return leave(false);
+    if (!el.classList.contains('i-hold')) {
+      el.classList.add('i-hold');
+      A(badge, [{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 1400, iterations: Infinity, easing: 'ease-in-out' });
+    }
+    timers.push(setTimeout(waitThenLeave, 120));
+  }
+
+  el.addEventListener('pointerdown', function () { leave(true); });
+  addEventListener('keydown', function k() { removeEventListener('keydown', k); leave(true); });
+
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('.i-wave').style.display = 'none';
+    sq.style.transform = 'none';
+    layers.forEach(function (p) { p.style.opacity = 1; p.style.fill = '#fff'; });
+    word.querySelectorAll('span').forEach(function (s) { s.style.opacity = 1; });
+    tag.style.opacity = 1;
+    at(700, function () { (function w() { if (ready() || Date.now() - t0 > 9000) leave(true); else timers.push(setTimeout(w, 120)); })(); });
+    return;
+  }
+
+  /* 1) толқын: екі синусоида экранның бір шетінен екінші шетіне сызылады */
+  var W = innerWidth, wv = $('.i-wave'), ps = wv.querySelectorAll('path'), lam = Math.max(160, Math.min(280, W / 3.2));
+  [[34, 0], [24, Math.PI]].forEach(function (c, i) {
+    var d = 'M-10 90';
+    for (var x = -10; x <= W + 10; x += 6) d += ' L' + x + ' ' + (90 + c[0] * Math.sin(2 * Math.PI * x / lam + c[1])).toFixed(1);
+    ps[i].setAttribute('d', d);
+    var len = ps[i].getTotalLength();
+    ps[i].style.strokeDasharray = len;
+    A(ps[i], [{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 800, delay: i * 80, easing: OUT });
+  });
+  /* 2) толқын ортаға жиырылады да, логотиптің екі қабатына айналады */
+  A(wv, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.06, .25)', opacity: 0 }], { duration: 480, delay: 720, easing: 'cubic-bezier(0.55, 0, 0.75, 0.3)' });
+  A(layers[0], [{ transform: 'translateY(-1100px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: 780, easing: SPRING });
+  A(layers[1], [{ transform: 'translateY(1100px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: 820, easing: SPRING });
+  /* 3) «шырт» — қабаттар қосылады, артынан көк шаршы ашылады */
+  A(badge, [{ transform: 'scale(1)' }, { transform: 'scale(.9)' }, { transform: 'scale(1)' }], { duration: 300, delay: 1260, easing: 'ease-out' });
+  A(sq, [{ transform: 'scale(0)', borderRadius: '56px' }, { transform: 'scale(1)', borderRadius: '25px' }], { duration: 520, delay: 1300, easing: SPRING });
+  layers.forEach(function (p) { A(p, [{ fill: ACC }, { fill: '#fff' }], { duration: 260, delay: 1330 }); });
+  /* 4) «Сабақтас» әріптері кезекпен шығады */
+  word.querySelectorAll('span').forEach(function (s, i) {
+    A(s, [{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 1500 + i * 45, easing: OUT });
+  });
+  A(tag, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 1950, easing: OUT });
+  /* 5) сайтқа ашылу */
+  at(2650, waitThenLeave);
+})();
+</script>
 <div id="root"></div>
 <noscript>Сабақтас жұмыс істеуі үшін браузерде JavaScript қосулы болуы керек.</noscript>
 <script type="module" src="/src/app/main.tsx"></script>
