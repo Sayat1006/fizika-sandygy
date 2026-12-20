@@ -13,9 +13,10 @@ const ROOT = path.join(__dirname, '../../..');
 const DIRS = [path.join(__dirname, 'img'), path.join(ROOT, 'tools/deck/art')];
 const IMG = (f) => { if (LANG === 'ru' && !f.includes('_ru.')) { const r = f.replace(/\.png$/, '_ru.png'); for (const d of DIRS) { const p = path.join(d, r); if (fs.existsSync(p)) return fs.readFileSync(p); } const a = path.join(ROOT, 'tools/deck/art_ru', f); if (fs.existsSync(a)) return fs.readFileSync(a); } for (const d of DIRS) { const p = path.join(d, f); if (fs.existsSync(p)) return fs.readFileSync(p); } throw new Error('сурет жоқ: ' + f); };
 const FONT = 'Times New Roman';
-const W = 10206;
-const C = { label: 'E8F0FB', head: '1E3A8A', green: '15803D', amberBg: 'FFF7E6', line: 'A9B8CC' };
-const STAGE = [['2563EB', 'E8F1FF'], ['7C3AED', 'F1EBFF'], ['16A34A', 'E8F7EE'], ['D97706', 'FFF4E0'], ['DC2626', 'FDECEC'], ['0891B2', 'E6F7FA']];
+const W = 11340; // A4 ені 11906 − екі жақтағы 0,5 см (283 + 283)
+// Кестелер қара-ақ: сызықтары қара, бояу жоқ (басып шығаруға ыңғайлы)
+const C = { label: undefined, head: '1E3A8A', green: '15803D', amberBg: undefined, line: '000000' };
+const STAGE = [['000000', undefined]];
 const border = { style: BorderStyle.SINGLE, size: 4, color: C.line };
 const borders = { top: border, bottom: border, left: border, right: border };
 const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
@@ -111,7 +112,7 @@ const T = () => L10N[LANG];
 function build(spec) {
   LANG = spec.lang || 'kk';
   numInst = 0;
-  const L = 3000, V1 = 3600, V2 = W - L - V1;
+  const L = 3300, V1 = 4000, V2 = W - L - V1;
   const lab = (t) => cell(P(`**${t}**`, { after: 0 }), { w: L, fill: C.label });
   const val = (ch) => cell(ch, { w: V1 + V2, span: 2 });
   const lastP = (arr) => arr.map((t, i) => P(t, { after: i === arr.length - 1 ? 0 : 30 }));
@@ -126,7 +127,7 @@ function build(spec) {
     [lab(T().value), val(P(spec.value, { after: 0 }))],
   ]);
 
-  const c1 = 1550, c2 = 4700, c3 = 1400, c4 = 1300, c5 = W - c1 - c2 - c3 - c4;
+  const c1 = 1720, c2 = 5230, c3 = 1560, c4 = 1440, c5 = W - c1 - c2 - c3 - c4;
   const th = (t, w) => cell(P(`**${t}**`, { after: 0, size: 21, align: AlignmentType.CENTER }), { w, fill: C.label, v: VerticalAlign.CENTER });
   const small = (arr, w) => cell(blocks(arr, w, 21), { w });
   const rows = [[th(T().c1, c1), th(T().c2, c2), th(T().c3, c3), th(T().c4, c4), th(T().c5, c5)]];
@@ -139,12 +140,12 @@ function build(spec) {
     ]);
   });
 
-  const keyL = 5000, keyR = W - keyL;
+  const keyL = 5560, keyR = W - keyL;
   const key = spec.key && (spec.key.img
     ? table([keyL, keyR], [[cell(blocks(spec.key.left, keyL), { w: keyL, noBorder: true }), cell(blocks([spec.key.img], keyR), { w: keyR, noBorder: true })]])
     : table([W], [[cell(blocks(spec.key.left, W), { w: W, noBorder: true })]]));
 
-  const rw = [700, 6406, 1500, 1600];
+  const rw = [760, W - 760 - 1600 - 1700, 1600, 1700];
   const total = spec.rubric.reduce((a, [, b]) => a + (typeof b === 'number' ? b : 0), 0);
   const rubric = table(rw, [
     T().rub.map((t, i) => cell(P(`**${t}**`, { after: 0, align: AlignmentType.CENTER, keepNext: true }), { w: rw[i], fill: C.label })),
@@ -165,7 +166,7 @@ function build(spec) {
     styles: { default: { document: { run: { font: FONT, size: 24 } } } },
     numbering: { config: [{ reference: 'num', levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1)', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 320, hanging: 280 } } } }] }] },
     sections: [{
-      properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 850, bottom: 850, left: 850, right: 850 } } },
+      properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 850, bottom: 850, left: 283, right: 283 } } },
       children: [
         P(T().approve, { align: AlignmentType.RIGHT, size: 20, after: 0 }),
         P(T().deputy, { align: AlignmentType.RIGHT, size: 20, after: 120 }),

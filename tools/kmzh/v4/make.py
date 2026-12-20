@@ -4,11 +4,13 @@
 import json, os, subprocess, sys, glob, zipfile, qrcode
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import kz
 H = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(H, '../../..'))
+MAN = json.load(open(f'{ROOT}/materials/manifest.json'))
 names = sys.argv[1:] or sorted({os.path.basename(p).rsplit('.',1)[0] for p in glob.glob(f'{H}/spec/*.*')})
 for nm in names:
     lang = 'ru' if nm.startswith('ru/') else 'kk'; base = nm.split('/')[-1]
     kp = f'{H}/spec/{nm}.k'
-    sp = kz.parse(kp, base.split('-')[0], lang) if os.path.exists(kp) else json.load(open(f'{H}/spec/{nm}.json'))
+    v0 = base.rsplit('-', 1)[0]
+    sp = kz.parse(kp, v0, lang) if os.path.exists(kp) else json.load(open(f'{H}/spec/{nm}.json'))
     sp['lang'] = lang
     v, n = sp['v'], sp['n']
     qr = f'qr_{v}_{n}' + ('_ru' if lang == 'ru' else '') + '.png'
@@ -16,7 +18,8 @@ for nm in names:
     q.make_image(fill_color='#0b1f3a', back_color='white').convert('RGB').save(f'{H}/img/{qr}')
     sp['qr'] = qr
     tmp = f"/tmp/spec_{nm.replace('/', '_')}.json"; json.dump(sp, open(tmp, 'w'), ensure_ascii=False)
-    out = sp.get('out') or f'{ROOT}/materials/' + ('ru/' if lang == 'ru' else '') + f'{v}/kmzh_{n:03d}.docx'
+    mk = MAN.get(('ru:' if lang == 'ru' else '') + f'{v}:{n}', {}).get('kmzh', {}).get('path')
+    out = sp.get('out') or f'{ROOT}/materials/' + (mk or ('ru/' if lang == 'ru' else '') + f'{v}/kmzh_{n:03d}.docx')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     subprocess.run(['node', f'{H}/build.js', tmp, out], check=True)
     # ZIP ішіндегі папка жазбаларын алып тастау (Word кейде ашпайды)

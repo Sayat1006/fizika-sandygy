@@ -95,7 +95,15 @@ T = {
   ws_quick='**{}.** {}', ws_ans='Ответ: ______',
  ),
 }
-TJB = {15: 1, 31: 2, 52: 3, 68: 4}
+TJB = {}  # {сабақ нөмірі: ТЖБ нөмірі} – слайд жинағы жоқ «жиынтық бағалау» сабақтары
+
+
+def set_tjb(v):
+    TJB.clear()
+    ls = sorted((l for l in json.load(open(f'{ROOT}/public/lessons.json', encoding='utf-8')) if str(l['v']) == v), key=lambda l: l['n'])
+    for l in ls:
+        if not os.path.exists(f'{ROOT}/materials/decks/{v}-{l["n"]}.json') and 'жиынтық' in l['topic'].lower():
+            TJB[l['n']] = len(TJB) + 1
 TOP_RU = 'Суммативное оценивание за четверть №{}'
 
 
@@ -110,6 +118,11 @@ def after(s, sep=' — '):
 
 def meth(note):
     """«M»: desc  →  (M, desc)"""
+    m = re.match(r'\s*«([^»]+)»(?:\s*\([^)]*\))?:\s*(.*)', note)
+    if m: return m.group(1), m.group(2).strip()
+    if ': ' in note:
+        a, b = note.split(': ', 1)
+        if len(a) < 70: return a.strip().strip('«»'), b.strip()
     m = re.match(r'.*?«([^»]+)»(?:\s*\([^)]*\))?:\s*(.*)', note)
     return (m.group(1), m.group(2).strip()) if m else ('', note)
 
@@ -166,6 +179,8 @@ def assess_items(lang, v, ns, plan):
             c = [x for x in J[alt] if x not in pick[alt] and x not in pick[k]]
             if not c: break
             pick[k].append(c[len(c) // 2])
+    if any(len(pick[k]) < need[k] for k in 'QABC') and ns[0] > 1:
+        return assess_items(lang, v, list(range(max(1, ns[0] - 6), ns[-1] + 1)), plan)
     out, idx = [], {k: 0 for k in 'QABC'}
     bl = {'Q': 'білу' if lang == 'kk' else 'знание', 'A': 'түсіну' if lang == 'kk' else 'понимание', 'B': L['bloom']['B'], 'C': L['bloom']['C']}
     for k, p in plan:
@@ -233,10 +248,10 @@ def lesson(lang, v, n):
     num = lambda t: [i for i, s in idx.items() if s['t'] == t]
     ask = num('ask')[0]; aimi = num('aims')[0]
     polls, jobs = num('poll'), num('job')
-    sumi, homei, starsi, byei = num('sum')[0], num('home')[0], num('stars')[0], num('bye')[0]
+    sumi, homei, starsi, byei = (num('sum') or num('home'))[0], num('home')[0], num('stars')[0], num('bye')[0]
     theory = [i for i in range(aimi + 1, min(polls + jobs) if polls + jobs else sumi) if idx[i]['t'] not in ('equip', 'procedure', 'table')]
     labs = [i for i in idx if idx[i]['t'] in ('equip', 'procedure', 'table')]
-    is_lab = bool(labs)
+    is_lab = bool(labs) and not bno  # БЖБ сабағында зертхана практика кезеңіне кіреді
     # уақыт
     if bno: tm = ['0–4', '4–11', '11–22', '22–38', '38–45']
     elif is_lab: tm = ['0–4', '4–10', '10–30', '30–45']
@@ -283,13 +298,18 @@ def lesson(lang, v, n):
             elif s['t'] == 'table': o.append('t ' + L['table'].format(i))
         o += ['s ' + L['s_lab'], 'a ' + L['a_meas'], 'a ' + L['a_calc'], 'r ' + L['slide'].format(rng(l0, l1)), 'r ' + L['r_equip'], 'r ' + L['res1']]
     # 3. Практика (зертханада – қорытындымен бірге)
-    pj = sorted(polls[:2] + jobs)
+    pj = sorted(polls[:2] + jobs + (labs if bno else []))
     p0, p1 = pj[0], pj[-1]
     JB = {idx[i]['level']: (i, idx[i]) for i in jobs}
     if not is_lab:
         o += ['', f'== {L["prac"]} | {tm[2]} мин | ' + L['slide'].format(rng(p0, p1))]
     else:
         o += ['', f'== {L["end"]} | {tm[-1]} мин | ' + L['slide'].format(rng(p0, byei))]
+    if labs and not is_lab:
+        for i in labs:
+            s_ = idx[i]
+            if s_['t'] == 'equip': o.append('t ' + L['equip'].format(i, ', '.join(s_['items'])))
+            elif s_['t'] == 'procedure': o.append('t ' + L['proc'].format(i)); o += ['t# ' + x for x in s_['items']]
     qs = [idx[i] for i in polls[:2]]
     if qs:
         o.append('t ' + L['quick'].format(rng(polls[0], polls[min(1, len(polls) - 1)]),
@@ -329,7 +349,7 @@ def lesson(lang, v, n):
     if not is_lab:
         e0 = p1 + 1
         o += ['', f'== {L["end"]} | {tm[-1]} мин | ' + L['slide'].format(rng(e0, byei))]
-    si = idx[sumi]['items']
+    si = idx[sumi]['items'] if idx[sumi]['t'] == 'sum' else []
     tl = [idx[i]['title'].rstrip('.') for i in theory if idx[i]['t'] == 'idea'][:4] or [x['text'].split(' — ')[0].rstrip('.…') for x in si[:3]]
     o.append('t ' + L['summary'].format(sumi, '; '.join(tl)))
     o.append('t ' + L['ai'].format(topic.rstrip('.')))
@@ -429,6 +449,7 @@ def main():
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     force = '--force' in sys.argv
     lang, v = ('ru', a[0][3:]) if a[0].startswith('ru/') else ('kk', a[0])
+    set_tjb(v)
     ns = []
     for part in a[1:]:
         if '-' in part: x, y = map(int, part.split('-')); ns += range(x, y + 1)
