@@ -29,14 +29,14 @@ man, plans, les = (json.load(open(p, encoding='utf-8')) for p in (man_p, plans_p
 done = 0
 for k in sorted(glob.glob(f'{V4}/spec/ru/*.k')):
     base = os.path.basename(k)[:-2]
-    sp = kz.parse(k, base.split('-')[0], 'ru')
+    sp = kz.parse(k, base.rsplit('-', 1)[0], 'ru')
     v, n = str(sp['v']), int(sp['n'])
     path = f'ru/{v}/kmzh_{n:03d}.docx'
     if not os.path.exists(f'{ROOT}/materials/{path}'): print('нет файла', path); continue
     kk = man.get(f'{v}:{n}', {})
     topic = sp['topic'].strip().rstrip('.')
     old = man.get(f'ru:{v}:{n}', {})  # орысша слайдтар (tools/deck/build_ru.py) сақталады
-    man[f'ru:{v}:{n}'] = {**old, 'date': kk.get('date', ''), 'kmzh': {'path': path, 'name': f'КСП_{v}_{n:02d}_{safe(topic)}.docx'}}
+    man[f'ru:{v}:{n}'] = {**old, 'date': kk.get('date', ''), 'kmzh': {'path': path, 'name': f'КСП_{v.split("-")[0]}_{n:02d}_{safe(topic)}.docx'}}
     st = []
     for s in sp['stages']:
         m = re.findall(r'\d+', s.get('time', ''))

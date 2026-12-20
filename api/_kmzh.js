@@ -52,4 +52,19 @@ function personalizeKmzh(buf, { teacher, date }) {
   }
 }
 
-module.exports = { personalizeKmzh };
+// ҚТЖ: «Мұғалімі: ____» / «Учитель: ____» жолына мұғалімнің аты-жөні (tools/ktzh/build_ktzh.py)
+function personalizeKtzh(buf, teacher) {
+  if (!teacher) return buf;
+  try {
+    const entries = readZip(buf);
+    const doc = entries.find((e) => e.name === 'word/document.xml');
+    if (!doc) return buf;
+    const xml = entryData(doc).toString('utf8').replace(/(>(?:Мұғалімі|Учитель): )_{10,}</, (m, a) => a + xmlEsc(teacher) + '<');
+    return writeZip(entries.map((e) => (e === doc ? { name: e.name, data: Buffer.from(xml, 'utf8') } : e)));
+  } catch (e) {
+    console.error('personalize ktzh failed', e);
+    return buf;
+  }
+}
+
+module.exports = { personalizeKmzh, personalizeKtzh };

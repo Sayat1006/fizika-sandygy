@@ -53,7 +53,7 @@ def add(lst, kind, x):
     lst.append(blk(kind, x))
 
 def parse(path, v='7', lang='kk'):
-    sp = {'grade': int(v), 'v': v, 'stages': [], 'rubric': [], 'aims': [], 'goals': []}
+    sp = {'grade': int(str(v).split('-')[0]), 'v': v, 'stages': [], 'rubric': [], 'aims': [], 'goals': []}
     key, ws, st = [], [], None
     for raw in open(path, encoding='utf-8'):
         line = raw.rstrip('\n')
