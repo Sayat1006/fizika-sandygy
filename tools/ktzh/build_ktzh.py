@@ -1,5 +1,6 @@
 """ҚТЖ / КТП: сайттағы сабақтар (public/lessons.json) мен ҚМЖ спектерінен (tools/kmzh/v4/spec) жасалады.
-python3 tools/ktzh/build_ktzh.py <шығару_бумасы>  → 9 нұсқа × (қаз, орыс) = 18 .docx"""
+python3 tools/ktzh/build_ktzh.py <шығару_бумасы>  → 9 нұсқа × (қаз, орыс) = 18 .docx
+python3 tools/ktzh/build_ktzh.py --site          → materials/ktzh/{нұсқа}.docx, materials/ktzh/ru/{нұсқа}.docx + index.json (кабинеттен жүктеу)"""
 import json, os, re, sys
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
@@ -13,7 +14,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SPEC = os.path.join(ROOT, 'tools/kmzh/v4/spec')
 sys.path.insert(0, os.path.join(ROOT, 'tools/kmzh/v4'))
 import kz  # noqa: E402
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'out_ktzh')
+SITE = '--site' in sys.argv
+OUT = os.path.join(ROOT, 'materials/ktzh') if SITE else (sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'out_ktzh'))
 YEAR = '2026–2027'
 VARS = {  # нұсқа: (сынып, бағыт kk, бағыт ru, апталық сағат)
     '7': (7, '', '', 2), '8': (8, '', '', 2), '9': (9, '', '', 2),
@@ -196,12 +198,16 @@ def build(v, lang, lessons):
     s = ''
     if len(var) == 3:
         s = SUF[var[1]][0 if lang == 'kk' else 1] + (f'_{var[2]}сағ' if lang == 'kk' else f'_{var[2]}ч')
-    os.makedirs(OUT, exist_ok=True)
-    f = os.path.join(OUT, t['fn'].format(g=g, s=s)); doc.save(f); return f, H
+    name = t['fn'].format(g=g, s=s)
+    f = os.path.join(OUT, 'ru' if lang == 'ru' else '', f'{v}.docx') if SITE else os.path.join(OUT, name)
+    os.makedirs(os.path.dirname(f), exist_ok=True); doc.save(f); return f, H, name
 
 
 if __name__ == '__main__':
     L = json.load(open(os.path.join(ROOT, 'public/lessons.json'), encoding='utf-8'))
+    idx = {'kk': {}, 'ru': {}}
     for v in VARS:
         for lang in ('kk', 'ru'):
-            print(*build(v, lang, L))
+            f, h, name = build(v, lang, L); idx[lang][v] = name; print(f, h)
+    if SITE:
+        json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

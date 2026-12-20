@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAccount } from '../../lib/account';
 import { GRADES, VARIANT, labOf, week } from '../../lib/config';
-import { dm, type Lesson } from '../../lib/data';
-import { IcLab, IcLock, IcSearch } from '../../ui/icons';
-import { Segmented } from '../../ui/kit';
+import { dm, downloadFile, type Lesson } from '../../lib/data';
+import { IcBusy, IcDone, IcKmzh, IcLab, IcLock, IcSearch } from '../../ui/icons';
+import { Segmented, useToast } from '../../ui/kit';
 import LessonActions from './LessonActions';
 import { L } from '../../lib/i18n';
 
@@ -62,6 +62,11 @@ export default function Lessons({ lessons, onView, onLock, onClasses, sel, onSel
           ? <span className="lessons__sub">{sub.free ? L('Тегін кезең', 'Бесплатный период') : sub.trial ? L('Тегін сынақ', 'Пробный период') : L('Жазылым', 'Подписка')} · {L(`${dm(sub.paid_until)} дейін`, `до ${dm(sub.paid_until)}`)}</span>
           : <button className="link lessons__lock" type="button" onClick={() => onLock(g)}><IcLock width={13} height={13} />{L('Жазылым жоқ', 'Нет подписки')}</button>}
       </div>
+      {vs.length > 0 && (
+        <div className="lessons__ktzh">
+          {vs.map((v) => <KtzhBtn key={v} v={v} label={vs.length > 1 ? VARIANT[v].short : ''} locked={!sub} onLock={() => onLock(g)} />)}
+        </div>
+      )}
 
       {!vs.length ? (
         <div className="empty">{L('Бұл бағыттың материалдары әзірленуде.', 'Материалы этого направления готовятся.')} <button className="link" type="button" onClick={onClasses}>{L('Сыныптарым', 'Мои классы')}</button></div>
@@ -72,6 +77,24 @@ export default function Lessons({ lessons, onView, onLock, onClasses, sel, onSel
           others={grades.filter((x) => x !== g).flatMap((x) => myVariants(x))} onOther={(l) => { const x = VARIANT[l.v]?.grade || l.grade; setGrade(x); store.set('fs-g', String(x)); const k = `${l.v}|${l.n}`; setOpen(k); onSelect?.(l); }} />
       )}
     </section>
+  );
+}
+
+/** Бағыттың жылдық ҚТЖ-сын жүктеу (жазылыммен; жүктеу шегіне кірмейді) */
+function KtzhBtn({ v, label, locked, onLock }: { v: string; label: string; locked: boolean; onLock: () => void }) {
+  const toast = useToast();
+  const [st, setSt] = useState<'idle' | 'busy' | 'done'>('idle');
+  const text = L('ҚТЖ жүктеу', 'Скачать КТП') + (label ? ` · ${label}` : '');
+  if (locked) return <button className="link lessons__ktzhbtn" type="button" onClick={onLock} title={L('Жазылыммен ашылады', 'Доступно по подписке')}><IcLock width={14} height={14} />{text}</button>;
+  const run = async () => {
+    setSt('busy');
+    try { await downloadFile(v, 0, 'ktzh'); setSt('done'); setTimeout(() => setSt('idle'), 2200); }
+    catch (e) { toast((e as Error).message); setSt('idle'); }
+  };
+  return (
+    <button className="link lessons__ktzhbtn" type="button" onClick={run} disabled={st === 'busy'} title={L('Күнтізбелік-тақырыптық жоспар (Word)', 'Календарно-тематическое планирование (Word)')}>
+      {st === 'busy' ? <IcBusy className="spin" width={14} height={14} /> : st === 'done' ? <IcDone width={14} height={14} /> : <IcKmzh width={14} height={14} />}{text}
+    </button>
   );
 }
 

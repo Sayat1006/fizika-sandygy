@@ -360,6 +360,9 @@ html[data-mode="class"] { --ok: #3ddc84; --warn-bg: #2a1f0e; --warn: #ffb340; }
 .prep__b--ok { color: var(--ok); }
 .lessons__sub { font-size: 14px; color: var(--fg-3); }
 .lessons__lock { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.lessons__ktzh { display: flex; flex-wrap: wrap; gap: 0 16px; margin: -8px 0 -4px; }
+.lessons__ktzhbtn { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.lessons__ktzhbtn:disabled { opacity: .6; }
 @media (min-width: 1100px) { .cab--split .hello__sub { justify-content: flex-start; } .cab--split .hello { margin-bottom: 0; } }
 .prep__list { grid-template-columns: minmax(0, 1fr); }
 .prep__list li { min-width: 0; }

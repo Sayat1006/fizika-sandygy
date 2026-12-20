@@ -3,7 +3,7 @@
 // ҚМЖ-ға мұғалімнің аты-жөні мен сабақ күні жазылады.
 const fs = require('fs');
 const path = require('path');
-const { personalizeKmzh } = require('./_kmzh');
+const { personalizeKmzh, personalizeKtzh } = require('./_kmzh');
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://rumnyvcgpswdxjheaeif.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_l7Xeu0foTUzNVh_-w258nw_42HAgAaw';
@@ -92,7 +92,7 @@ module.exports = async (req, res) => {
     const v = String(url.searchParams.get('v') || url.searchParams.get('grade') || '');
     const n = parseInt(url.searchParams.get('n'), 10);
     const kind = url.searchParams.get('kind');
-    if (!/^(7|8|9|10|11)(-(zhmb|kgb)-[123])?$/.test(v) || !(n > 0) || !['kmzh', 'pres', 'ws', 'sa', 'plan', 'deck'].includes(kind)) return fail(res, 400, 'Сұраныс қате. / Неверный запрос.');
+    if (!/^(7|8|9|10|11)(-(zhmb|kgb)-[123])?$/.test(v) || !(n > 0 || kind === 'ktzh') || !['kmzh', 'pres', 'ws', 'sa', 'plan', 'deck', 'ktzh'].includes(kind)) return fail(res, 400, 'Сұраныс қате. / Неверный запрос.');
     const grade = parseInt(v, 10);
     // lang=ru: орысша нұсқа (materials manifest/plans/previews кілттері 'ru:' бастауымен); жоқ болса — қазақшасы
     const ru = url.searchParams.get('lang') === 'ru';
@@ -126,6 +126,22 @@ module.exports = async (req, res) => {
     }
 
     const me = await profileName(user.id, token);
+
+    // ҚТЖ (бүкіл жылдық жоспар): жазылыммен (тегін сынақ та), жүктеу шегіне кірмейді; «Мұғалімі» жолы толтырылады
+    if (kind === 'ktzh') {
+      let idx = {};
+      try { idx = JSON.parse(fs.readFileSync(path.join(ROOT, 'ktzh', 'index.json'), 'utf8')); } catch (_) { /* жоқ */ }
+      const name = (idx[ru ? 'ru' : 'kk'] || {})[v];
+      if (!name) return fail(res, 404, E('Бұл бағыттың ҚТЖ-сы әзірге жоқ.', 'КТП этого направления пока нет.'));
+      if (!(await subOf(user.id, grade, token)).active) return fail(res, 402, E(`ҚТЖ жазылыммен ашылады: ${grade}-сынып.`, `КТП доступно по подписке: ${grade} класс.`));
+      const data = personalizeKtzh(fs.readFileSync(path.join(ROOT, 'ktzh', ru ? 'ru' : '', v + '.docx')), me);
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      res.setHeader('Content-Disposition', `attachment; filename="ktzh_${v}.docx"; filename*=UTF-8''${encodeURIComponent(name)}`);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Content-Length', data.length);
+      return res.end(data);
+    }
 
     // орысша нұсқада жоқ файл түрі (слайд, парақ…) қазақшасынан беріледі
     const ruLesson = ru ? (manifest()[`ru:${v}:${n}`] || (grade < 10 ? manifest()[`ru:${grade}:${n}`] : null)) : null;

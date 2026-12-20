@@ -76,7 +76,8 @@ export async function lessonPlan(v: string, n: number): Promise<{ status: number
   return { status: r.status, stages: r.ok ? j.stages : [] };
 }
 /** Файлды жүктеп, браузерде сақтау */
-export async function downloadFile(v: string, n: number, kind: Kind) {
+/** kind 'ktzh' — бағыттың жылдық ҚТЖ-сы (n = 0) */
+export async function downloadFile(v: string, n: number, kind: Kind | 'ktzh') {
   const r = await fetch(url(v, n, kind), { headers: { Authorization: 'Bearer ' + (await token()) } });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || L('Жүктеу мүмкін болмады.', 'Не удалось скачать.')); }
   const m = (r.headers.get('Content-Disposition') || '').match(/filename\*=UTF-8''([^;]+)/);
