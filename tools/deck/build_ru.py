@@ -32,7 +32,7 @@ def main(v, only):
         if not e:
             print('manifest-те ru жоқ (алдымен tools/i18n/ru_data.py):', key); continue
         topic = json.load(open(dp, encoding='utf-8'))['topic']
-        e['pres'] = {'path': f'ru/{v}/pres_{n:03d}.pptx', 'name': f'Презентация_{v}_{n:02d}_{safe(topic)[:60]}.pptx'}
+        e['pres'] = {'path': f'ru/{v}/pres_{n:03d}.pptx', 'name': f'Презентация_{v.split("-")[0]}_{n:02d}_{safe(topic)[:60]}.pptx'}
         jobs.append((dp, e['pres']['path'], f'ru:{v}:{n}:pres', 'ru'))
     with ProcessPoolExecutor(int(os.environ.get('JOBS', '4'))) as ex:
         for k, val in ex.map(render, jobs):
