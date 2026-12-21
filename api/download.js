@@ -237,12 +237,12 @@ module.exports = async (req, res) => {
     if (kind === 'kmzh') data = personalizeKmzh(data, { teacher: me, date: dmy(lesson.date) });
     res.statusCode = 200;
     if (trialLeft !== null) { res.setHeader('X-Trial-Left', String(trialLeft)); res.setHeader('Access-Control-Expose-Headers', 'X-Trial-Left'); }
+    // түрі файлдың кеңейтуінен (БЖБ/ТЖБ — PDF: оқушы парақтары + мұғалімге жауаптар)
     res.setHeader('Content-Type', {
-      kmzh: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      pres: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-      ws: 'application/pdf',
-      sa: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    }[kind]);
+      '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      '.pdf': 'application/pdf',
+    }[path.extname(file.path)] || 'application/octet-stream');
     res.setHeader('Content-Disposition', `attachment; filename="${kind}_${v}_${n}${path.extname(file.path)}"; filename*=UTF-8''${encodeURIComponent(file.name)}`);
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Content-Length', data.length);
