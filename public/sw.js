@@ -1,6 +1,7 @@
 /* Сабақтас — сыныптағы интернет үзілсе де тақта жұмыс істеуі үшін.
    - Бет (HTML) және API (презентация, сценарий, бет суреттері тізімі): алдымен желі, болмаса — сақталған нұсқа.
-   - /assets/* (атауында хэш бар) және /pv/* (бет суреттері), қаріптер: алдымен кэш.
+   - /assets/* (атауында хэш бар) және қаріптер: алдымен кэш.
+   - /pv/* (бет суреттері): бірден кэштен, қатарынан фонда жаңартылады — файл түзетілсе, келесі ашқанда жаңасы шығады.
    - /vid/* (сабақтың видеолары): бір рет толық жүктеліп сақталады, кейін интернетсіз де ойнайды (Range сұранысына 206).
    - /lab/* (3D зертхана): бет алдымен желіден, болмаса сақталған '/lab'; зертхананың барлық файлын «Офлайн режимге жүктеу»
      батырмасы алдын ала кэшке салады (web/src/shared/labOffline.ts, /lab-precache.json).
@@ -18,7 +19,8 @@ self.addEventListener('activate', (e) => {
 
 const cacheable = (u) => {
   if (u.origin !== location.origin) return null;
-  if (u.pathname.startsWith('/assets/') || u.pathname.startsWith('/pv/') || u.pathname.startsWith('/fonts/')) return 'cache';
+  if (u.pathname.startsWith('/assets/') || u.pathname.startsWith('/fonts/')) return 'cache';
+  if (u.pathname.startsWith('/pv/')) return 'swr';
   if (u.pathname === '/api/download') {
     const k = u.searchParams.get('kind');
     return k === 'deck' || k === 'plan' || u.searchParams.get('view') === '1' ? 'net' : null;
@@ -48,6 +50,15 @@ async function cacheFirst(req) {
   const r = await fetch(req);
   if (r.ok) c.put(req, r.clone());
   return r;
+}
+
+async function staleFirst(req, e) {
+  const c = await caches.open(V);
+  const hit = await c.match(req, { ignoreVary: true });
+  const net = fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; });
+  if (!hit) return net;
+  e.waitUntil(net.catch(() => {}));
+  return hit;
 }
 
 // видео: толық файлды кэштеп, Range сұранысына кесіндісін (206) береміз — Safari мен Chrome екеуі де ойнатады
@@ -85,6 +96,7 @@ self.addEventListener('fetch', (e) => {
   }
   const how = cacheable(u);
   if (how === 'cache') e.respondWith(cacheFirst(req));
+  else if (how === 'swr') e.respondWith(staleFirst(req, e));
   else if (how === 'video') e.respondWith(videoFirst(req, u));
   else if (how === 'net') e.respondWith(netFirst(req, u.pathname + u.search));
 });

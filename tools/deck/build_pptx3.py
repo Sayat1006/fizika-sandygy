@@ -218,10 +218,10 @@ def s_bigf(pg, s, D):
     n = len(s['parts']); gw = min(400, (1664 - 32 * (n - 1)) / n); x0 = (W - (gw * n + 32 * (n - 1))) / 2
     for i, (sym, name, unit) in enumerate(s['parts']):
         x = x0 + i * (gw + 32)
-        c = pg.rect(x, 640, gw, 260, C['card'], r=32)
+        c = pg.rect(x, 640, gw, 290, C['card'], r=32)
         a = tx(pg, x, 660, gw, 100, sym, 76, align='c', italic=True, bold=True)
-        b = tx(pg, x + 20, 770, gw - 40, 70, name, 30, align='c', bold=True)
-        u = tx(pg, x, 845, gw, 40, unit, 28, align='c', color='ink2')
+        b = tx(pg, x + 14, 762, gw - 28, 106, name, 30 if len(name) <= 20 else 26, align='c', anchor='m', bold=True)
+        u = tx(pg, x, 876, gw, 40, unit, 28, align='c', color='ink2')
         pg.click(c, a, b, u)
 
 

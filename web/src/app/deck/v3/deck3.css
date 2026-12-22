@@ -66,9 +66,9 @@
 
 /* формула */
 .x-f { font: 600 200px/1.1 'Cambria Math', 'STIX Two Math', Georgia, serif; font-style: italic; margin: 56px 0 40px; }
-.x-parts { display: flex; gap: 32px; }
-.x-part { background: var(--d-card); border-radius: 32px; padding: 30px 44px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 300px; }
-.x-part b { font: italic 600 80px Georgia, serif; } .x-part span { font-size: 36px; font-weight: 600; } .x-part i { font-style: normal; font-size: 32px; color: var(--d-ink-2); }
+.x-parts { display: flex; gap: 28px; align-self: stretch; justify-content: center; }
+.x-part { background: var(--d-card); border-radius: 32px; padding: 30px 26px; display: flex; flex-direction: column; align-items: center; gap: 10px; flex: 1 1 0; min-width: 0; max-width: 460px; text-align: center; }
+.x-part b { font: italic 600 80px Georgia, serif; } .x-part span { font-size: 32px; line-height: 1.2; font-weight: 600; } .x-part i { font-style: normal; font-size: 30px; color: var(--d-ink-2); margin-top: auto; }
 
 /* сұрақ-нұсқа: 2×2 үлкен тақташа */
 .x-poll { gap: 0; }

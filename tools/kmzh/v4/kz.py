@@ -20,14 +20,26 @@ def auto(v, n):
     c = d['slides'][0].get('notes', '')
     m = re.search(r'Құндылық:\s*([^.]+)\.\s*(.*)', c)
     if m: out['value'] = f'«Адал азамат» бағдарламасы: **{m.group(1).strip()}.** {m.group(2).strip()}'
+    out['goals'] = goals(d)
+    return out
+
+CODE = r'\d+\.\s*\d+\.\s*\d+\.\s*\d+'
+def goals(d):
+    """Оқу мақсаттары: «Мақсат» слайдының ескертпесінен. Код ішіндегі бос орын («9.2.2. 4»), сызықшасыз жазу да танылады;
+    коды жоқ сабақта (қайталау, практикум) сол мәтіннің өзі алынады."""
     a = next((s.get('notes', '') for s in d['slides'] if s.get('t') == 'aims'), '')
-    a = a.split('Бағалау критерийі')[0].replace('Оқу мақсаты:', '').strip()
+    a = re.split(r'Бағалау критерийі|Критери[йи] оценивания', a)[0]
+    a = re.sub(r'^\s*(Оқу мақсаты|Цель обучения):', '', a).strip()
     for k, x in FIX.items(): a = a.replace(k, x)
-    gs = [g.strip(' ;') for g in re.split(r';;|;\s*(?=\d\.\d)', a) if g.strip(' ;')]
-    out['goals'] = []
-    for g in gs:
-        m = re.match(r'(\d+\.\d+\.\d+\.\d+)\s*[–-]\s*(.*)', g)
-        if m: t = m.group(2).rstrip('.;:'); out['goals'].append(f'**{m.group(1)}** – {t}.')
+    out = []
+    for g in re.split(r';;|;\s*(?=\d+\.\s*\d)', a):
+        g = g.strip(' ;')
+        r = re.match(rf'({CODE}\s*[–-]\s*{CODE})\s*[–-]\s*(.*)', g, re.S)  # «8.5.1.1–8.5.1.16 – …»
+        if r: out.append(f"**{re.sub(r'\s', '', r.group(1)).replace('-', '–')}** – {r.group(2).strip().rstrip('.;:')}."); continue
+        m = re.match(rf'({CODE})\.?\s*[–-]?\s*(?:[–-]\s*)?(\D.*)', g, re.S)
+        if m: out.append(f"**{re.sub(r'\s', '', m.group(1))}** – {m.group(2).strip().rstrip('.;:')}.")
+    if not out and a and not re.match(CODE, a):
+        t = re.sub(r'\s*\((КТЖ-да|код цели)[^)]*\)', '', a).strip(' .;'); out = [t[0].upper() + t[1:] + '.']
     return out
 
 def blk(kind, x):
@@ -77,6 +89,9 @@ def parse(path, v='7', lang='kk'):
             add(lst, tag[1:] if len(tag) > 1 else '', x)
         else: raise ValueError(f'{path}: {line}')
     a = auto(v, sp['n']) if lang == 'kk' else {}
+    if lang == 'ru' and not sp['goals']:
+        dk = f"{ROOT}/materials/decks/ru/{v}-{sp['n']}.json"
+        if os.path.exists(dk): a = {'goals': goals(json.load(open(dk)))}
     for k in ('topic', 'bolim', 'value'):
         sp.setdefault(k, a.get(k, ''))
     if not sp['goals']: sp['goals'] = a.get('goals', [])

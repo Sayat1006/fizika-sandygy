@@ -11,6 +11,9 @@
 """
 import json, os, re, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import formulas  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 PJ = os.path.join(REPO, 'tools', 'kmzh', 'pres_json')
@@ -217,24 +220,12 @@ OSC = {'t': ('уақыт', 'с'), 'φ': ('фаза', 'рад'), 'φ₀': ('ба�
        'l': ('ұзындық', 'м'), 'g': ('еркін түсу үдеуі', 'м/с²'), 'k': ('қатаңдық', 'Н/м'), 'm': ('масса', 'кг'), 'λ': ('толқын ұзындығы', 'м'), 'υ': ('жылдамдық', 'м/с')}
 
 
-def parts_of(f, optics=False, mech=False, osc=False):
-    """формуладағы шамалар: [белгі, атауы, бірлігі] (белгіні төменгі индексімен бірге оқиды)"""
-    out, seen = [], set()
-    for m in re.finditer(rf'(Δ?[A-Za-zΑ-Ωα-ωℰ])((?:_[\w{{}}]+)|[{SUBS}]+)?', f.split('=')[0] + '=' + '='.join(f.split('=')[1:])):
-        tok = m.group(0).replace('{', '').replace('}', '')
-        if tok in seen:
-            continue
-        base = m.group(1)
-        w0 = m.start()
-        while w0 and f[w0 - 1].isascii() and f[w0 - 1].isalpha():
-            w0 -= 1
-        if re.match(r'(sin|cos|ctg|tg|lg|ln|log|max|min)', f[w0:], re.I) and m.start() < w0 + 4:
-            continue  # функция атауының әрпі
-        nm = (OSC.get(tok) or OSC.get(base) if osc else None) or FULL.get(tok) or (OPT.get(base) if optics else None) or (MECH.get(base) if mech else None) or SYM.get(base) or SYM.get(tok)
-        if not nm or not nm[0]:
-            continue
-        seen.add(tok); out.append([tok, nm[0], nm[1]])
-    return out[:4]
+def parts_of(f, *_):
+    """формуладағы шамалар — тек қолмен тексерілген кестеден (tools/deck/formulas.py), әріпке қарап болжанбайды"""
+    ps = formulas.parts(f)
+    if ps is None:
+        print('формула кестеде жоқ (tools/deck/formulas.py-ға қосыңыз):', f)
+    return ps or []
 
 
 def shorten(t, n=90):
@@ -365,6 +356,7 @@ def build(v, n):
     fs = [formula_of(x) for x in (P.get('formulas') or [])] or []
     fs = [x for x in fs if x]
     for f in fs[:2]:
+        f = formulas.FIX.get(f, f)
         ps = parts_of(f, bool(re.search(r'жарық|оптик|линза|айна', whole, re.I)), TABLE is not None and TABLE[0] is ART_M[0], bool(re.search(r'айнымалы|тербел|толқын', (P.get('bolim') or '') + topic, re.I)))
         if len(ps) >= 2:
             S.append({'t': 'bigf', 'tag': 'Формула', 'title': 'Есте сақта', 'f': f, 'parts': ps})
