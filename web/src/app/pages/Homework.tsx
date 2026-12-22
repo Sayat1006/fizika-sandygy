@@ -21,7 +21,7 @@ export default function Homework() {
   const left = h ? h.questions.filter((_, i) => !ans[i]).length : 0;
   const submit = async (e: FormEvent) => {
     e.preventDefault(); if (!h) return;
-    if (left) { setErr(L(`Тағы ${left} сұраққа жауап бер.`, `Ответь ещё на вопросы: ${left}.`)); return; }
+    if (left) { const f = h.questions.findIndex((_, i) => !ans[i]); document.querySelectorAll('.hw__form fieldset')[f]?.scrollIntoView({ block: 'center', behavior: 'smooth' }); setErr(L(`Тағы ${left} сұраққа жауап бер.`, `Ответь ещё на вопросы: ${left}.`)); return; }
     setBusy(true); setErr('');
     try {
       const r = await hwSubmit(code, name.trim(), h.questions.map((_, i) => ans[i]));
@@ -53,7 +53,7 @@ export default function Homework() {
                   </fieldset>
                 ))}
                 <Note>{err}</Note>
-                <button className="btn btn--lg btn--primary btn--block" type="submit" disabled={busy || !name.trim()}>{L('Тапсыру', 'Сдать работу')}</button>
+                <button className="btn btn--lg btn--primary btn--block" type="submit" disabled={busy || !name.trim()}>{left ? L(`Тапсыру · ${left} сұрақ қалды`, `Сдать · осталось: ${left}`) : L('Тапсыру', 'Сдать работу')}</button>
                 <p className="t-small hw__once">{L('Жұмыс бір рет тапсырылады.', 'Работа сдаётся один раз.')}</p>
               </form>
             )}

@@ -5,7 +5,7 @@ import { dm, lessonDeck, viewPages, type Lesson, type ViewPages } from '../../li
 import { useAccount } from '../../lib/account';
 import { stepsOf, type DeckData, type Slide } from '../../deck/types';
 import { IcChevronL, IcChevronR, IcLock, IcPause, IcPlay } from '../../ui/icons';
-import { Segmented } from '../../ui/kit';
+import { PageImg, Segmented } from '../../ui/kit';
 import LessonActions from './LessonActions';
 import { L, getLang } from '../../lib/i18n';
 
@@ -141,7 +141,7 @@ function Pages({ data, wide, lock, unit, g }: { data: ViewPages | string | undef
   if (wide) {
     return (
       <div className="player">
-        <div className="pane__stage pane__stage--img"><img key={at} src={data.pages[at]} alt={L(`${at + 1}-слайд`, `Слайд ${at + 1}`)} width={data.w} height={data.h} /></div>
+        <div className="pane__stage pane__stage--img"><PageImg key={at} src={data.pages[at]} alt={L(`${at + 1}-слайд`, `Слайд ${at + 1}`)} width={data.w} height={data.h} /></div>
         <div className="player__thumbs">{data.pages.map((p, i) => <button key={p} type="button" aria-current={i === at} onClick={() => morph(() => setAt(i))}><img src={p} alt="" loading="lazy" /></button>)}</div>
         {more}
       </div>
@@ -150,7 +150,7 @@ function Pages({ data, wide, lock, unit, g }: { data: ViewPages | string | undef
   return (
     <div className="pane__doc">
       {data.pages.map((src, i) => (
-        <figure key={src} className="pane__pg"><img src={src} alt={L(`ҚМЖ, ${i + 1}-бет`, `КСП, стр. ${i + 1}`)} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" width={data.w} height={data.h} /><i>{i + 1}/{data.total}</i></figure>
+        <figure key={src} className="pane__pg"><PageImg src={src} alt={L(`ҚМЖ, ${i + 1}-бет`, `КСП, стр. ${i + 1}`)} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" width={data.w} height={data.h} /><i>{i + 1}/{data.total}</i></figure>
       ))}
       {more}
     </div>

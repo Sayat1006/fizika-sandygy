@@ -218,3 +218,7 @@ button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
 
 @media (prefers-color-scheme: dark) { .seg__thumb, .lswitch button[aria-checked="true"] { background: #48484a; } }
 @media (max-width: 380px) { .nav__in { gap: 8px; } .lswitch button { min-width: 34px; padding: 0 6px; } }
+
+.pgbad { width: 100%; min-height: 180px; display: grid; place-content: center; gap: 6px; border: 0; background: var(--bg-2); color: var(--fg); font: inherit; cursor: pointer; } .pgbad span { color: var(--accent); }
+/* саусақпен басуға ыңғайлы болуы үшін батырманың айналасы да басылады */
+@media (pointer: coarse) { .lswitch button { position: relative; min-height: 32px; } .lswitch button::after { content: ''; position: absolute; inset: -8px 0; } }

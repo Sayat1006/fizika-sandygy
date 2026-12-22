@@ -6,7 +6,7 @@ import { CONFIG, GRADES, VARIANT, week } from '../../lib/config';
 import { findRow, priceOf, range, rowNow, separateSum, usePrices } from '../../lib/pricing';
 import { KIND_LABEL, kkOnly, dm, dmy, money, sb, tgPayLink, viewPages, type Kind, type Lesson, type ViewPages } from '../../lib/data';
 import { IcLock } from '../../ui/icons';
-import { Note, Segmented, Sheet, useToast } from '../../ui/kit';
+import { Note, PageImg, Segmented, Sheet, useToast } from '../../ui/kit';
 import { DownloadAct } from './LessonActions';
 import { deleteReview, myReview, sendReview, type Review } from '../../lib/reviews';
 import { L } from '../../lib/i18n';
@@ -44,7 +44,7 @@ export function ViewerSheet({ lesson, onClose, onLock }: { lesson: Lesson | null
           : <>
               {data.pages.map((src, i) => (
                 <figure key={src} className={`viewer__pg${data.w > data.h ? ' viewer__pg--wide' : ''}`}>
-                  <img src={src} alt={L(`${KIND_LABEL[kind]}, ${i + 1}-бет`, `${KIND_LABEL[kind]}, стр. ${i + 1}`)} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" width={data.w} height={data.h} />
+                  <PageImg src={src} alt={L(`${KIND_LABEL[kind]}, ${i + 1}-бет`, `${KIND_LABEL[kind]}, стр. ${i + 1}`)} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" width={data.w} height={data.h} />
                   <i>{i + 1}/{data.total}</i>
                 </figure>
               ))}

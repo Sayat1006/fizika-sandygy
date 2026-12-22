@@ -87,14 +87,17 @@ function Editor({ c, onDone }: { c: ClassRow | null; onDone: (changed: boolean) 
   const [name, setName] = useState(c?.name || ''), [grade, setGrade] = useState<number>(c?.grade || 7);
   const [text, setText] = useState(''), [rows, setRows] = useState<Student[]>(c?.students || []);
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
-  const add = () => {
+  /** Өрісте тұрған есімдерді тізімге қосу; «Сақтау» бірден басылса да, жазылғаны жоғалмайды */
+  const merge = () => {
     const free = (a: Student[]) => { for (let n = 1; n <= MAX_CARDS; n++) if (!a.some((x) => x.n === n)) return n; return 0; };
     const next = [...rows]; let cut = 0;
     text.split('\n').map(shortName).filter(Boolean).forEach((nm) => { const n = free(next); if (n) next.push({ n, name: nm }); else cut++; });
-    setRows(next.sort((a, b) => a.n - b.n)); setText(''); setErr(cut ? L(`Бір сыныпта ең көбі ${MAX_CARDS} оқушы: ${cut} есім қосылмады.`, `В классе не больше ${MAX_CARDS} учеников: не добавлено ${cut}.`) : '');
+    next.sort((a, b) => a.n - b.n); setRows(next); setText(''); setErr(cut ? L(`Бір сыныпта ең көбі ${MAX_CARDS} оқушы: ${cut} есім қосылмады.`, `В классе не больше ${MAX_CARDS} учеников: не добавлено ${cut}.`) : '');
+    return { next, cut };
   };
   const save = async () => {
-    const s = rows.map((r) => ({ n: r.n, name: r.name.trim() })).filter((r) => r.name);
+    const m = text.trim() ? merge() : { next: rows, cut: 0 }; if (m.cut) return; // сыймаған есімдерді алдымен мұғалім көрсін
+    const s = m.next.map((r) => ({ n: r.n, name: r.name.trim() })).filter((r) => r.name);
     if (!name.trim()) { setErr(L('Сыныптың атауын жазыңыз, мысалы 8А.', 'Укажите название класса, например 8А.')); return; }
     setBusy(true); try { await saveClass({ id: c?.id, name: name.trim(), grade, students: s }); onDone(true); } catch { setErr(L('Сақталмады. Интернетті тексеріңіз.', 'Не сохранено. Проверьте интернет.')); setBusy(false); }
   };
@@ -104,7 +107,7 @@ function Editor({ c, onDone }: { c: ClassRow | null; onDone: (changed: boolean) 
       <div className="sch__two"><label className="field"><span>{L('Сыныптың атауы', 'Название класса')}</span><input className="input" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} placeholder="8А" /></label>
         <label className="field"><span>{L('Параллель', 'Параллель')}</span><select className="input" value={grade} onChange={(e) => setGrade(+e.target.value)}>{GRADES.map((g) => <option key={g} value={g}>{L(`${g}-сынып`, `${g} класс`)}</option>)}</select></label></div>
       <label className="field"><span>{L('Оқушылар: журналдан көшіріп қойыңыз, әр жолда бір оқушы (Тегі Аты)', 'Ученики: вставьте из журнала, по одному в строке (Фамилия Имя)')}</span><textarea className="input" rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder={L('Серікова Айгүл\nОмаров Дамир', 'Серикова Айгуль\nОмаров Дамир')} /></label>
-      <div className="sch__btns"><button type="button" className="btn" disabled={!text.trim()} onClick={add}>{L('Тізімге қосу', 'Добавить в список')}</button></div>
+      <div className="sch__btns"><button type="button" className="btn" disabled={!text.trim()} onClick={merge}>{L('Тізімге қосу', 'Добавить в список')}</button></div>
       <p className="t-small">{L('Тек аты мен тегінің бірінші әрпі сақталады: «Айгүл С.». Нөмір — оқушының карточка нөмірі.', 'Сохраняются только имя и первая буква фамилии: «Айгуль С.». Номер — это номер карточки ученика.')}</p>
       {rows.length > 0 && <ol className="sch__names">{rows.map((r) => <li key={r.n}><i>{r.n}</i><input className="input" maxLength={30} aria-label={`№${r.n}`} value={r.name} onChange={(e) => setRows(rows.map((x) => (x.n === r.n ? { ...x, name: e.target.value } : x)))} /><button type="button" aria-label={L(`${r.name}: өшіру`, `${r.name}: удалить`)} onClick={() => setRows(rows.filter((x) => x.n !== r.n))}>×</button></li>)}</ol>}
       {err && <p className="sch__err" role="alert">{err}</p>}
@@ -132,7 +135,7 @@ function Reports({ list, cname, reload }: { list: ReportRow[]; cname: (id: strin
   const ids = [...new Set(list.map((r) => r.class_id || ''))];
   const rows = list.filter((r) => cls === 'all' || (r.class_id || '') === cls);
   const del = async (r: ReportRow) => { if (!confirm(L('Бұл қорытынды өшірілсін бе?', 'Удалить эти итоги?'))) return; try { await deleteReport(r.id); await reload(); } catch { alert(L('Өшірілмеді.', 'Не удалено.')); } };
-  if (!list.length) return <p className="sch__empty">{L('Әзірге қорытынды жоқ. Тақтада «Сабақты бастау» батырмасын басып, сабақ соңында «Сабақты аяқтау» таңдасаңыз, нәтиже осында шығады.', 'Пока итогов нет. Нажмите на доске «Начать урок», а в конце — «Завершить урок», и результаты появятся здесь.')}</p>;
+  if (!list.length) return <p className="sch__empty">{L('Әзірге қорытынды жоқ. Тақтада «Сабақты бастау» батырмасын басып, сабақ соңында «Сабақты аяқтау» таңдасаңыз, нәтиже осында шығады.', 'Пока итогов нет. Нажмите на доске «Начать урок», а в конце — «Завершить урок», и результаты появятся здесь.')} <Link to="/app">{L('Сабақ таңдау', 'Выбрать урок')}</Link></p>;
   return (
     <section className="sch__sec">
       {ids.length > 1 && <select className="input sch__sel" aria-label={L('Сынып', 'Класс')} value={cls} onChange={(e) => setCls(e.target.value)}><option value="all">{L('Барлық сынып', 'Все классы')}</option>{ids.map((i) => <option key={i} value={i}>{cname(i || null)}</option>)}</select>}
@@ -163,7 +166,7 @@ function Reports({ list, cname, reload }: { list: ReportRow[]; cname: (id: strin
 /* ───────── үй тапсырмалары ───────── */
 function Homeworks({ list, answers, cname, classes, reload }: { list: HwRow[]; answers: HwAnswer[]; cname: (id: string | null) => string; classes: ClassRow[]; reload: () => Promise<void> }) {
   const [open, setOpen] = useState<string | null>(null), [ok, setOk] = useState('');
-  if (!list.length) return <p className="sch__empty">{L('Әзірге тапсырма жоқ. Тақтада «Сабақ жолы» бөлімінің соңғы кезеңінен «Үй тапсырмасын сілтемемен беру» батырмасын басыңыз.', 'Пока заданий нет. На доске в последнем этапе «Хода урока» нажмите «Домашнее задание по ссылке».')}</p>;
+  if (!list.length) return <p className="sch__empty">{L('Әзірге тапсырма жоқ. Тақтада «Сабақ жолы» бөлімінің соңғы кезеңінен «Үй тапсырмасын сілтемемен беру» батырмасын басыңыз.', 'Пока заданий нет. На доске в последнем этапе «Хода урока» нажмите «Домашнее задание по ссылке».')} <Link to="/app">{L('Сабақ таңдау', 'Выбрать урок')}</Link></p>;
   const copy = async (h: HwRow) => { try { await navigator.clipboard.writeText(hwUrl(h.code)); setOk(h.id); setTimeout(() => setOk(''), 2000); } catch { /* */ } };
   const run = async (q: string, f: () => Promise<void>) => { if (!confirm(q)) return; try { await f(); await reload(); } catch { alert(L('Өшірілмеді.', 'Не удалено.')); } };
   return (

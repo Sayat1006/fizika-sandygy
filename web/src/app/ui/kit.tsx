@@ -1,5 +1,5 @@
 /* Негізгі компоненттер: хабар, парақша, сегмент, құпиясөз өрісі */
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ImgHTMLAttributes, type ReactNode } from 'react';
 import { IcClose, IcEye } from './icons';
 import { L } from '../lib/i18n';
 
@@ -98,4 +98,11 @@ export function PasswordInput(props: React.InputHTMLAttributes<HTMLInputElement>
 export function Note({ kind = 'err', children }: { kind?: 'err' | 'ok' | 'info'; children: ReactNode }) {
   if (!children) return null;
   return <div className={`note note--${kind}`} role={kind === 'err' ? 'alert' : 'status'}>{children}</div>;
+}
+
+/** Бет суреті: ашылмай қалса, бос орын емес, қайталау батырмасы тұрады */
+export function PageImg({ src, alt, ...p }: ImgHTMLAttributes<HTMLImageElement> & { src: string; alt: string }) {
+  const [bad, setBad] = useState(false), [n, setN] = useState(0);
+  if (bad) return <button type="button" className="pgbad" onClick={() => { setBad(false); setN(n + 1); }}><b>{L('Сурет ашылмады', 'Картинка не открылась')}</b><span>{L('Қайта жүктеу', 'Загрузить снова')}</span></button>;
+  return <img key={n} src={n ? `${src}${src.includes('?') ? '&' : '?'}r=${n}` : src} alt={alt} onError={() => setBad(true)} {...p} />;
 }

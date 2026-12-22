@@ -33,6 +33,11 @@ function Titles() {
 class Guard extends Component<{ children: ReactNode }, { err: boolean }> {
   state = { err: false };
   static getDerivedStateFromError() { return { err: true }; }
+  /** Мұғалім бетті ашық қалдырған кезде сайт жаңарса, ескі бөліктер табылмайды: бетті өзіміз бір рет қайта жүктейміз */
+  componentDidCatch(e: Error) {
+    if (!/dynamically imported module|module script|preload CSS/i.test(e?.message || '') || !navigator.onLine) return;
+    try { const k = 'fs-chunk-reload'; if (Date.now() - +(sessionStorage.getItem(k) || 0) < 60000) return; sessionStorage.setItem(k, String(Date.now())); location.reload(); } catch { /* хабар мен батырма қалады */ }
+  }
   render() {
     if (!this.state.err) return this.props.children;
     return (

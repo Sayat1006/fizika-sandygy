@@ -4,6 +4,8 @@ import { LOAD, MISSIONS } from './missions';
 import { img } from './m-lens';
 import { period } from './m-clock';
 import { orbit, v1 } from './m-sat';
+import { energy } from './m-pulse';
+import { flux, wien } from './m-forge';
 import { full } from './m-beacon';
 import { radius } from './m-beam';
 import { left } from './m-dose';
@@ -17,8 +19,9 @@ const WRONG: Record<string, number[][]> = {
   '9:5': [[2, 0.1, 10], [50, 10, 200], [6.48, 1, 0.09], [1.2, 4, 0.5]], '9:30': [[0.05, 1650, 52], [3547, 0.11], [10.38, 7338], [8, 11.3, 4]], '9:43': [[0.62, 2, 4], [0.5, 1], [0.99, 20, 9], [0.99, 0.32]],
   '10-zhmb-3:68': [[6, 24, 7], [10.5, 5.3], [8, 1, 7.75, 5], [9, 5, 18, 2]], '10-zhmb-3:86': [[2.5, 0.025, 0.004], [0.15, 1.5, 1.67], [0.25, 0.005, 1], [0.15, 0.003, 0.6]],
   '11-zhmb-3:53': [[1.77, 1.5, 2.67], [3.84, 4.53, 2.55], [4, 1.7, 3.01], [1.33, 1.13, 2.5]], '11-zhmb-3:72': [[400, 50, 1200], [64, 3, 16], [150, 250, 6.25], [1200, 1125, 4800]],
+  '10-zhmb-3:62': [[4, 1.41, 2000], [75, 300, 0.15], [1.06, 2.25, 1500], [1.5, 2.12, 4.5]], '11-zhmb-3:62': [[5800, 1177, 1723], [0.4, 0.0025, 3.3], [1250, 1523, 0.8], [16000, 4000, 1450]],
 };
-for (const [k, of] of [['10-zhmb-2:44', '10-zhmb-3:68'], ['10-kgb-2:41', '10-zhmb-3:68'], ['10-zhmb-2:55', '10-zhmb-3:86'], ['10-kgb-2:56', '10-zhmb-3:86'], ['11-kgb-1:15', '11-zhmb-3:53'], ['11-kgb-2:41', '11-zhmb-3:72'], ['11-kgb-1:22', '11-zhmb-3:72']]) WRONG[k] = WRONG[of];
+for (const [k, of] of [['10-zhmb-2:40', '10-zhmb-3:62'], ['10-kgb-2:38', '10-zhmb-3:62'], ['10-zhmb-2:44', '10-zhmb-3:68'], ['10-kgb-2:41', '10-zhmb-3:68'], ['10-zhmb-2:55', '10-zhmb-3:86'], ['10-kgb-2:56', '10-zhmb-3:86'], ['11-kgb-1:15', '11-zhmb-3:53'], ['11-kgb-2:41', '11-zhmb-3:72'], ['11-kgb-1:22', '11-zhmb-3:72']]) WRONG[k] = WRONG[of];
 describe('миссиялар', () => {
   for (const [key, load] of Object.entries(LOAD)) it(key, async () => {
     const M = (await load()).default, out = M.out || outOf, I = MISSIONS[key];
@@ -38,6 +41,7 @@ describe('миссиялар', () => {
     expect(full(12, 5, 1)).toBe(2); expect(full(18, 4, 2)).toBe(3); expect(full(18, 10, 2)).toBe(1.5); expect(radius(10, 0.5)).toBeCloseTo(0.2); expect(radius(10, 0.5, 2)).toBeCloseTo(0.4); expect(radius(12, 0.3)).toBeCloseTo(0.4);
     // протонның нағыз m/q мәні есепте алынған 10⁻⁸-ден 5 %-дан аспай ауытқиды
     expect(1.6726e-27 / 1.6022e-19 / 1e-8).toBeCloseTo(1.044, 2); expect(crit(4 / 3)).toBeCloseTo(48.6, 1); expect(outAngle(45)).toBeCloseTo(70.5, 1); expect(outAngle(50)).toBeNull(); expect(spot(3)).toBeCloseTo(3.4, 1); expect(spot(2, 5 / 3)).toBeCloseTo(1.5); expect(left(800, 24, 8)).toBe(100); expect(left(400, 330, 110)).toBe(50);
+    expect(energy(100, 2)).toBe(200); expect(energy(50, 3)).toBe(225); expect(wien(2)).toBe(1450); expect(flux(1000)).toBeCloseTo(56.7); expect(flux(2000) / flux(1000)).toBeCloseTo(16);
   });
   it('сандар оқылады', () => { expect(n2(12800)).toBe('12\u00a0800'); expect(n2(0.055)).toBe('0,055'); expect(q2(20, 'м')[0]).toBe('20\u00a0м'); expect(n2(7.5)).toBe('7,5'); });
 });

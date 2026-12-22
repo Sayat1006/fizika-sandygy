@@ -65,7 +65,7 @@ export interface ViewPages { total: number; locked: boolean; w: number; h: numbe
 export async function viewPages(v: string, n: number, kind: Kind): Promise<ViewPages> {
   const r = await fetch(url(v, n, kind, true), { headers: { Authorization: 'Bearer ' + (await token()) } });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || L('Қарау мүмкін болмады.', 'Не удалось открыть просмотр.'));
+  if (!r.ok || !j.pages?.length) throw new Error(j.error || L('Қарау мүмкін болмады. Файлды жүктеп алып көріңіз.', 'Не удалось открыть просмотр. Попробуйте скачать файл.'));
   return j;
 }
 export interface Stage { stage: string; min: number; sub: string; teacher: string[]; student: string[] }

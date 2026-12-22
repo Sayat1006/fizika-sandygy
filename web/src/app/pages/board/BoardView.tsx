@@ -405,6 +405,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
               <p className="bd-pop2__ttl"><small>{L(`${grade}-сынып`, `${grade} класс`)} · №{lesson.disp}</small><b>{lesson.topic}</b></p>
               <div className="bd-pop2__grid" onClick={(e) => { if ((e.target as HTMLElement).closest('.bd-tb')) setMenu(null); }}>
                 {livePanel && <button className="bd-tb" type="button" role="menuitem" onClick={() => { setLiveOpen(true); setNotes(false); }}>{PHONE}<span>{L('Телефонмен жауап', 'Ответы с телефона')}</span></button>}
+                {site?.online && <button className="bd-tb" type="button" role="menuitem" onClick={() => act('remote')}>{S('M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 7v3M10.5 8.5h3M10.5 15h3')}<span>{site.remote.on ? L('Пульт қосулы', 'Пульт подключён') : L('Телефонды пульт ету', 'Телефон как пульт')}</span></button>}
                 <button className="bd-tb" type="button" role="menuitem" onClick={() => { setNotes(!notes); setLiveOpen(false); }}>{S('M5 4h14v16H5zM9 8h6M9 12h6M9 16h4')}<span>{L('Мұғалім жазбасы', 'Заметки учителя')}</span></button>
                 {aiTool}
                 <button className="bd-tb" type="button" role="menuitem" onClick={toggleFs}>{S('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}<span>{fs ? L('Терезеге қайту', 'Свернуть окно') : L('Толық экран', 'Полный экран')}</span></button>
