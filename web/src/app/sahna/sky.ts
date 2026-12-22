@@ -19,11 +19,12 @@ export function sunBall(R: number) {
 export interface Shade { S: THREE.Vector3; Rs: number; B: THREE.Vector3; Rb: number }
 const shU = (s: Shade) => ({ S: { value: s.S }, Rs: { value: s.Rs }, B: { value: s.B }, Rb: { value: s.Rb } });
 const VS = 'varying vec3 p,w,v,P;void main(){p=position;w=normalize(mat3(modelMatrix)*normal);vec4 q=modelMatrix*vec4(position,1.);P=q.xyz;v=cameraPosition-q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}';
-export function earthBall(R: number, s: Shade) {
-  const u = { t: { value: 0 }, ...shU(s) };
-  const m = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: `${NOISE}${COVER} uniform float t,Rs,Rb;uniform vec3 S,B;varying vec3 p,w,v,P;void main(){vec3 q=normalize(p),s=normalize(S-P);float h=fbm(q*1.9+4.2)+.25*fbm(q*7.);float land=smoothstep(.605,.63,h);float lat=abs(q.y);
-   vec3 c=mix(mix(vec3(.01,.06,.2),vec3(.02,.2,.42),smoothstep(.45,.61,h)),mix(vec3(.12,.3,.1),vec3(.45,.36,.2),smoothstep(.64,.76,h+(.3-lat)*.12)),land);c=mix(c,vec3(.9),smoothstep(.8,.9,lat+h*.12));
-   float cl=smoothstep(.5,.74,fbm(q*vec3(2.6,4.4,2.6)+vec3(t*.012,9.,0.)));c=mix(c,vec3(.95),cl*.7);float d=dot(normalize(w),s),l=smoothstep(-.12,.35,d);float f=pow(1.-max(0.,dot(normalize(w),normalize(v))),2.6);float k=1.-cover(P,S,Rs,B,Rb)*step(0.,d);
+/** cap — полюстегі мұздың ақтығы: камера жоғарыдан қараса, азайту керек */
+export function earthBall(R: number, s: Shade, cap = 1) {
+  const u = { t: { value: 0 }, cap: { value: cap }, ...shU(s) };
+  const m = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: `${NOISE}${COVER} uniform float t,cap,Rs,Rb;uniform vec3 S,B;varying vec3 p,w,v,P;void main(){vec3 q=normalize(p),s=normalize(S-P);float h=fbm(q*1.9+4.2)+.25*fbm(q*7.);float land=smoothstep(.605,.63,h);float lat=abs(q.y);
+   vec3 c=mix(mix(vec3(.01,.06,.2),vec3(.02,.2,.42),smoothstep(.45,.61,h)),mix(vec3(.12,.3,.1),vec3(.45,.36,.2),smoothstep(.64,.76,h+(.3-lat)*.12)),land);c=mix(c,vec3(.9)*mix(.6,1.,cap),smoothstep(.8,.9,lat+h*.12+(cap-1.)*.08));
+   float cl=smoothstep(.5,.74,fbm(q*vec3(2.6,4.4,2.6)+vec3(t*.012,9.,0.)));c=mix(c,vec3(.95)*mix(.72,1.,cap),cl*.7);float d=dot(normalize(w),s),l=smoothstep(-.12,.35,d);float f=pow(1.-max(0.,dot(normalize(w),normalize(v))),2.6);float k=1.-cover(P,S,Rs,B,Rb)*step(0.,d);
    vec3 city=vec3(1.,.62,.25)*land*(1.-cl)*smoothstep(.7,.85,n3(q*52.))*(1.-l)*.9;gl_FragColor=vec4(c*(l*k*1.35+.02)+city+vec3(.25,.55,1.)*f*(l*k*.9+.1),1.);}` })); m.rotation.z = 0.41;
   return { m, u };
 }
