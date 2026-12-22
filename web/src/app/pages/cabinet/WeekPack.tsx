@@ -45,7 +45,7 @@ export default function WeekPack({ lessons }: { lessons: Lesson[] }) {
   return (
     <div className="strip__row">
       <span className="strip__k">{L('Апта файлдары', 'Файлы недели')}</span>
-      <span className="strip__t">{dm(w.today)}–{dm(w.to)} · {days.length} {L('сабақ', 'ур.')}{files.length > 0 && <> · {files.length} {L('жаңа файл', 'новых файлов')}</>}</span>
+      <span className="strip__t">{dm(w.today)}–{dm(w.to)} · {days.length} {L('сабақ', 'ур.')}{files.length > 0 && <> · {files.length} {L('файл', 'файл.')}</>}</span>
       {at ? <><span className="strip__n" role="status">{at[0]} / {at[1]}</span><button type="button" className="link" onClick={() => { stop.current = true; }}>{L('Тоқтату', 'Остановить')}</button></>
         : files.length ? <button type="button" className="link" onClick={() => void run()}>{L('Бір архивпен жүктеу', 'Скачать архивом')}</button>
           : <span className="strip__n strip__n--ok">{L('бәрі жүктелген', 'всё скачано')}</span>}

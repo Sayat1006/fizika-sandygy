@@ -53,7 +53,7 @@ export function TgAsk({ onOpen }: { onOpen: () => void }) {
   return (
     <div className="strip__row" aria-label="Telegram">
       <span className="strip__k">Telegram</span>
-      <span className="strip__t">{L('Дүйсенбі сайын аптаның сабақтары өзіңізге келеді', 'Каждый понедельник — уроки недели в Telegram')}</span>
+      <span className="strip__t">{L('Апта сайынғы еске салу', 'Напоминание раз в неделю')}</span>
       <button type="button" className="link" onClick={onOpen}>{L('Қосу', 'Подключить')}</button>
       <button type="button" className="strip__x" onClick={close} aria-label={L('Жасыру', 'Скрыть')}><IcClose /></button>
     </div>

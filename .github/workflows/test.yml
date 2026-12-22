@@ -1,0 +1,28 @@
+name: test
+on:
+  push:
+    branches: ['claude/**', main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            api
+            tests
+            web
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.js
+      - run: npm ci
+        working-directory: web
+      - run: npx tsc --noEmit -p .
+        working-directory: web
+      - run: npx vitest run
+        working-directory: web

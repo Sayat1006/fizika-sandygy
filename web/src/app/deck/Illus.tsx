@@ -290,7 +290,7 @@ function Waves() {
           {pts.filter((_, i) => i % 6 === 0).map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i === 7 ? 14 : 7} className={i === 7 ? 'dk-fa' : 'dk-fv'} />)}
           <line x1={40 + lam * 0} y1="440" x2={40 + lam} y2="440" className="dk-sa" strokeWidth="4" /><text x={40 + lam / 2} y="480" textAnchor="middle" className="dk-lbl dk-fa" fontSize="28">λ</text>
         </>}
-      <text x="880" y="540" textAnchor="end" className="dk-lbl dk-fi" fontSize="22" opacity=".6">{lon ? 'Бөлшектер толқын бойымен тербеледі' : 'Сары нүкте — бір бөлшек: тек жоғары-төмен тербеледі'}</text>
+      <text x="880" y="540" textAnchor="end" className="dk-lbl dk-fi" fontSize="22" opacity=".6">{lon ? 'Бөлшектер толқын бойымен тербеледі' : 'Үлкен нүкте — бір бөлшек: тек жоғары-төмен тербеледі'}</text>
     </Frame>
   );
 }
@@ -414,7 +414,7 @@ function Archimedes() {
       <rect x="390" y={bodyY} width="120" height={H} rx="8" className={rb > 3000 ? 'dk-fi' : rb < 1000 ? 'dk-fs' : 'dk-fa'} opacity=".85" style={{ transition: 'y .3s' }} />
       <Arr x1={450} y1={bodyY + H + 10} x2={450} y2={bodyY + H + 10 - Fa * 25} cls="dk-sv" w={7} />
       <text x="525" y={bodyY + H - 10} className="dk-lbl dk-fv" fontSize="28">Fa</text>
-      <text x="270" y="545" className="dk-lbl dk-fi" fontSize="22" opacity=".7">ρ_с = {rl} кг/м³, ρ_д = {rb} кг/м³, V = 400 см³</text>
+      <text x="270" y="557" className="dk-lbl dk-fi" fontSize="19" opacity=".7">сұйық {rl} кг/м³ · дене {rb} кг/м³ · V = 400 см³</text>
     </Frame>
   );
 }
