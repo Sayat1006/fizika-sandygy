@@ -1,0 +1,145 @@
+import * as THREE from 'three';
+import type { Shot, Stage, V3, World } from '../sahna/engine';
+import { Dots, NOISE, canvasTex, lathe, mesh, rnd, std } from '../sahna/gfx';
+import { EDGES, ROAD, SPOTS, type Place } from './route';
+
+export interface ElApi { set(n: number): void; stop(i: number): THREE.Vector3 }
+const C = (h: string) => new THREE.Color(h), cl = (x: number) => Math.min(1, Math.max(0, x)), sm = (a: number, b: number, x: number) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
+const noise = (x: number, z: number) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
+const near = (x: number, z: number, p: readonly [number, number], rx: number, rz = rx) => Math.hypot((x - p[0]) / rx, (z - p[1]) / rz);
+const LAKE: [number, number] = [-18.5, -9];
+
+export function makeEl(places: Place[], total: number): Stage<ElApi> {
+  const group = new THREE.Group(), tick: ((t: number, dt: number) => void)[] = [];
+  // ── жол мен аялдамалар
+  const curve = new THREE.CatmullRomCurve3(ROAD.map(([x, z]) => new THREE.Vector3(x, 0, z))), N = 480, line = curve.getSpacedPoints(N);
+  const uOf = ([x, z]: readonly [number, number]) => { let b = 0, d = 1e9; line.forEach((p, i) => { const q = Math.hypot(p.x - x, p.z - z); if (q < d) { d = q; b = i; } }); return b / N; };
+  const e = EDGES.map(uOf), stops: THREE.Vector3[] = [], at = (u: number) => line[Math.round(cl(u) * N)];
+  places.forEach((p, k) => { const n = p.to - p.from + 1; for (let i = 0; i < n; i++) stops.push(at(e[k] + (e[k + 1] - e[k]) * ((i + 0.5) / n)).clone()); });
+  const roadD = (x: number, z: number) => { let d = 1e9; for (let i = 0; i <= N; i += 6) d = Math.min(d, Math.hypot(line[i].x - x, line[i].z - z)); return d; };
+  const H = (x: number, z: number) => {
+    const flat = Math.min(sm(0.8, 5, roadD(x, z)), ...SPOTS.map((s, i) => (i === 3 || i === 5 ? 1 : sm(0.75, 1.6, near(x, z, s, 4.6, 3.2)))));
+    let h = (noise(x * 0.16, z * 0.16) * 1.5 + noise(x * 0.42 + 9, z * 0.42) * 0.5 - 0.35) * flat;
+    h += 2.1 * (1 - sm(0, 1, near(x, z, SPOTS[3], 4.6, 3.6))) + 1.5 * (1 - sm(0, 1, near(x, z, SPOTS[5], 8.5, 4.2)));
+    const m = sm(-13.5, -25, z); h += m * (5.2 + noise(x * 0.13 + 3, z * 0.13) * 9 + noise(x * 0.37, z * 0.37 + 5) * 3.2 + noise(x * 0.9, z * 0.9) * 1) * (0.55 + 0.45 * sm(3, 22, Math.abs(x + 1)));
+    h += sm(27, 44, Math.abs(x)) * 3.5 * noise(x * 0.2, z * 0.2);
+    return h - 1.5 * (1 - sm(0.72, 1.12, near(x, z, LAKE, 8.4, 4.4)));
+  };
+  // ── жер: әр нүкте өзіне жақын аялдамаға жеткенде оянады
+  const g = new THREE.PlaneGeometry(116, 80, 190, 131).rotateX(-Math.PI / 2).translate(0, 0, 0), P = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i) + (hash(i, 1) - 0.5) * 0.35, z = P.getZ(i) + (hash(i, 2) - 0.5) * 0.35; P.setXYZ(i, x, H(x, z), z); }
+  const geo = g.toNonIndexed(); geo.computeVertexNormals(); const Q = geo.attributes.position as THREE.BufferAttribute, col = new Float32Array(Q.count * 3), A = new Float32Array(Q.count), day = new Float32Array(Q.count * 3), night = new Float32Array(Q.count * 3), c = C('#fff');
+  for (let i = 0; i < Q.count; i += 3) {
+    const x = (Q.getX(i) + Q.getX(i + 1) + Q.getX(i + 2)) / 3, y = (Q.getY(i) + Q.getY(i + 1) + Q.getY(i + 2)) / 3, z = (Q.getZ(i) + Q.getZ(i + 1) + Q.getZ(i + 2)) / 3, n = noise(x * 0.3 + 40, z * 0.3), j = hash(x, z) * 0.1 - 0.05;
+    let b = 0, d = 1e9; stops.forEach((s, k) => { const q = Math.hypot(s.x - x, s.z - z); if (q < d) { d = q; b = k; } });
+    c.set('#6f9a3c').lerp(C('#d3b052'), sm(0.35, 0.75, n)); const r = roadD(x, z); if (r < 0.62) c.set('#d8b98a'); else if (r < 0.95) c.lerp(C('#d8b98a'), 0.35);
+    if (near(x, z, SPOTS[0], 5, 3.6) < 1) c.lerp(C('#eef3f8'), 0.75); if (near(x, z, SPOTS[1], 4.6, 3) < 1) c.lerp(C('#a9d3e6'), 0.6);
+    if (near(x, z, LAKE, 8.4, 4.4) < 1.1) c.set('#cdb27a'); if (y > 3 && z < -13) c.set('#8d7a8f').lerp(C('#6d6f86'), n); if (y > 7.4 + n * 2 && z < -13) c.set('#f6f3f4');
+    c.offsetHSL(0, 0, j); const nt = c.clone().lerp(C('#28345e'), 0.8).multiplyScalar(0.72);
+    for (let k = 0; k < 3; k++) { A[i + k] = b + Math.min(6, d * 0.25); c.toArray(day, (i + k) * 3); nt.toArray(night, (i + k) * 3); }
+  }
+  const cattr = new THREE.BufferAttribute(col, 3); geo.setAttribute('color', cattr); const land = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true })); land.receiveShadow = true; land.castShadow = true; group.add(land);
+  const paint = (n: number) => { for (let i = 0; i < Q.count; i++) { const k = sm(-2.5, 1.5, n - A[i] + 0.8); for (let q = i * 3; q < i * 3 + 3; q++) col[q] = night[q] + (day[q] - night[q]) * k; } cattr.needsUpdate = true; };
+  // ── аспан мен шаңырақ-күн
+  const su = { d: { value: 0 }, t: { value: 0 } };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(170, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: su, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `${NOISE} uniform float d,t;varying vec3 p;void main(){vec3 q=normalize(p);float y=q.y;float s=max(0.,dot(q,normalize(vec3(0.,mix(-.08,.1,d),-1.))));
+     vec3 a=mix(vec3(.1,.08,.26),vec3(.012,.02,.09),smoothstep(-.05,.34,y)),b=mix(vec3(1.1,.42,.2),vec3(.2,.14,.45),smoothstep(-.06,.2,y)),e=mix(vec3(1.,.78,.5),vec3(.22,.45,.82),smoothstep(-.05,.26,y));
+     vec3 c=d<.5?mix(a,b,smoothstep(0.,.5,d)):mix(b,e,smoothstep(.5,1.,d));c+=vec3(1.,.55,.2)*pow(s,14.)*mix(.18,.55,d);
+     float st=step(.9975,h31(floor(q*190.)))*smoothstep(.02,.2,y);c+=st*(1.-smoothstep(.1,.6,d))*(.6+.4*sin(t*2.+q.x*90.));
+     float cl=smoothstep(.55,.8,fbm(vec3(q.x*3.+t*.01,y*16.,q.z*2.)))*smoothstep(0.,.1,y)*smoothstep(.4,.12,y);c=mix(c,mix(vec3(.16,.13,.32),vec3(1.2,.72,.52),smoothstep(.1,.6,d)),cl*.42);gl_FragColor=vec4(c,1.);}` })); sky.renderOrder = -10; sky.frustumCulled = false; group.add(sky); // бәрінің артында, бірінші сызылады
+  const tex = canvasTex(1024, 1024, (x) => {
+    x.translate(512, 512); let r = x.createRadialGradient(0, 0, 180, 0, 0, 512); r.addColorStop(0, 'rgba(255,214,120,.95)'); r.addColorStop(0.35, 'rgba(255,196,100,.35)'); r.addColorStop(1, 'rgba(255,180,90,0)'); x.fillStyle = r; x.fillRect(-512, -512, 1024, 1024);
+    r = x.createRadialGradient(0, 0, 0, 0, 0, 210); r.addColorStop(0, '#fffdf0'); r.addColorStop(0.7, '#ffe796'); r.addColorStop(1, '#ffc945'); x.fillStyle = r; x.beginPath(); x.arc(0, 0, 212, 0, 7); x.fill();
+    x.strokeStyle = '#8c2f22'; x.lineCap = 'round'; x.lineWidth = 24; x.beginPath(); x.arc(0, 0, 212, 0, 7); x.stroke(); x.lineWidth = 11;
+    for (let i = 0; i < 36; i++) { const a = (i * Math.PI) / 18; x.beginPath(); x.moveTo(Math.cos(a) * 212, Math.sin(a) * 212); x.lineTo(Math.cos(a) * 262, Math.sin(a) * 262); x.stroke(); }
+    for (const a of [Math.PI / 4, -Math.PI / 4]) { x.save(); x.rotate(a); for (const o of [-34, 0, 34]) { const h = Math.sqrt(212 * 212 - o * o); x.beginPath(); x.moveTo(-h, o); x.quadraticCurveTo(0, o * 1.9, h, o); x.stroke(); } x.restore(); }
+  });
+  const sun = new THREE.Mesh(new THREE.PlaneGeometry(42, 42), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false })); sun.position.z = -80; group.add(sun);
+  const hemi = new THREE.HemisphereLight('#8ea0ff', '#2a2440', 0.7), key = new THREE.DirectionalLight('#a8b8ff', 0.7), rim = new THREE.DirectionalLight('#ff9d5c', 0); key.position.set(-24, 30, 26); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05;
+  Object.assign(key.shadow.camera, { left: -38, right: 38, top: 30, bottom: -30, near: 4, far: 100 }); rim.position.set(0, 9, -60); group.add(hemi, key, rim);
+  // ── ортақ бөлшектер
+  const K = places.map(() => 0), on = (hex: string, k: number, pow = 2.4) => { const m = new THREE.MeshBasicMaterial({ color: hex }), b = C(hex), off = C('#1c2340'); tick.push(() => { m.color.copy(off).lerp(b.clone().multiplyScalar(pow), K[k]); }); return m; };
+  const white = std('#f4ede0', 0.8), red = std('#b83a2a', 0.7), dark = std('#2c2f3d', 0.7), brown = std('#7a5236', 0.85), steel = std('#aeb8c6', 0.35, 0.7), snow = std('#f7fafc', 0.9);
+  const put = (o: THREE.Object3D, x: number, z: number, s = 1, ry = 0, y = 0) => { o.position.set(x, H(x, z) + y, z); o.scale.setScalar(s); o.rotation.y = ry; group.add(o); return o; };
+  const yurt = (door: THREE.Material) => { const o = new THREE.Group(); o.add(mesh(new THREE.CylinderGeometry(1, 1, 0.8, 28), white, 0, 0.4), mesh(lathe([[1.06, 0.78], [0.86, 1.02], [0.55, 1.28], [0.24, 1.42], [0, 1.44]], 28), std('#efe2cd', 0.85), 0, 0), mesh(new THREE.CylinderGeometry(1.03, 1.03, 0.12, 28), red, 0, 0.76), mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.1, 20), red, 0, 1.44), mesh(new THREE.BoxGeometry(0.42, 0.58, 0.06), door, 0, 0.3, 0.99)); return o; };
+  const roof = (w: number, h: number, d: number, m: THREE.Material) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.closePath(); return mesh(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2), m); };
+  const house = (win: THREE.Material, wall: THREE.Material, rf: THREE.Material, chim = false) => { const o = new THREE.Group(), r = roof(1.75, 0.75, 1.65, rf); r.position.y = 0.95; o.add(mesh(new THREE.BoxGeometry(1.4, 0.95, 1.3), wall, 0, 0.475), r); for (const x of [-0.38, 0.38]) o.add(mesh(new THREE.BoxGeometry(0.3, 0.34, 0.04), win, x, 0.52, 0.66, false)); if (chim) o.add(mesh(new THREE.BoxGeometry(0.24, 0.7, 0.24), brown, 0.42, 1.55, -0.2)); return o; };
+  // түтін, бу
+  const puff = new Dots(260, false, 1), age = new Float32Array(260).map(() => rnd()), src: { p: THREE.Vector3; k: () => number; c: string; up: number; s: number }[] = [];
+  const fire = new Dots(50, true, 1), fa = new Float32Array(50).map(() => rnd()), fp = new THREE.Vector3(); group.add(puff.obj, fire.obj);
+  // 1. Қыстақ: жылу
+  const w0 = on('#ffb84a', 0); put(house(w0, std('#8a5a3a', 0.85), snow, true), -22.6, 5.6, 1.5, 0.25); put(house(w0, std('#94643f', 0.85), snow, true), -18.4, 4.9, 1.2, -0.3); fp.set(-20.2, H(-20.2, 8.2), 8.2);
+  for (let i = 0; i < 5; i++) { const l = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.8, 8), brown); l.rotation.set(1.2, (i * Math.PI * 2) / 5, 0, 'YXZ'); l.position.copy(fp).y += 0.14; group.add(l); } const fl = new THREE.PointLight('#ff8a3a', 0, 9, 1.6); fl.position.copy(fp).y += 1; group.add(fl);
+  src.push({ p: new THREE.Vector3(-21.9, 3.1, 5.2), k: () => K[0], c: '#cfd3e2', up: 0.75, s: 0.7 }, { p: new THREE.Vector3(-17.9, 2.5, 4.5), k: () => K[0], c: '#cfd3e2', up: 0.7, s: 0.6 });
+  // 2. Мұз, су, бу
+  const ice = std('#bfe6f7', 0.12, 0.05, { flatShading: true, emissive: C('#2a6a90'), emissiveIntensity: 0.25 }); for (const [x, z, s] of [[-9.6, 6.6, 1.15], [-8.7, 7.3, 0.7], [-10.6, 7.6, 0.6], [-9.1, 5.7, 0.8]] as const) { const m = mesh(new THREE.ConeGeometry(0.8, 2.6, 5), ice); put(m, x, z, s, x * 3, 0.9 * s); m.rotation.z = Math.sin(x * 9) * 0.2; }
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.5, 36).rotateX(-Math.PI / 2), std('#3aa7c9', 0.08, 0.2)); pool.position.set(-6.9, 0.06, 8.6); group.add(pool); for (let i = 0; i < 13; i++) { const a = (i / 13) * 6.283; const s = mesh(new THREE.DodecahedronGeometry(0.24 + 0.1 * Math.sin(i * 7)), std('#8d8f9c', 0.95), -6.9 + Math.cos(a) * 1.6, 0.08, 8.6 + Math.sin(a) * 1.6); group.add(s); }
+  for (let i = 0; i < 3; i++) src.push({ p: new THREE.Vector3(-6.9 + (i - 1) * 0.35, 0.3, 8.6), k: () => K[1], c: '#f3f8ff', up: 1.7, s: 1.15 });
+  // 3. Паровоз
+  const T0 = new THREE.Vector3(7.6, 0, 7.2), RX = 4.4, RZ = 2.1, track = (a: number) => new THREE.Vector3(T0.x + Math.cos(a) * RX, 0, T0.z + Math.sin(a) * RZ), oval = new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => track((i / 40) * Math.PI * 2)), true);
+  for (const o of [-0.2, 0.2]) { const c2 = new THREE.CatmullRomCurve3(Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return new THREE.Vector3(T0.x + Math.cos(a) * (RX + o), 0.13, T0.z + Math.sin(a) * (RZ + o)); }), true); group.add(mesh(new THREE.TubeGeometry(c2, 120, 0.035, 5, true), steel)); }
+  const sl = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 0.07, 0.14), brown, 52), ob = new THREE.Object3D(); for (let i = 0; i < 52; i++) { const p = oval.getPointAt(i / 52), q = oval.getTangentAt(i / 52); ob.position.copy(p).y = 0.07; ob.rotation.set(0, Math.atan2(q.x, q.z), 0); ob.updateMatrix(); sl.setMatrixAt(i, ob.matrix); } sl.receiveShadow = true; group.add(sl);
+  const wheel = new THREE.CylinderGeometry(0.17, 0.17, 0.08, 16).rotateZ(Math.PI / 2), car = (body: THREE.Object3D) => { const o = new THREE.Group(); o.add(body); for (const x of [-0.24, 0.24]) for (const z of [-0.32, 0.32]) o.add(mesh(wheel, dark, x, 0.3, z)); group.add(o); return o; };
+  const lb = new THREE.Group(); { const b = mesh(new THREE.CylinderGeometry(0.27, 0.27, 1, 20).rotateX(Math.PI / 2), std('#1f6b52', 0.4, 0.3), 0, 0.68, 0.18); lb.add(b, mesh(new THREE.BoxGeometry(0.56, 0.16, 1.4), dark, 0, 0.4), mesh(new THREE.BoxGeometry(0.62, 0.75, 0.5), std('#1f6b52', 0.5), 0, 0.85, -0.45), mesh(new THREE.BoxGeometry(0.74, 0.08, 0.64), red, 0, 1.26, -0.45), mesh(new THREE.CylinderGeometry(0.12, 0.08, 0.42, 14), dark, 0, 1.12, 0.5), mesh(new THREE.SphereGeometry(0.1, 14, 10), on('#ffe9a8', 2, 3), 0, 0.72, 0.72, false)); }
+  const train = [car(lb), car(mesh(new THREE.BoxGeometry(0.6, 0.6, 1.1), std('#c2452d', 0.6), 0, 0.72)), car(mesh(new THREE.BoxGeometry(0.6, 0.6, 1.1), std('#d99a2b', 0.6), 0, 0.72))], chim = new THREE.Vector3(); let tr = 0.18; for (let i = 0; i < 3; i++) src.push({ p: chim, k: () => K[2], c: '#e6e6ee', up: 0.9, s: 0.62 });
+  put(house(on('#ffcf7a', 2), std('#d9c3a0', 0.85), red), 7.6, 7.2, 0.95, 0);
+  // 4. Найзағайлы төбе
+  const hill = new THREE.Vector3(18, H(18, 4.2), 4.2), gen = new THREE.Group(); gen.add(mesh(new THREE.CylinderGeometry(0.16, 0.42, 1.7, 20), std('#d9dde6', 0.5), 0, 0.85), mesh(new THREE.SphereGeometry(0.52, 32, 24), steel, 0, 2), mesh(new THREE.CylinderGeometry(0.6, 0.7, 0.16, 24), dark, 0, 0.08)); put(gen, 18, 4.2);
+  const cloudM = std('#7d86a6', 1), cloud = new THREE.Group(); for (let i = 0; i < 11; i++) cloud.add(mesh(new THREE.SphereGeometry(0.75 + rnd() * 0.6, 18, 12), cloudM, (i - 5) * 0.62, Math.sin(i * 2.1) * 0.34, Math.cos(i * 3.3) * 0.6)); cloud.position.set(18, hill.y + 5.4, 4); group.add(cloud);
+  const bm = new THREE.MeshBasicMaterial({ color: C('#cfe2ff').multiplyScalar(3.4), transparent: true }), bolts = [0, 1, 2].map((s) => { const p: THREE.Vector3[] = []; for (let i = 0; i <= 8; i++) { const u = i / 8; p.push(new THREE.Vector3(18 + (s - 1) * 1.1 * (1 - u) + (i && i < 8 ? Math.sin(i * 5.3 + s * 4) * 0.36 : 0), hill.y + 5 - u * 2.55, 4.15)); } const path = new THREE.CurvePath<THREE.Vector3>(); for (let i = 0; i < 8; i++) path.add(new THREE.LineCurve3(p[i], p[i + 1])); const m = new THREE.Mesh(new THREE.TubeGeometry(path as unknown as THREE.Curve<THREE.Vector3>, 48, 0.045, 5), bm); group.add(m); return m; }), bl = new THREE.PointLight('#a9c8ff', 0, 16, 1.4); bl.position.set(18, hill.y + 3.6, 5.2); group.add(bl);
+  // 5. Ауыл: тоқ
+  const w4 = on('#ffd27a', 4), walls = ['#e8dcc6', '#c9d6dd', '#e2c3a4', '#d5cfe0'].map((x) => std(x, 0.85)), roofs = ['#9c3f33', '#3f5c7d', '#6b4a3a'].map((x) => std(x, 0.8));
+  for (let i = 0; i < 13; i++) { const r = i < 6 ? 0 : 1; put(house(w4, walls[i % 4], roofs[i % 3], i % 3 === 0), 8.6 + (i - r * 6) * 2.15 - r * 0.9 + Math.sin(i * 5) * 0.25, -5.2 - r * 2.7 + Math.cos(i * 3) * 0.25, 1.05 + 0.12 * Math.sin(i * 4), Math.sin(i * 7) * 0.22); }
+  const poles: THREE.Vector3[] = []; for (let i = 0; i < 6; i++) { const x = 7.4 + i * 2.9, z = -3.6; const o = new THREE.Group(); o.add(mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.7, 8), brown, 0, 1.35), mesh(new THREE.BoxGeometry(0.9, 0.07, 0.07), brown, 0, 2.5), mesh(new THREE.SphereGeometry(0.13, 14, 10), w4, 0, 2.12, 0.2, false)); put(o, x, z); poles.push(new THREE.Vector3(x, H(x, z) + 2.55, z)); }
+  for (let i = 0; i < 5; i++) for (const o of [-0.38, 0.38]) { const a = poles[i].clone(), b = poles[i + 1].clone(); a.x += o; b.x += o; const m = a.clone().lerp(b, 0.5); m.y -= 0.35; group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, b), 12, 0.014, 4), dark)); }
+  const vl = new THREE.PointLight('#ffc06a', 0, 20, 1.3); vl.position.set(14, 3.4, -3.6); group.add(vl);
+  // 6. Жел диірмендері
+  const blades: THREE.Object3D[] = []; for (const [x, z, s] of [[-4.6, -6.2, 1], [-1, -7.4, 1.25], [2.2, -5.4, 0.95], [4.6, -7.6, 1.1]] as const) { const o = new THREE.Group(), r = new THREE.Group(); o.add(mesh(new THREE.CylinderGeometry(0.07, 0.15, 4, 16), white, 0, 2), mesh(new THREE.BoxGeometry(0.24, 0.26, 0.6), white, 0, 4.05, 0.02)); for (let i = 0; i < 3; i++) { const b = mesh(new THREE.BoxGeometry(0.17, 1.7, 0.035).translate(0, 0.92, 0), white); b.rotation.z = (i * Math.PI * 2) / 3; r.add(b); } r.add(mesh(new THREE.SphereGeometry(0.14, 14, 10), red)); r.position.set(0, 4.05, 0.38); o.add(r); blades.push(r); put(o, x, z, s, 0.15); }
+  // 7. Көл, шамшырақ, обсерватория
+  const wu = { t: su.t, d: su.d, k: { value: 0 } }; const water = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2).scale(9, 1, 5), new THREE.ShaderMaterial({ uniforms: wu, vertexShader: 'varying vec3 P;void main(){vec4 q=modelMatrix*vec4(position,1.);P=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: `${NOISE} uniform float t,d,k;varying vec3 P;void main(){float n=fbm(vec3(P.x*.7,P.z*2.2,t*.35)),g=smoothstep(.56,.72,n);vec3 a=mix(vec3(.02,.04,.14),vec3(.05,.3,.45),max(d*.8,k*.6)),b=mix(vec3(.2,.2,.45),vec3(1.1,.75,.5),smoothstep(.1,.7,d));gl_FragColor=vec4(mix(a,b,g*.55+.12),1.);}` })); water.position.set(LAKE[0], -0.42, LAKE[1]); group.add(water);
+  const lh = new THREE.Group(); lh.add(mesh(new THREE.CylinderGeometry(0.36, 0.55, 3, 24), white, 0, 1.5), mesh(new THREE.CylinderGeometry(0.44, 0.49, 0.6, 24), red, 0, 1.1), mesh(new THREE.CylinderGeometry(0.385, 0.43, 0.6, 24), red, 0, 2.3), mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.5, 18), on('#fff0b8', 6, 3), 0, 3.25, 0, false), mesh(new THREE.ConeGeometry(0.46, 0.45, 24), red, 0, 3.72)); put(lh, -25.2, -5.2);
+  const bmat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying float u;void main(){u=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float k;varying float u;void main(){gl_FragColor=vec4(1.,.85,.5,k*pow(u,2.2)*.42);}' }), beam = new THREE.Group(); for (const s of [1, -1]) beam.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 1.5, 11, 28, 1, true).rotateZ((s * Math.PI) / 2).translate(s * 5.5, 0, 0), bmat)); beam.position.set(-25.2, H(-25.2, -5.2) + 3.25, -5.2); group.add(beam);
+  const obs = new THREE.Group(), dome = mesh(new THREE.SphereGeometry(1.05, 36, 18, 0, Math.PI * 1.86, 0, Math.PI / 2), std('#e9edf3', 0.4, 0.2, { side: THREE.DoubleSide }), 0, 0.95); const tube = mesh(new THREE.CylinderGeometry(0.17, 0.2, 1.9, 18), steel, 0, 1.6, 0.3); tube.rotation.x = 0.75; dome.rotation.y = -1.35; obs.add(mesh(new THREE.CylinderGeometry(1.1, 1.16, 0.95, 32), white, 0, 0.475), dome, tube, mesh(new THREE.BoxGeometry(0.4, 0.6, 0.06), on('#ffd27a', 6), 0, 0.32, 1.13, false)); put(obs, -11.2, -5.6, 1.25, 0.2);
+  const boat = new THREE.Group(); { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0, 1.5); s.lineTo(0.85, 0.1); s.closePath(); const h = mesh(new THREE.SphereGeometry(0.55, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), brown); h.scale.set(1.5, 0.6, 0.6); boat.add(h, mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.8, 8), brown, 0, 0.9), new THREE.Mesh(new THREE.ShapeGeometry(s).translate(0.05, 0.25, 0), std('#fff4e0', 0.9, 0, { side: THREE.DoubleSide }))); } group.add(boat);
+  // ── шыршалар
+  const spots: [number, number, number][] = []; for (let i = 0; i < 2600 && spots.length < 300; i++) { const x = (rnd() - 0.5) * 78, z = 17 - rnd() * 37, r = roadD(x, z); if (r < 1.7 || near(x, z, LAKE, 9.6, 5.6) < 1 || SPOTS.some((s, k) => near(x, z, s, k === 4 ? 8 : k === 5 ? 7 : 5.4, k === 4 ? 4.2 : 3.6) < 1) || noise(x * 0.22 + 7, z * 0.22) < 0.46 || H(x, z) > 6.5) continue; const front = line.some((q) => Math.abs(q.x - x) < 0.6 && z > q.z && z - q.z < 6.5); /* жолдың алдындағы ағаш аялдаманы жаппасын */ spots.push([x, z, front ? 0.34 + rnd() * 0.16 : 0.5 + rnd() * 0.75]); }
+  const tree = (y: number, r: number, h: number, m: THREE.Material) => { const im = new THREE.InstancedMesh(new THREE.ConeGeometry(r, h, 7), m, spots.length); spots.forEach(([x, z, s], i) => { ob.position.set(x, H(x, z) + y * s, z); ob.rotation.set(0, x, 0); ob.scale.setScalar(s); ob.updateMatrix(); im.setMatrixAt(i, ob.matrix); }); im.castShadow = true; group.add(im); return im; };
+  const tm = new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.95, flatShading: true }), trees = [tree(0.75, 0.62, 1.3, tm), tree(1.45, 0.46, 1.1, tm)], ta = spots.map(([x, z]) => { let b = 0, d = 1e9; stops.forEach((s, k) => { const q = Math.hypot(s.x - x, s.z - z); if (q < d) { d = q; b = k; } }); return b; });
+  const leaf = (n: number) => { ta.forEach((a, i) => { c.set('#1b2a48').lerp(C(i % 5 ? '#3f7a45' : '#6d9440'), sm(-2.5, 1.5, n - a)); trees.forEach((m) => m.setColorAt(i, c)); }); trees.forEach((m) => { m.instanceColor!.needsUpdate = true; }); };
+  // ── аялдама шамдары
+  const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.05, 0.8, 8).translate(0, 0.4, 0), dark, total), bulb = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 16, 12).translate(0, 0.9, 0), new THREE.MeshBasicMaterial(), total); stops.forEach((s, i) => { s.y = H(s.x, s.z); ob.position.set(s.x, s.y, s.z); ob.rotation.set(0, 0, 0); ob.scale.setScalar(1); ob.updateMatrix(); post.setMatrixAt(i, ob.matrix); bulb.setMatrixAt(i, ob.matrix); }); post.castShadow = true; post.frustumCulled = bulb.frustumCulled = false; group.add(post, bulb);
+  const glow = new Dots(total, true, 1); stops.forEach((s, i) => { glow.pos.set([s.x, s.y + 0.9, s.z], i * 3); glow.size[i] = 1.7; C('#ffb24d').toArray(glow.col, i * 3); }); group.add(glow.obj);
+  const lamps = (n: number) => { for (let i = 0; i < total; i++) { const k = cl(n - i); c.set('#3a4570').lerp(C('#ffc258').multiplyScalar(2.6), k); bulb.setColorAt(i, c); glow.alpha[i] = k * 0.55; } bulb.instanceColor!.needsUpdate = true; glow.flush(); };
+  // ── бүгінгі сабақ: көшіп жүретін киіз үй
+  const home = yurt(new THREE.MeshBasicMaterial({ color: C('#ffd27a').multiplyScalar(2.6) })), hl = new THREE.PointLight('#ffbe6a', 14, 6, 1.6); hl.position.set(0, 0.9, 1.7); home.add(hl); home.scale.setScalar(0.72); group.add(home);
+  // бүркіт
+  const eagle = new THREE.Group(), wing = (s: number) => { const p = new THREE.Shape(); p.moveTo(0, -0.16); p.quadraticCurveTo(s * 0.8, -0.3, s * 1.5, 0.12); p.quadraticCurveTo(s * 0.8, 0.12, 0, 0.18); const m = new THREE.Mesh(new THREE.ShapeGeometry(p).rotateX(-Math.PI / 2), std('#4a3326', 0.9, 0, { side: THREE.DoubleSide })); eagle.add(m); return m; }, wl = wing(-1), wr = wing(1); eagle.add(mesh(new THREE.CapsuleGeometry(0.1, 0.45, 6, 12).rotateX(Math.PI / 2), std('#3a281e', 0.9), 0, 0, 0)); group.add(eagle);
+  const anchors: Record<string, THREE.Vector3> = { cur: new THREE.Vector3() }; const tops = [3.6, 3.4, 2.6, 5.9, 3.4, 5.2, 3.6]; places.forEach((_, i) => { const [x, z] = SPOTS[i]; anchors['p' + i] = new THREE.Vector3(x, H(x, z) + tops[i], z); }); stops.forEach((s, i) => { anchors['s' + i] = new THREE.Vector3(s.x, s.y + 1.35, s.z); });
+
+  let goal = 0, now = -1, shown = -99; const nightF = C('#171a3c'), roseF = C('#b06a72'), dayF = C('#e9c9a4'), fog = new THREE.Fog('#171a3c', 58, 165);
+  const world: World = { group, dots: [puff, fire, glow], anchors, bg: '#10142e', shadows: 'once', minY: 1.6, update(t, dt, _f, cam) {
+    if (!(group.parent as THREE.Scene).fog) (group.parent as THREE.Scene).fog = fog;
+    if (now < 0) now = goal; else { const v = (goal - now) * (1 - Math.exp(-dt * 2.2)); now += Math.abs(goal - now) < 0.01 ? goal - now : v; }
+    const d = now / total; if (Math.abs(now - shown) > 0.03 || (now === goal && shown !== now)) { shown = now; paint(now); leaf(now); lamps(now); }
+    places.forEach((p, i) => { K[i] = sm(p.from - 0.4, p.from + 1, now); });
+    su.t.value = t; su.d.value = d; sun.position.y = -13 + 25 * Math.pow(d, 0.8); sun.position.x = Math.sin(d * 3) * 5; sun.lookAt(cam.position); fog.color.copy(d < 0.5 ? nightF.clone().lerp(roseF, d * 2) : roseF.clone().lerp(dayF, d * 2 - 1));
+    key.color.set('#8fa2ff').lerp(C('#ffe3bd'), sm(0.15, 0.8, d)); key.intensity = 0.8 + 2.1 * sm(0.1, 0.95, d); hemi.intensity = 0.75 + 0.75 * d; hemi.color.set('#7d8eea').lerp(C('#ffe6d2'), d); hemi.groundColor.set('#2b2748').lerp(C('#8a6a4a'), d); rim.intensity = 2.4 * sm(0.1, 0.6, d); rim.position.y = 6 + 16 * d;
+    for (const f of tick) f(t, dt);
+    fl.intensity = K[0] * (13 + 4 * Math.sin(t * 13) * Math.sin(t * 7)); vl.intensity = K[4] * 26 * (1 - 0.6 * d);
+    for (let i = 0; i < 50; i++) { fa[i] = (fa[i] + dt * (0.9 + (i % 5) * 0.12)) % 1; const a = fa[i], r = 0.24 * (1 - a); fire.pos.set([fp.x + Math.sin(i * 9 + t * 2) * r, fp.y + 0.15 + a * 1.25, fp.z + Math.cos(i * 5) * r], i * 3); fire.size[i] = 0.62 * (1 - a * 0.7); c.set('#ffd45a').lerp(C('#ff4a14'), a).toArray(fire.col, i * 3); fire.alpha[i] = K[0] * (1 - a) * 0.75; } fire.flush();
+    tr = (tr + dt * 0.035 * K[2]) % 1; train.forEach((o, i) => { const u = (tr - i * 0.071 + 1) % 1, p = oval.getPointAt(u), q = oval.getTangentAt(u); o.position.set(p.x, 0.02, p.z); o.rotation.y = Math.atan2(q.x, q.z); }); chim.set(0, 1.35, 0.5).applyEuler(train[0].rotation).add(train[0].position);
+    for (let i = 0; i < puff.n; i++) { const s = src[i % src.length]; age[i] += dt * 0.32; if (age[i] >= 1) { age[i] %= 1; puff.pos.set([s.p.x + (rnd() - 0.5) * 0.15, s.p.y, s.p.z], i * 3); } const a = age[i]; puff.pos[i * 3 + 1] += dt * s.up * (1.2 - a * 0.6); puff.pos[i * 3] += dt * 0.22 * a; puff.size[i] = s.s * (0.35 + a * 1.6); C(s.c).multiplyScalar(0.4 + 0.6 * d).toArray(puff.col, i * 3); puff.alpha[i] = s.k() * 0.5 * Math.min(1, a * 6) * (1 - a); } puff.flush();
+    const ph = (t * 0.42) % 1, fz = K[3] * (ph < 0.05 || (ph > 0.09 && ph < 0.15) ? 1 : ph < 0.3 ? Math.max(0, 1 - (ph - 0.15) * 9) : 0), w = Math.floor(t * 0.42) % 3; bolts.forEach((b, i) => { b.visible = i === w && fz > 0.05; }); bm.opacity = fz; bl.intensity = fz * 60; cloud.position.x = 18 + Math.sin(t * 0.2) * 0.35; cloudM.color.set('#39415f').lerp(C('#8f97b5'), K[3] * (0.4 + 0.6 * d)); cloudM.emissive.set('#7f9bff'); cloudM.emissiveIntensity = fz * 0.7;
+    blades.forEach((b, i) => { b.rotation.z -= dt * K[5] * (1.5 + i * 0.22); }); wu.k.value = K[6]; bmat.uniforms.k.value = K[6]; beam.rotation.y = t * 0.55; boat.position.set(LAKE[0] + 1.5 + Math.sin(t * 0.13) * 3, -0.36 + Math.sin(t * 1.3) * 0.04, LAKE[1] + 1.2); boat.rotation.z = Math.sin(t * 1.1) * 0.04;
+    const ci = Math.min(total - 1, now), a = stops[Math.floor(ci)], b = stops[Math.min(total - 1, Math.floor(ci) + 1)], u = ci % 1; home.position.set(a.x + (b.x - a.x) * u, 0, a.z + (b.z - a.z) * u - 1.25); home.position.y = H(home.position.x, home.position.z) + Math.abs(Math.sin((goal - now) * Math.PI)) * Math.min(0.35, Math.abs(goal - now)); anchors.cur.copy(home.position).y += 1.75;
+    const f = t * 0.16; eagle.position.set(Math.cos(f) * 13, 9.5 + Math.sin(t * 0.4) * 0.6, 3 + Math.sin(f) * 6); eagle.rotation.set(0, -f, 0.25); wl.rotation.z = -Math.sin(t * 3) * 0.22 * sm(0.2, 0.8, Math.sin(t * 0.7)); wr.rotation.z = -wl.rotation.z;
+  } };
+  const shots: Record<string, Shot> = { home: { w: 'el', p: [-1.8, 16.5, 48.5], at: [-1.8, 3.9, -5] } };
+  places.forEach((_, i) => { const [x, z] = SPOTS[i], y = H(x, z); shots['p' + i] = { w: 'el', p: [x * 0.93, y * 0.6 + 6.6, z + (i > 3 ? 17.5 : 16)], at: [x, 1.3 + y * 0.5, z + 1.2] }; });
+  places.forEach((_, i) => { const [x, z] = SPOTS[i]; shots['h' + i] = { w: 'el', p: [x, 14 + H(x, z) * 0.8, z + 19], at: [x, 6.6 + H(x, z) * 0.8, z - 1] }; }); // телефон: ел тұтас сыймайды, камера сол жылғы мекенмен бірге жүреді
+  shots.p3 = { w: 'el', p: [18, 10.4, 29], at: [19.4, 3.4, 5.4] }; // бұлт кадрға сыйсын
+  stops.forEach((s, i) => { shots['s' + i] = { w: 'el', p: [s.x + 1.2, 3.9, s.z + 8.6] as V3, at: [s.x, 1.3, s.z - 1.4], shift: -0.15 }; });
+  return { worlds: { el: world }, shots, api: { set: (n) => { goal = n; }, stop: (i) => stops[i] } };
+}

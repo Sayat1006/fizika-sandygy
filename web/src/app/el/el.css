@@ -1,0 +1,36 @@
+/* «Физика елі»: бүкіл экран — карта, жазулар соның үстінде */
+.el { background: #10142e; } .el [hidden] { display: none; }
+.el button { font-family: var(--font); cursor: pointer; }
+.el-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(8, 10, 32, 0.62), rgba(8, 10, 32, 0.3) 20%, transparent 36%), linear-gradient(0deg, rgba(8, 10, 32, 0.6), transparent 20%); }
+.el-head { position: absolute; left: clamp(16px, 3vw, 48px); top: clamp(66px, 8vw, 104px); max-width: min(46vw, 760px); text-shadow: 0 1px 14px rgba(6, 8, 28, 0.55); }
+.el-head h1 { margin: 0; font: 700 clamp(32px, 3.6vw, 72px)/1.04 var(--font-display); letter-spacing: -0.028em; }
+.el-head p { margin: 10px 0 0; font-size: clamp(16px, 1.3vw, 26px); line-height: 1.4; } .el-head p button { all: unset; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(255, 255, 255, 0.5); }
+.el-back { border: 0; background: none; padding: 0; min-height: 44px; color: #fff; font-size: clamp(16px, 1.2vw, 24px); font-weight: 600; text-shadow: inherit; }
+.el-pin { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.35s; }
+.el-pin > button { position: absolute; transform: translate(-50%, -100%); border: 0; border-radius: 14px; padding: 8px 14px; background: rgba(14, 18, 48, 0.72); color: #fff; text-align: center; white-space: nowrap; font-size: clamp(14px, 1.05vw, 21px); transition: background 0.2s; }
+.el-pin > button::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 8px; margin-left: -7px; background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.el-pin b { display: block; font-weight: 600; } .el-pin span { font-size: 0.86em; opacity: 0.8; }
+.el-pin > button:hover { background: rgba(30, 38, 90, 0.95); } .el-pin > .is-now { background: #ffc258; color: #2a1600; } .el-pin > .is-now:hover { background: #ffd382; }
+.el-pin--s > button { min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 22px; font-weight: 700; font-variant-numeric: tabular-nums; } .el-pin--s > .is-done { background: rgba(255, 244, 222, 0.94); color: #4a2b00; } .el-pin--s > [aria-pressed='true'] { background: #fff; color: #0a1230; outline: 3px solid #ffc258; }
+.el--s .el-pin--s > button:not([aria-pressed='true']) { opacity: 0.6; }
+.el-year { position: absolute; left: 50%; bottom: clamp(16px, 2.4vw, 40px); transform: translateX(-50%); width: min(92vw, 900px); display: grid; justify-items: center; gap: 4px; }
+.el-year label { width: 100%; display: grid; grid-template-columns: 8.4em 1fr 4.4em; align-items: center; gap: 14px; font-size: clamp(16px, 1.25vw, 24px); font-weight: 600; font-variant-numeric: tabular-nums; } .el-year label span:last-child { text-align: right; }
+.el-year input { appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; } .el-year input::-webkit-slider-runnable-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, #6f63c9, #ff9a5c var(--v), rgba(255, 255, 255, 0.3) var(--v)); } .el-year input::-moz-range-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, #6f63c9, #ff9a5c var(--v), rgba(255, 255, 255, 0.3) var(--v)); }
+.el-year input::-webkit-slider-thumb { appearance: none; width: 32px; height: 32px; margin-top: -11px; border: 5px solid #8c2f22; border-radius: 50%; background: #ffd95e; } .el-year input::-moz-range-thumb { width: 22px; height: 22px; border: 5px solid #8c2f22; border-radius: 50%; background: #ffd95e; }
+.el-year > button { border: 0; background: none; color: #fff; min-height: 44px; font-size: 16px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+.el-card { position: absolute; right: clamp(16px, 3vw, 48px); top: 50%; transform: translateY(-50%); width: min(34vw, 600px); border-radius: 22px; overflow: hidden; background: #fffaf1; color: #22180d; animation: el-in 0.6s 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes el-in { from { opacity: 0; transform: translate(24px, -50%); } }
+.el-card > div { padding: clamp(18px, 1.8vw, 32px); display: grid; gap: 14px; } .el-card small { font-size: clamp(15px, 1.05vw, 20px); color: #7a5a38; font-weight: 600; } .el-card h2 { margin: -6px 0 0; font: 700 clamp(20px, 1.7vw, 34px)/1.2 var(--font-display); letter-spacing: -0.015em; text-wrap: balance; }
+.el-acts { display: flex; flex-wrap: wrap; gap: 10px; } .el-a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 99px; background: #8c2f22; color: #fff; font-weight: 600; font-size: clamp(16px, 1.1vw, 21px); text-decoration: none; } .el-a:hover { background: #a63b2c; } .el-a--hot { background: #ffc258; color: #2a1600; } .el-a--hot:hover { background: #ffd382; }
+.el-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 16px; line-height: 1.45; } .el-files a { color: #8c2f22; font-weight: 600; } .el-files .act { display: inline-flex; align-items: center; gap: 8px; width: auto; min-height: 44px; padding: 0 14px; border: 1px solid #dcc9ab; border-radius: 99px; background: none; color: #22180d; font-size: 16px; font-weight: 500; } .el-files .act:hover { background: #f4e8d3; } .el-files svg { width: 20px; height: 20px; }
+.el-card nav { display: flex; justify-content: space-between; } .el-card nav button { border: 0; background: none; padding: 0; min-height: 44px; font-size: 16px; font-weight: 500; color: #7a3a22; } .el-card nav button:disabled { opacity: 0.35; cursor: default; }
+.el-list { position: absolute; inset: 0; padding: clamp(72px, 8vw, 110px) clamp(16px, 3vw, 48px) 32px; overflow: auto; background: rgba(12, 15, 42, 0.95); user-select: text; } .el-list > div { columns: 3 340px; column-gap: 40px; } .el-list section { margin-bottom: 26px; } .el-list h2 { margin: 0 0 6px; font: 700 22px var(--font-display); color: #ffc258; break-after: avoid; } .el-list ol { list-style: none; margin: 0; padding: 0; } .el-list li { break-inside: avoid; }
+.el-list button { width: 100%; min-height: 44px; display: grid; grid-template-columns: 2.4em 1fr auto; gap: 8px; align-items: baseline; padding: 9px 8px; border: 0; border-radius: 10px; background: none; color: #fff; text-align: left; font-size: 16px; line-height: 1.35; } .el-list button:hover { background: rgba(255, 255, 255, 0.1); } .el-list .is-done { color: rgba(255, 255, 255, 0.62); } .el-list .is-now { background: #ffc258; color: #2a1600; } .el-list small { font-size: 14px; opacity: 0.8; }
+.el .sx-top { z-index: 2; } .el .sx-top button { font-weight: 600; font-size: clamp(16px, 1.2vw, 22px); color: #fff; }
+@media (max-width: 760px), (max-aspect-ratio: 19/20) {
+  .el-head { max-width: none; right: 16px; } .el-pin > button { font-size: 13px; padding: 6px 10px; border-radius: 11px; } .el--home .el-pin span { display: none; }
+  .el-card { left: 12px; right: 12px; top: auto; bottom: max(12px, env(safe-area-inset-bottom)); transform: none; width: auto; animation-name: el-up; } .el-card > div { gap: 10px; padding: 18px; }
+  .el-year label { grid-template-columns: 1fr auto; } .el-year label input { grid-column: 1 / -1; grid-row: 2; }
+  @keyframes el-up { from { opacity: 0; transform: translateY(24px); } }
+}
+@media (prefers-reduced-motion: reduce) { .el-card { animation: none; } }
