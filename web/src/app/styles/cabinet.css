@@ -59,6 +59,9 @@
 .act--primary { background: var(--accent) !important; color: var(--on-accent); }
 .act--primary:hover { background: var(--accent-hover) !important; }
 .act--dark { background: var(--fg) !important; color: var(--bg); }
+.act--scene { background: #0b1836 !important; color: #fff; }
+.act--scene:hover { background: #142650 !important; color: #fff; }
+.act--scene svg { color: #ffb25c; }
 .act--lock { color: var(--fg-3); }
 .act--lock.act--wide { background: var(--bg-3) !important; color: var(--fg-2); }
 .act--got { color: var(--fg-2); }
