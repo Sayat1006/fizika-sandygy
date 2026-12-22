@@ -81,4 +81,4 @@
 .ls-go, .ls-card .bd-pill:not(.bd-pill--ghost) { background: #0a62c4; color: #fff; }
 @media (max-width: 760px) { .ls-opts { grid-template-columns: 1fr; } .ls-opt { min-height: 60px; } .ls-card { padding: 20px 18px; } .ls-teams { flex-wrap: wrap; } .ls-teams > div { flex-basis: 40%; } }
 @media (prefers-reduced-motion: reduce) { .ls-path, .ls-chip, .ls-ask, .ls-opt > i { transition: none; } .ls-full, .ls-show { animation: none; } }
-@media (max-width: 760px) { .ls-open { min-height: 48px; padding: 0 16px; font-size: 15px; } .ls-stage { min-height: 48px; min-width: 0; padding: 0 14px; } .ls-stage b { font-size: 15px; max-width: 38vw; overflow: hidden; text-overflow: ellipsis; } .ls-stage span { font-size: 14px; } .ls-card .ls-btns .bd-pill { flex: 1; } }
+@media (max-width: 760px) { .ls-open { min-height: 48px; padding: 0 16px; font-size: 15px; } .ls-stage { min-height: 48px; min-width: 0; padding: 0 14px; } .ls-stage b { font-size: 15px; max-width: 38vw; overflow: hidden; text-overflow: ellipsis; } .ls-stage span { font-size: 14px; } .ls-card .ls-btns .bd-pill { flex: 1 1 100%; } }

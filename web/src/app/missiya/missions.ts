@@ -7,7 +7,11 @@ const mission = (id: string, title: S2, labs: [S2, S2], act: S2, load: () => Pro
   title, steps: [['Дабыл', 'Тревога'], ...labs, ['Заң', 'Закон'], ['Топқа есеп', 'Задачи групп'], act, id === '8:37' ? ['Ауыл', 'Село'] : ['Қорытынды', 'Итог'], ['Үйге', 'На дом']],
   View: lazy(async () => { const [F, M] = await Promise.all([import('./Flow'), load()]); return { default: ((p: SceneProps) => createElement(F.default, { ...p, id, M: M.default })) as ComponentType<SceneProps> }; }) as LazyExoticComponent<ComponentType<SceneProps>>,
 });
-export const LOAD: Record<string, () => Promise<{ default: Mission }>> = { '7:12': () => import('./m-bridge'), '7:47': () => import('./m-sub'), '7:60': () => import('./m-lever'), '8:7': () => import('./m-heat'), '8:37': () => import('./m-ohm'), '8:62': () => import('./m-lens'), '9:5': () => import('./m-train'), '9:30': () => import('./m-sat'), '9:43': () => import('./m-clock') };
+export const LOAD: Record<string, () => Promise<{ default: Mission }>> = { '7:12': () => import('./m-bridge'), '7:47': () => import('./m-sub'), '7:60': () => import('./m-lever'), '8:7': () => import('./m-heat'), '8:37': () => import('./m-ohm'), '8:62': () => import('./m-lens'), '9:5': () => import('./m-train'), '9:30': () => import('./m-sat'), '9:43': () => import('./m-clock'), '10-zhmb-3:68': () => import('./m-beacon'), '10-zhmb-3:86': () => import('./m-beam'), '11-zhmb-3:53': () => import('./m-lake'), '11-zhmb-3:72': () => import('./m-dose') };
+/** Сол тақырып басқа бағытта: миссия бірдей, үй тапсырмасы сол бағыттікі */
+const same = (k: string, of: string, home?: Mission['home']) => { const f = LOAD[of]; LOAD[k] = home ? () => f().then((m) => ({ default: { ...m.default, home } })) : f; };
+same('10-zhmb-2:44', '10-zhmb-3:68'); same('10-kgb-2:41', '10-zhmb-3:68'); same('10-zhmb-2:55', '10-zhmb-3:86'); same('11-kgb-1:15', '11-zhmb-3:53'); same('11-kgb-2:41', '11-zhmb-3:72'); same('11-kgb-1:22', '11-zhmb-3:72');
+same('10-kgb-2:56', '10-zhmb-3:86', [['§47; 3 есеп.', '§47; 3 задачи.'], ['Батарея-магнит-сымнан біртұйықты қозғалтқыш жасау.', 'Сделать простейший двигатель из батарейки, магнита и провода.'], ['Электрокөлік қозғалтқыштары туралы.', 'О двигателях электромобилей.']]);
 const sp: S2 = ['Жылдамдық', 'Скорость'], ms: S2 = ['Масса', 'Масса'], add = (k: string, title: S2, labs: [S2, S2], act: S2) => { MISSIONS[k] = mission(k, title, labs, act, LOAD[k]); };
 export const MISSIONS: Record<string, ReturnType<typeof mission>> = {};
 add('7:12', ['Көтергіш көпір', 'Разводной мост'], [['Уақыт', 'Время'], sp], ['Жолға шығу', 'В путь']);
@@ -19,4 +23,8 @@ add('8:62', ['Жайлаудағы кино', 'Кино на джайлау'], [
 add('9:5', ['Пойызды тоқтат', 'Останови поезд'], [sp, ['Үдеу', 'Ускорение']], ['Тоқтату', 'Остановка']);
 add('9:30', ['Төрт серік', 'Четыре спутника'], [sp, ['Ғаламшар', 'Планета']], ['Ұшыру', 'Запуск']);
 add('9:43', ['Мұнара сағаты', 'Башенные часы'], [['Ұзындық', 'Длина'], ms], ['Іске қосу', 'Пуск']);
+for (const k of ['10-zhmb-3:68', '10-zhmb-2:44', '10-kgb-2:41']) add(k, ['Асудағы шамшырақ', 'Маяк на перевале'], [['Сыртқы кедергі', 'Внешнее сопротивление'], ['Ішкі кедергі', 'Внутреннее сопротивление']], ['Шамшырақ', 'Маяк']);
+for (const k of ['10-zhmb-3:86', '10-zhmb-2:55', '10-kgb-2:56']) add(k, ['Шоғырды бұр', 'Поверни пучок'], [['Магнит өрісі', 'Магнитное поле'], sp], ['Шоғырды қосу', 'Пуск пучка']);
+for (const k of ['11-zhmb-3:53', '11-kgb-1:15']) add(k, ['Көлдегі сахна', 'Сцена на озере'], [['Бұрыш', 'Угол'], ['Тереңдік', 'Глубина']], ['Шамды жағу', 'Включаем свет']);
+for (const k of ['11-zhmb-3:72', '11-kgb-2:41', '11-kgb-1:22']) add(k, ['Емге үлгер', 'Успей к лечению'], [['Уақыт', 'Время'], ['Период', 'Период']], ['Жеткізу', 'Доставка']);
 export const missionOf = (v: string, n: number) => MISSIONS[`${v}:${n}`] || null;
