@@ -5,17 +5,19 @@ import { CONFIG } from '../lib/config';
 import { accountFn, authError, sb } from '../lib/data';
 import { Note, PasswordInput, Segmented } from '../ui/kit';
 import { L } from '../lib/i18n';
+import { useFreeOffer } from '../lib/free';
 
 const toEmail = (login: string) => { const l = login.trim().toLowerCase(); return l.includes('@') ? l : l + CONFIG.loginDomain; };
 
 /** Кіру және тіркелу (кабинетке кірмеген мұғалім /app бетінде осыны көреді) */
 export function AuthView() {
+  const offer = useFreeOffer();
   const [tab, setTab] = useState<'login' | 'signup'>(() => (/[?&]signup/.test(location.search) ? 'signup' : 'login'));
   return (
     <section className="auth page-enter">
       <div className="auth__head">
         <h1 className="t-title">{L('Мұғалім кабинеті', 'Кабинет учителя')}</h1>
-        <p>{L('ҚМЖ, презентация, жұмыс парағы және интерактивті тақта. Тіркелгеннен кейін 3 күн бәрі тегін.', 'КСП, презентации, рабочие листы и интерактивная доска. После регистрации 3 дня всё бесплатно.')}</p>
+        <p>{L('ҚМЖ, презентация, жұмыс парағы, БЖБ/ТЖБ және сабақ өткізетін тақта.', 'КСП, презентации, рабочие листы, СОР/СОЧ и доска для ведения урока.')} {offer.title}</p>
       </div>
       {CONFIG.googleLogin && <Google />}
       <Segmented label={L('Кіру немесе тіркелу', 'Вход или регистрация')} large value={tab} onChange={setTab} items={[{ value: 'login', label: L('Кіру', 'Вход') }, { value: 'signup', label: L('Тіркелу', 'Регистрация') }]} />

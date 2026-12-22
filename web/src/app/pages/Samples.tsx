@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CONFIG, VARIANT } from '../lib/config';
+import { VARIANT } from '../lib/config';
 import { findRow, range, rowNow, usePrices } from '../lib/pricing';
 import { money, type Kind } from '../lib/data';
 import { IcChevronL, IcChevronR } from '../ui/icons';
 import { Segmented } from '../ui/kit';
 import { Footer, Nav } from '../ui/Layout';
 import { L } from '../lib/i18n';
+import { useFreeOffer } from '../lib/free';
 
 type Page = [string, number, number];
 interface File { file: string; name: string; size: number; pages: Page[] }
@@ -19,6 +20,7 @@ const fromHash = () => { const m = location.hash.match(/^#g(\d+)$/); return m ? 
 
 /** /samples — тіркелусіз тегін үлгілер: әр сыныптан бір сабақ */
 export default function Samples() {
+  const offer = useFreeOffer();
   const prices = usePrices();
   const [all, setAll] = useState<Sample[] | null>(null);
   const [err, setErr] = useState(false);
@@ -66,10 +68,9 @@ export default function Samples() {
         )}
 
         <section className="cta-end">
-          <h2 className="t-title">{L('Ұнады ма? 3 күн тегін.', 'Понравилось? 3 дня бесплатно.')}</h2>
-          {L(<p className="t-sub">Тіркелсеңіз, 3 күн бойы барлық сыныптың материалдары мен интерактивті тақта ашық. Тегін кезеңде {CONFIG.trialFiles} файл жүктеуге болады. Кейін: айына бір сыныпқа {money(range(prices, 'month', [7]).min)}; жылына 7–9-сынып {money(range(prices, 'year', [7]).min)}, 10–11-сынып {money(range(prices, 'year', [10]).min)}{rowNow(findRow(prices, 'year', 0)).now != null && <>, барлық сынып бірге {money(rowNow(findRow(prices, 'year', 0)).now!)}</>}.</p>,
-            <p className="t-sub">После регистрации 3 дня открыты материалы всех классов и интерактивная доска. В бесплатный период можно скачать {CONFIG.trialFiles} файлов. Далее: {money(range(prices, 'month', [7]).min)} в месяц за класс; в год 7–9 класс — {money(range(prices, 'year', [7]).min)}, 10–11 класс — {money(range(prices, 'year', [10]).min)}{rowNow(findRow(prices, 'year', 0)).now != null && <>, все классы вместе — {money(rowNow(findRow(prices, 'year', 0)).now!)}</>}.</p>)}
-          <Link className="btn btn--lg btn--primary" to="/app?signup">{L('3 күн тегін бастау', 'Начать 3 дня бесплатно')}</Link>
+          <h2 className="t-title">{L('Ұнады ма?', 'Понравилось?')} {offer.title}</h2>
+          <p className="t-sub">{offer.text} {L('Кейін: айына бір сыныпқа', 'Далее: в месяц за класс')} {money(range(prices, 'month', [7]).min)}; {L('жылына 7–9-сынып', 'в год 7–9 класс —')} {money(range(prices, 'year', [7]).min)}, {L('10–11-сынып', '10–11 класс —')} {money(range(prices, 'year', [10]).min)}{rowNow(findRow(prices, 'year', 0)).now != null && <>, {L('барлық сынып бірге', 'все классы вместе —')} {money(rowNow(findRow(prices, 'year', 0)).now!)}</>}.</p>
+          <Link className="btn btn--lg btn--primary" to="/app?signup">{offer.cta}</Link>
           <p className="t-small">{L('Үлгілерді өз сабағыңызда еркін қолдана беріңіз. Ақылы материалдарды таратуға рұқсат жоқ.', 'Образцы можно свободно использовать на своих уроках. Распространять платные материалы запрещено.')}</p>
         </section>
       </main>

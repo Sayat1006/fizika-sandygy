@@ -56,7 +56,7 @@
 .cta-end .t-sub { max-width: 40ch; }
 
 /* — 404 — */
-.notfound { display: grid; justify-items: center; gap: 14px; text-align: center; padding-block: 20vh; }
+.notfound { display: grid; justify-items: center; align-content: center; gap: 14px; text-align: center; padding-block: 12vh; }
 
 /* — әкімші — */
 .adm { padding-bottom: var(--s-8); }
