@@ -1,31 +1,17 @@
 /* ═══ Басты бет: көрме және бөлімдер ═══ */
-.show, .course { display: grid; justify-items: center; gap: 14px; text-align: center; padding-block: clamp(48px, 8vh, 96px); }
+.show { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; text-align: center; padding-block: var(--lp-gap); }
 .show__bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; margin-top: 10px; max-width: 100%; }
-.show__stage { width: 100%; padding: clamp(14px, 2.6vw, 32px); border-radius: var(--r-xl); background: var(--bg-2); display: grid; gap: 16px; }
-.show__topic { font-size: 17px; } .show__topic b { font-weight: 600; }
+.show__stage { width: min(100%, 880px); padding: clamp(14px, 2.6vw, 32px); border-radius: var(--r-xl); background: var(--bg-2); display: grid; gap: 16px; }
+.show__topic { margin: 0; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; font-size: 17px; } .show__topic span { color: var(--fg-2); } .show__topic b { font-weight: 600; }
+.show__nav { flex: none; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.show__nav button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--bg); color: var(--fg); cursor: pointer; } .show__nav button:hover { background: var(--bg-3); } .show__nav svg { width: 20px; height: 20px; }
 .show__slide { position: relative; }
 .show__slide > img { display: block; width: 100%; height: auto; border-radius: 14px; background: #fff; box-shadow: var(--shadow-2); animation: show-in 0.45s var(--out); }
 @keyframes show-in { from { opacity: 0; transform: scale(0.985); } }
-.show__nav { position: absolute; top: 50%; left: 14px; width: 48px; height: 48px; margin-top: -24px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(28, 28, 30, 0.78); color: #fff; cursor: pointer; transition: background var(--d-1); }
-.show__nav:hover { background: #1c1c1e; } .show__nav--r { left: auto; right: 14px; } .show__nav svg { width: 22px; height: 22px; }
-.show__film { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
-.show__film button { padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; opacity: 0.6; transition: opacity var(--d-1), box-shadow var(--d-1); }
-.show__film button:hover { opacity: 1; } .show__film button[aria-current="true"] { opacity: 1; box-shadow: 0 0 0 3px var(--accent); }
-.show__film img { display: block; width: 100%; height: auto; }
 .show__docs { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(10px, 2vw, 24px); }
 .show__docs img { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; box-shadow: var(--shadow-2); animation: show-in 0.45s var(--out); }
-.course__grid { width: 100%; margin-top: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; text-align: left; }
-.course__tile { overflow: hidden; border-radius: var(--r-l); background: var(--fam-solid); color: #fff; }
-.course__tile img { display: block; width: 100%; height: auto; aspect-ratio: 500 / 434; }
-.course__tile > div { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; padding: 16px 20px 18px; }
-.course__tile .famic { width: 30px; height: 30px; grid-row: span 2; }
-.course__tile h3 { font-size: 20px; line-height: 1.2; } .course__tile p { font-size: 15px; } .course__tile p span { white-space: nowrap; }
 @media (max-width: 760px) {
   .show__bar .seg { width: 100%; } .show__bar .seg button { flex: 1; padding-inline: 4px; }
-  .show__stage { padding: 12px; } .show__film { gap: 6px; } .show__film button { border-radius: 6px; }
-  /* телефонда батырмалар слайдтың астында тұрады, мәтінді жаппайды */
-  .show__slide { padding-bottom: 54px; } .show__nav { width: 44px; height: 44px; top: auto; bottom: 0; margin: 0; left: calc(50% - 54px); } .show__nav--r { left: auto; right: calc(50% - 54px); }
-  .course__grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .course__tile > div { display: block; padding: 12px 14px 14px; } .course__tile .famic { width: 24px; height: 24px; } .course__tile h3 { font-size: 16px; } .course__tile p { font-size: 13.5px; }
+  .show__stage { padding: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .show__slide > img, .show__docs img { animation: none; } }
