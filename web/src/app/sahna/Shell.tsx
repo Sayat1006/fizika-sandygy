@@ -13,14 +13,14 @@ const Ctx = createContext<Engine<unknown> | null>(null);
 
 export default function Shell<A>({ make, steps, names, i, onI, embedded, lesson }: SceneProps & { make: () => Stage<A>; steps: Step<A>[]; names: [string, string][] }) {
   const host = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), veil = useRef<HTMLDivElement>(null);
-  const [e, setE] = useState<Engine<A> | null>(null), [bad, setBad] = useState(false);
+  const [e, setE] = useState<Engine<A> | null>(null), [bad, setBad] = useState(false), [poor, setPoor] = useState(false);
   const n = Math.min(steps.length - 1, Math.max(0, i)), S = steps[n], first = useRef(true);
   useEffect(() => {
     let x: Engine<A>; const c = cv.current!;
     try { x = new Engine(make, host.current!, c, veil.current!); } catch { setBad(true); return; }
     const lost = (ev: Event) => { ev.preventDefault(); setBad(true); }; c.addEventListener('webglcontextlost', lost);
     if (location.search.includes('dbg')) (window as unknown as { __s: unknown }).__s = x;
-    first.current = true; x.to(steps[n].cam, true); x.start(); setE(x);
+    first.current = true; x.to(steps[n].cam, true); x.onPoor = () => setPoor(true); x.start(); setE(x);
     return () => { c.removeEventListener('webglcontextlost', lost); x.dispose(); setE(null); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!e) return; if (first.current) { first.current = false; return; } e.to(S.cam); }, [e, n]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -42,6 +42,7 @@ export default function Shell<A>({ make, steps, names, i, onI, embedded, lesson 
       <canvas ref={cv} aria-hidden /><div className="sx-veil" ref={veil} /><div className="sx-shade" />
       {!embedded && <header className="sx-top"><Link to="/" aria-label={L('Сабақтас — басты бет', 'Сабақтас — главная')}><Mark /><span>Сабақтас</span></Link><button type="button" onClick={full}>{L('Толық экран', 'Полный экран')}</button></header>}
       {e && <Ctx.Provider value={e as Engine<unknown>}><S.View key={n} api={e.api} lesson={lesson} next={() => onI(Math.min(steps.length - 1, n + 1))} /></Ctx.Provider>}
+      {poor && <p className="sx-poor" role="status">{embedded ? L('Бұл тақтада сахна баяу жүреді. Төменгі панельден «Слайд» таңдауға болады.', 'На этой доске сцена идёт медленно. Внизу можно выбрать «Слайды».') : L('Бұл құрылғыда сахна баяу жүреді.', 'На этом устройстве сцена идёт медленно.')}<button type="button" onClick={() => setPoor(false)}>{L('Жабу', 'Закрыть')}</button></p>}
       {!embedded && <nav className="sx-nav" aria-label={L('Сабақ қадамдары', 'Шаги урока')}>
         <button type="button" onClick={() => onI(n - 1)} disabled={n === 0} aria-label={L('Алдыңғы қадам', 'Предыдущий шаг')}><IcChevronL /></button>
         <ol>{names.map((s, k) => <li key={s[0]}><button type="button" aria-current={k === n ? 'step' : undefined} className={k < n ? 'done' : ''} onClick={() => onI(k)}><i /><span>{L(...s)}</span></button></li>)}</ol>

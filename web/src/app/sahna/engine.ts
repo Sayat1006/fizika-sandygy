@@ -5,6 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Dots } from './gfx';
+import { LEVELS, Pace, ratio, recall, remember } from './quality';
 
 export type V3 = [number, number, number];
 export type Fx = Record<string, number>;
@@ -25,7 +26,7 @@ export class Engine<A> {
   private world = ''; private legs: { w: string; a: [THREE.Vector3, THREE.Vector3]; b: [THREE.Vector3, THREE.Vector3]; d: number }[] = []; private lt = 0;
   private pos = new THREE.Vector3(); private at = new THREE.Vector3(); private shift = 0; private down = 0; private shot!: Shot;
   private f: Fx = {}; private settle = 0;
-  private labels = new Map<string, HTMLElement>(); private raf = 0; private last = 0; private t = 0; private slow = 0; private dpr = Math.min(devicePixelRatio || 1, 2); private useBloom = true; private portrait = false;
+  private labels = new Map<string, HTMLElement>(); private raf = 0; private last = 0; private t = 0; private pace = new Pace(recall()); private dpr = 1; private frames = 0; /** ең жеңіл деңгейде де баяу жүріп тұр */ onPoor?: () => void; private portrait = false;
   private subs = new Set<() => void>(); /** әр кадрда шақырылады; қайтарғаны — тоқтату */ each(f: () => void) { this.subs.add(f); return () => { this.subs.delete(f); }; } private ro: ResizeObserver; private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor(make: () => Stage<A>, private host: HTMLElement, canvas: HTMLCanvasElement, private veil: HTMLElement) {
@@ -39,10 +40,10 @@ export class Engine<A> {
     }
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.comp = new EffectComposer(this.r, rt);
     this.pass = new RenderPass(Object.values(this.scenes)[0], this.cam); this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.2, 0.55, 1.15); this.comp.addPass(this.pass); this.comp.addPass(this.bloom); this.comp.addPass(new OutputPass());
-    this.ro = new ResizeObserver(() => this.size()); this.ro.observe(host); this.size();
+    this.level(); this.ro = new ResizeObserver(() => this.size()); this.ro.observe(host); this.size();
   }
   private size() {
-    const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight); this.portrait = w / h < 0.95;
+    const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight); this.portrait = w / h < 0.95; this.dpr = ratio(devicePixelRatio || 1, w, h, this.pace.lv);
     this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.comp.setPixelRatio(this.dpr); this.comp.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     for (const d of this.dots) d.mat.uniforms.h.value = h * this.dpr;
     if (this.shot) this.go(this.shot, true);
@@ -61,13 +62,14 @@ export class Engine<A> {
     else { const o = v(this.worlds[this.world].door!), i = v(this.worlds[s.w].door!); this.legs = [{ w: this.world, a: cur, b: o, d: 1.9 }, { w: s.w, a: i, b, d: 2.5 }]; }
   }
   bind(name: string, el: HTMLElement) { this.labels.set(name, el); return () => { if (this.labels.get(name) === el) this.labels.delete(name); }; }
-  start() { this.last = performance.now(); const loop = (n: number) => { this.raf = requestAnimationFrame(loop); const raw = (n - this.last) / 1000; this.last = n; if (document.hidden) return; this.adapt(raw); this.frame(Math.min(0.05, raw)); }; this.raf = requestAnimationFrame(loop); }
-  /** Әлсіз тақта: алдымен айқындық, кейін жарқыл азаяды */
+  start() { this.last = performance.now(); const loop = (n: number) => { this.raf = requestAnimationFrame(loop); const raw = (n - this.last) / 1000; this.last = n; if (document.hidden) return; this.adapt(raw); this.frame(Math.min(0.1, raw)); }; this.raf = requestAnimationFrame(loop); }
+  /** Әлсіз тақта: деңгейлер quality.ts-те */
   private adapt(dt: number) {
-    if (dt > 0.5) return; this.slow = this.slow * 0.97 + (dt > 1 / 32 ? 0.03 : 0);
-    if (this.slow > 0.6 && this.t > 1.5) { this.slow = 0; if (this.dpr > 0.8) { this.dpr = Math.max(0.75, this.dpr * 0.75); this.size2(); } else if (this.useBloom) { this.useBloom = false; this.bloom.enabled = false; } }
+    if (this.pace.feed(dt)) { remember(this.pace.lv); this.level(); this.size2(); }
+    if (this.pace.poor && this.onPoor) { this.onPoor(); this.onPoor = undefined; }
   }
-  private size2() { const w = this.host.clientWidth, h = this.host.clientHeight; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.comp.setPixelRatio(this.dpr); this.comp.setSize(w, h); for (const d of this.dots) d.mat.uniforms.h.value = h * this.dpr; }
+  private level() { const l = LEVELS[this.pace.lv]; this.bloom.enabled = l.bloom; for (const t of [this.comp.renderTarget1, this.comp.renderTarget2]) if (t.samples !== l.aa) { t.samples = l.aa; t.dispose(); } }
+  private size2() { const w = this.host.clientWidth, h = this.host.clientHeight; this.dpr = ratio(devicePixelRatio || 1, w, h, this.pace.lv); this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.comp.setPixelRatio(this.dpr); this.comp.setSize(w, h); for (const d of this.dots) d.mat.uniforms.h.value = h * this.dpr; }
   frame(dt: number) {
     this.t += dt; const g = this.legs[0]; let veil = 0;
     if (g) {
@@ -83,7 +85,7 @@ export class Engine<A> {
     this.cam.updateMatrixWorld();
     const W = this.worlds[this.world], sc = this.scenes[this.world]; W.update(this.t, dt, this.f, this.cam);
     // көлеңке: қозғалатын заты жоқ әлемде тек сахна ашылғанда және камера жеткенде есептеледі, әлсіз тақтаға жеңіл
-    this.settle = this.legs.length ? 3 : Math.max(0, this.settle - 1); this.r.shadowMap.needsUpdate = W.shadows === 'live' || (W.shadows === 'once' && (this.t < 0.5 || (this.settle > 0 && (this.lt > 0.9 || !this.legs.length))));
+    this.settle = this.legs.length ? 3 : Math.max(0, this.settle - 1); this.r.shadowMap.needsUpdate = (W.shadows === 'live' && (this.frames++ % LEVELS[this.pace.lv].sh === 0 || this.legs.length > 0)) || (W.shadows === 'once' && (this.t < 0.5 || (this.settle > 0 && (this.lt > 0.9 || !this.legs.length))));
     this.pass.scene = sc; this.comp.render(dt);
     const A = W.anchors, v = new THREE.Vector3(), calm = this.legs.length === 0 || (this.legs.length === 1 && this.lt > 0.8);
     this.labels.forEach((el, n) => { const a = A[n]; if (!a) { el.style.opacity = '0'; return; } v.copy(a).project(this.cam); const ok = calm && v.z < 1; el.style.opacity = ok ? '1' : '0'; el.style.pointerEvents = ok ? '' : 'none'; el.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px)`; });

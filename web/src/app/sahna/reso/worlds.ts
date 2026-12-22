@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { V3 } from '../engine';
+import { person } from '../people';
 import { box, canvasTex, lathe, mesh, rnd, std, wood } from '../gfx';
 import { gain, osc, period } from './physics';
 
@@ -9,12 +10,6 @@ const cyl = (r: number, m: THREE.Material, n = 12) => mesh(new THREE.CylinderGeo
 const sky = (a: string, b: string, y: number, z: number) => mesh(new THREE.PlaneGeometry(260, 110), new THREE.ShaderMaterial({ depthWrite: false, uniforms: { a: { value: new THREE.Color(a) }, b: { value: new THREE.Color(b) } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 a,b;varying vec2 v;void main(){gl_FragColor=vec4(mix(a,b,smoothstep(.3,.8,v.y)),1.);}' }), 0, y, z, false);
 const grass = (n: number, a = '#5f8a3e') => canvasTex(512, 512, (c) => { c.fillStyle = a; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 2600; i++) { c.fillStyle = i % 3 ? '#4d7532' : '#7aa552'; c.globalAlpha = 0.4; c.fillRect(rnd() * 512, rnd() * 512, 2, 7); } }, n, n);
 const pine = (g: THREE.Group, x: number, y: number, z: number, s: number) => { const t = new THREE.Group(); t.position.set(x, y, z); t.scale.setScalar(s); t.add(mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.9, 10), std('#4a3324', 0.9), 0, 0.4, 0)); for (let i = 0; i < 4; i++) t.add(mesh(new THREE.ConeGeometry(1.05 - i * 0.22, 1.15, 14), std(i % 2 ? '#2d5c40' : '#275238', 0.9), 0, 1.2 + i * 0.62, 0)); g.add(t); };
-/** Қарапайым адам: аяқ-қолы бұрышпен қозғалады */
-function person(shirt: string, pants: string, hat?: string) {
-  const g = new THREE.Group(), sk = std('#c98d62', 0.6), s = std(shirt, 0.75), p = std(pants, 0.8), b = std('#1c1f27', 0.6); g.add(mesh(new THREE.CapsuleGeometry(0.2, 0.42, 8, 20), s, 0, 1.18, 0), mesh(new THREE.SphereGeometry(0.17, 24, 18), sk, 0, 1.76, 0)); g.add(mesh(new THREE.SphereGeometry(0.185, 24, 14, 0, 7, 0, 1.4), std(hat || '#2a1c14', 0.8), 0, 1.79, 0)); const lim = (x: number, y: number, r: number, l: number, m: THREE.Material, end: THREE.Material, foot: boolean) => { const q = new THREE.Group(); q.position.set(0, y, x); q.add(mesh(new THREE.CapsuleGeometry(r, l, 6, 14), m, 0, -l / 2, 0), foot ? box(0.27, 0.1, 0.14, end, 0.05, -l - 0.1, 0) : mesh(new THREE.SphereGeometry(r * 1.05, 14, 10), end, 0, -l - 0.07, 0)); g.add(q); return q; };
-  return { g, l: [lim(-0.11, 0.86, 0.095, 0.66, p, b, true), lim(0.11, 0.86, 0.095, 0.66, p, b, true)], a: [lim(-0.27, 1.42, 0.07, 0.5, s, sk, false), lim(0.27, 1.42, 0.07, 0.5, s, sk, false)] };
-}
-
 /* ── Таудағы аспалы көпір, үстінде топ өтіп барады */
 export function buildBridge() {
   const g = new THREE.Group(); g.add(sky('#ffd9a8', '#5f9fe0', 24, -80)); const mt = (z: number, h: number, c: string, sd: number) => { const s = new THREE.Shape(); s.moveTo(-90, -20); for (let i = 0; i <= 36; i++) s.lineTo(-90 + i * 5, h * (0.35 + 0.65 * Math.abs(Math.sin(i * 1.7 + sd) * Math.cos(i * 0.6 + sd)))); s.lineTo(90, -20); g.add(mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: c }), 0, 0, z, false)); }; mt(-70, 24, '#8fa9cf', 1); mt(-55, 16, '#6485ad', 2.4); mt(-42, 9, '#456c7c', 4);
