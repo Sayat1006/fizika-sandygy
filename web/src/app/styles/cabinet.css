@@ -472,3 +472,18 @@ html[data-mode="class"] { --ok: #3ddc84; --warn-bg: #2a1f0e; --warn: #ffb340; }
 @media (max-width: 700px) { .aic-fab { width: 50px; height: 50px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); } .cab { padding-bottom: 88px; } }
 .aic-fab.is-away { opacity: 0; pointer-events: none; transform: translateY(20px); }
 @media (prefers-reduced-motion: reduce) { .aic-fab.is-away { transform: none; } }
+
+/* — сабақ суреттері, бөлім түстері, оқу жылының барысы — */
+.thumb { flex: none; width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: var(--fam-bg); color: var(--fam); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; } .thumb .famic { width: 24px; height: 24px; }
+.card__date { width: 72px; } .card__date .thumb { width: 72px; height: 72px; margin-top: 10px; border-radius: 14px; }
+.card__fam { justify-self: start; margin: -4px 0 6px; padding: 3px 10px; border-radius: 99px; background: var(--fam-bg); color: var(--fam); font-size: 13px; font-weight: 600; line-height: 1.35; }
+.topics__bol--fam { display: flex; align-items: center; gap: 8px; color: var(--fam); font-size: 13px; text-transform: none; letter-spacing: 0; } .topics__bol--fam::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--fam); }
+.topic__head .thumb { width: 44px; height: 44px; } .topic__head { padding-block: 12px; } .topic__n { text-align: right; }
+.yb { display: grid; gap: 7px; margin: 4px 0 2px; } .yb__t { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--fg-2); } .yb__t b { color: var(--fg); font-weight: 600; }
+.yb__bar { display: flex; gap: 2px; height: 10px; } .yb__bar span { flex-basis: 0; min-width: 0; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--fam) 24%, var(--bg)); } .yb__bar i { display: block; height: 100%; background: var(--fam); }
+.yb__bar span:first-child { border-radius: 99px 3px 3px 99px; } .yb__bar span:last-child { border-radius: 3px 99px 99px 3px; }
+.tdy__row .thumb { width: 56px; height: 56px; }
+@media (max-width: 600px) { .card__date { width: 56px; } .card__date .thumb { width: 56px; height: 56px; } .topic__head .thumb { width: 40px; height: 40px; border-radius: 10px; } }
+@media (max-width: 560px) { .tdy__row > .thumb { flex: none; } .tdy__row .thumb + span { flex-basis: 0; } }
+.card__body { align-content: start; }

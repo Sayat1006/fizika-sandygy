@@ -21,6 +21,7 @@ export default function My() {
       <header className="page-head">
         <p className="eyebrow">Оқушы кабинеті</p>
         <h1>Менің тәжірибелерім</h1>
+        <p><Link to="/results">Нәтижелерім</Link></p>
       </header>
       <section className="form-row card">
         <label className="field"><span>Аты-жөні</span><input value={profile.name} onChange={(e) => setProfile({ name: e.target.value })} placeholder="Аты Тегі" /></label>

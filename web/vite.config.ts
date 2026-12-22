@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -41,8 +41,9 @@ function precache(): Plugin {
     generateBundle(_o, bundle) {
       const chunks = Object.values(bundle).filter((c) => c.type === 'chunk') as Chunk[];
       const fonts = fontUrls();
+      const labPics = readdirSync(resolve(import.meta.dirname, '../public/lab-img')).map((f) => '/lab-img/' + f); // тәжірибе суреттері
       const lab = chunks.find((c) => c.isEntry && c.name === 'lab');
-      if (lab) this.emitFile({ type: 'asset', fileName: 'lab-precache.json', source: pack(bundle, closure(bundle, [{ file: lab.fileName, deep: true }]), ['/lab', '/assets/fonts.css', '/assets/lab-favicon.svg', ...fonts]) });
+      if (lab) this.emitFile({ type: 'asset', fileName: 'lab-precache.json', source: pack(bundle, closure(bundle, [{ file: lab.fileName, deep: true }]), ['/lab', '/assets/fonts.css', '/assets/lab-favicon.svg', ...labPics, ...fonts]) });
       const main = chunks.find((c) => c.isEntry && c.name === 'main');
       const page = (re: RegExp) => chunks.filter((c) => c.facadeModuleId && re.test(c.facadeModuleId)).map((c) => ({ file: c.fileName, deep: true }));
       if (main) this.emitFile({ type: 'asset', fileName: 'app-precache.json', source: pack(bundle,

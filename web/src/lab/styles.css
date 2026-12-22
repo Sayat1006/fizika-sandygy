@@ -1,4 +1,4 @@
-/* ═══════════ PHYSICS LAB 3D — дизайн жүйесі ═══════════ */
+/* ═══════════ 3D зертхана — дизайн жүйесі ═══════════ */
 :root {
   /* «Сабақтас» дизайн токендерімен үйлестірілген */
   --bg: #ffffff;
@@ -10,6 +10,7 @@
   --line: #e8e8ed;
   --accent: #0071e3;
   --accent-soft: #e8f2fd;
+  --f-mech: #1d63d8; --f-heat: #c43e14; --f-elec: #8f5a06; --f-wave: #0f766e; --f-atom: #b4185a; /* бөлім түстері: app/styles/tokens.css-пен бірдей */
   --violet: #7957d5;
   --success: #248a3d;
   --warning: #b25000;
@@ -31,6 +32,7 @@
   --line: #2c2c2e;
   --accent: #2997ff;
   --accent-soft: #0e2238;
+  --f-mech: #7db0ff; --f-heat: #ff9670; --f-elec: #f0bd4f; --f-wave: #55d0c2; --f-atom: #ff86b6;
   --violet: #9c7df0;
   --success: #30d158;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
@@ -58,17 +60,16 @@ sub { font-size: 0.7em; }
 
 /* ── Жоғарғы панель ── */
 .topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 1rem; height: 60px; padding: 0 clamp(16px, 3vw, 32px); background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px); border-bottom: 1px solid var(--line); }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 650; letter-spacing: 0.01em; white-space: nowrap; font-size: 0.95rem; }
-.brand:hover { text-decoration: none; }
-.brand svg { width: 28px; height: 28px; }
-.brand b { color: var(--accent); }
+.brand { display: flex; align-items: center; gap: 12px; white-space: nowrap; font-weight: 600; font-size: 1rem; }
+.brand a { display: flex; align-items: center; gap: 8px; color: var(--text); } .brand a:hover { text-decoration: none; color: var(--accent); }
+.brand svg { width: 24px; height: 24px; }
+.brand a + a { padding-left: 12px; border-left: 1px solid var(--line); color: var(--muted); font-weight: 500; }
 .mainnav { display: flex; gap: 2px; margin-inline: auto; overflow-x: auto; scrollbar-width: none; }
 .mainnav a { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; color: var(--muted); font-size: 0.86rem; font-weight: 500; white-space: nowrap; }
 .mainnav a:hover { color: var(--text); text-decoration: none; }
 .mainnav a.active { color: var(--text); background: var(--surface-2); }
 .mainnav svg { display: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tools { display: flex; align-items: center; gap: 6px; }
-.tools .back { font-size: 0.8rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .tools select { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 10px; font-size: 0.78rem; font-weight: 600; }
 .icon-btn { width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); display: inline-grid; place-items: center; font-size: 1rem; line-height: 1; flex: none; }
 .icon-btn:hover { background: var(--surface-2); }
@@ -136,15 +137,20 @@ main { min-height: calc(100vh - 140px); }
 .grade span { color: var(--muted); font-size: 0.85rem; }
 
 .lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.pic { display: block; margin: -20px -20px 10px; aspect-ratio: 3 / 2; overflow: hidden; border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; background: color-mix(in srgb, var(--hue) 14%, var(--surface)); border-bottom: 4px solid var(--hue); }
+.pic svg { display: block; width: 34%; height: 100%; margin: auto; color: var(--hue); }
+.pic img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s var(--out); }
+.lab-card:hover .pic img, .xcard:hover .pic img { transform: scale(1.04); }
+:root[data-theme='dark'] .pic img { filter: brightness(0.86); }
+.site-footer a { margin-left: 14px; }
 .lab-card, .xcard { display: flex; flex-direction: column; gap: 6px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
 .lab-card:hover, .xcard:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--hue) 40%, var(--line)); text-decoration: none; }
 .lab-no { font-size: 0.78rem; font-weight: 650; color: var(--hue); font-variant-numeric: tabular-nums; }
 .lab-card strong { font-size: 1.02rem; letter-spacing: -0.01em; }
-.lab-card > span:not(.lab-no) { color: var(--muted); font-size: 0.86rem; flex: 1; }
+.lab-card > span:not(.pic) { color: var(--muted); font-size: 0.86rem; flex: 1; }
 .lab-card em, .lab-row em, .list em { font-style: normal; font-size: 0.76rem; font-weight: 600; color: var(--muted); }
 em.ok { color: var(--success) !important; }
 .xgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-.xcard { border-top: 3px solid var(--hue); }
 .xcard-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 0.76rem; font-weight: 600; color: var(--muted); }
 .xcard-meta em { font-style: normal; color: var(--accent); }
 .xcard strong { font-size: 1.08rem; letter-spacing: -0.015em; line-height: 1.25; }
@@ -368,13 +374,14 @@ input[type='range'] { width: 100%; accent-color: var(--accent); height: 24px; ma
   .topbar { height: 54px; }
   .mainnav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 60; margin: 0; justify-content: space-around; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
   .mainnav { overflow: hidden; gap: 0; }
-  .mainnav a { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; padding: 6px 2px; font-size: 0.58rem; border-radius: 10px; }
+  .mainnav a { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; padding: 6px 2px; font-size: 0.75rem; border-radius: 10px; }
+  .brand a:first-child span { display: none; }
+  .lab-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .lab-card { padding: 14px; } .lab-card .pic { margin: -14px -14px 8px; } .lab-card strong { font-size: 0.95rem; } .lab-card > span:not(.pic) { display: none; }
   .mainnav a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .lab-hint { border-radius: 14px; width: max-content; font-size: 0.78rem; }
   .mainnav svg { display: block; }
   .tools { margin-left: auto; }
-  .tools .back { display: none; }
-  .site-footer { padding-bottom: 90px; }
+    .site-footer { padding-bottom: 90px; }
   .exp-nav { bottom: 62px; }
   .exp { padding-bottom: 170px; }
   .two, .split { grid-template-columns: 1fr; }

@@ -5,7 +5,7 @@ import type { Room } from '../../lib/room';
 import type { RemoteHost } from '../../lib/remote';
 import type { ClassRow } from '../../lib/school';
 import {
-  answerOf, buildReport, makeTeams, peopleOf, stageAt, stageByTime, teamScore, wayOf,
+  TEAM_COLORS, answerOf, buildReport, makeTeams, peopleOf, stageAt, stageByTime, teamScore, wayOf,
   type CardAnswers, type ReportData, type Student, type Team,
 } from '../../lib/lesson';
 import type { LiveQuestion, SlideQ } from '../../lib/question';
@@ -96,6 +96,14 @@ export function useLesson(key: string, deck: DeckData | null, path: PathStage[] 
   /* командалар */
   const teams = run?.teams || null;
   const scores = useMemo(() => teams?.map((t) => teamScore(t, asked.filter((x) => x.src === 'game'), people, phones, cards)) || [], [teams, asked, people, phones, cards]);
+  // Жарыста жауап ашылғанда команда ұпайлары оқушылардың телефонына да барады
+  useEffect(() => {
+    const s = showR.current;
+    if (!s?.reveal || s.kind !== 'game' || !teams || !room?.s) return;
+    const who: Record<string, number> = {};
+    teams.forEach((t, i) => people.forEach((p) => { if (t.ids.includes(p.id)) p.phone?.forEach((id) => { who[id] = i; }); }));
+    put({ ...live(s.qs[s.at], false, true), race: { teams: teams.map((t, i) => [t.name, scores[i], TEAM_COLORS[i]]), who } });
+  }, [show?.at, show?.reveal, scores.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const setTeams = (n: number) => setRun((r) => ({ ...r, teams: n ? makeTeams(n, people) : null }));
   const bonus = (k: number, d: number) => setRun((r) => ({ ...r, teams: r.teams?.map((t, i) => (i === k ? { ...t, bonus: t.bonus + d } : t)) || null }));
 

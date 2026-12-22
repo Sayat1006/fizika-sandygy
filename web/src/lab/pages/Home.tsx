@@ -4,7 +4,7 @@ import { EXPERIMENTS } from '../data/experiments';
 import { LABS } from '../data/labs';
 import { useT } from '../lib/i18n';
 import { webglAvailable } from '../lib/webgl';
-import { ExperimentCard, available, dateKk, useProgress } from './shared';
+import { ExperimentCard, Pic, available, dateKk, useProgress } from './shared';
 import OfflinePack from './OfflinePack';
 
 const MorphHero = lazy(() => import('../three/MorphHero'));
@@ -32,7 +32,7 @@ export default function Home() {
           )}
         </div>
         <div className="hero-copy">
-          <p className="eyebrow">PHYSICS LAB 3D · {t('tagline')}</p>
+          <p className="eyebrow">{t('tagline')}</p>
           <h1>{t('hero.title')}</h1>
           <p className="lead">{t('hero.text')}</p>
           <div className="row">
@@ -66,7 +66,7 @@ export default function Home() {
               const n = available(l.id).length;
               return (
                 <Link key={l.id} to={`/labs/${l.id}`} className="lab-card" style={{ '--hue': l.hue } as React.CSSProperties}>
-                  <span className="lab-no">{l.no}</span>
+                  <Pic id={available(l.id)[0]?.id} hue={l.hue} />
                   <strong>{l.title}</strong>
                   <span>{l.summary}</span>
                   <em className={n ? 'ok' : ''}>{n ? `${n} тәжірибе қолжетімді` : 'Әзірленуде'}</em>

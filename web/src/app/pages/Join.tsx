@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { answer, forgetMe, isCorrect, join, loadMe, saveMe, state, studentChannel, type Me, type StudentState } from '../lib/live';
+import { answer, forgetMe, isCorrect, join, loadMe, saveMe, state, studentChannel, type LiveQuestion, type Me, type StudentState } from '../lib/live';
 import { IcDone, Mark } from '../ui/icons';
 import { Note } from '../ui/kit';
 import { LangSwitch } from '../ui/Layout';
@@ -48,6 +48,23 @@ function Enter({ code, setCode, onJoined }: { code: string; setCode: (c: string)
       <Note>{err}</Note>
       <button className="btn btn--lg btn--primary btn--block" type="submit" disabled={busy || code.length !== 6 || !name.trim()}>{L('Қосылу', 'Подключиться')}</button>
     </form>
+  );
+}
+
+/** Дұрыс жауапқа қысқа қуаныш */
+function Burst() {
+  return <i className="join__burst" aria-hidden>{Array.from({ length: 18 }, (_, k) => <em key={k} style={{ ['--a' as string]: `${k * 20}deg`, ['--r' as string]: `${70 + (k % 3) * 34}px`, background: ['#0a84ff', '#f5b800', '#30d158', '#ff375f', '#bf5af2'][k % 5] }} />)}</i>;
+}
+
+/** Командалық жарыс: ұпайлар, өз командасы белгіленген */
+function Race({ r, pid }: { r: NonNullable<LiveQuestion['race']>; pid: string }) {
+  const mine = r.who[pid], top = Math.max(1, ...r.teams.map((t) => t[1]));
+  const place = mine === undefined ? 0 : 1 + r.teams.filter((t) => t[1] > r.teams[mine][1]).length;
+  return (
+    <div className="join__race">
+      {place > 0 && <p>{L(`Командаң ${place}-орында`, `Твоя команда на ${place}-м месте`)}</p>}
+      {r.teams.map(([name, s, c], i) => <div key={name} className={i === mine ? 'me' : ''}><span>{name}</span><i><em style={{ width: `${(s / top) * 100}%`, background: c }} /></i><b className="tabular">{s}</b></div>)}
+    </div>
   );
 }
 
@@ -117,7 +134,7 @@ function Room({ code, me, title, onLeave }: { code: string; me: Me; title: strin
           {q.options?.map((o, k) => {
             const picked = st.mine === o, right = q.reveal && q.correct === o;
             return <button key={o} type="button" disabled={!q.open || sending} aria-pressed={picked}
-              className={`join__opt${picked ? ' join__opt--on' : ''}${right ? ' join__opt--ok' : ''}${q.reveal && picked && !right ? ' join__opt--bad' : ''}`} onClick={() => send(o)}>{(q.options?.length || 0) > 2 && o.length > 1 && <b className="join__let">{'ABCDEF'[k]}</b>}<span className="join__otx">{o}</span>{picked && !q.reveal && <IcDone className="join__tick" />}</button>;
+              className={`join__opt${picked ? ' join__opt--on' : ''}${right ? ' join__opt--ok' : ''}${q.reveal && picked && !right ? ' join__opt--bad' : ''}`} onClick={() => send(o)}>{(q.options?.length || 0) > 2 && o.length > 1 && <b className={`join__let join__let--${k}`}>{'ABCDEF'[k]}</b>}<span className="join__otx">{o}</span>{picked && !q.reveal && <IcDone className="join__tick" />}</button>;
           })}
         </div>
       ) : (
@@ -132,9 +149,11 @@ function Room({ code, me, title, onLeave }: { code: string; me: Me; title: strin
       {q.reveal && (
         <div className={`join__res${ok === true ? ' join__res--ok' : ok === false ? ' join__res--bad' : ''}`}>
           {ok === true ? L('Дұрыс! Жарайсың!', 'Верно! Молодец!') : ok === false ? L('Қате.', 'Неверно.') : st.mine ? L('Жауабың жіберілді.', 'Ответ отправлен.') : L('Сен жауап бермедің.', 'Ты не ответил(а).')}
+          {ok === true && <Burst key={q.id} />}
           {q.correct && <span>{L('Дұрыс жауап', 'Правильный ответ')}: <b>{q.correct}</b></span>}
         </div>
       )}
+      {q.reveal && q.race && <Race r={q.race} pid={me.pid} />}
       {!q.open && !q.reveal && <p className="t-muted">{L('Жауап қабылдау жабылды.', 'Приём ответов закрыт.')}</p>}
       {chip}
     </div>

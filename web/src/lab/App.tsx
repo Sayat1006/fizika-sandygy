@@ -14,12 +14,9 @@ const Guide = lazy(() => import('./pages/Guide'));
 
 const NAV = [
   { to: '/', key: 'nav.home', icon: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
-  { to: '/labs', key: 'nav.labs', icon: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3' },
   { to: '/topics', key: 'nav.topics', icon: 'M4 5h16M4 12h16M4 19h10' },
   { to: '/my', key: 'nav.my', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
-  { to: '/results', key: 'nav.results', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
   { to: '/teacher', key: 'nav.teacher', icon: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5' },
-  { to: '/guide', key: 'nav.guide', icon: 'M12 17v.01M12 14a3 3 0 1 0-3-3M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z' },
 ];
 
 export function Shell() {
@@ -51,10 +48,10 @@ export function Shell() {
     <>
       <a className="skip" href="#main">Негізгі мазмұнға өту</a>
       <header className="topbar no-print">
-        <NavLink to="/" className="brand" aria-label="PHYSICS LAB 3D — басты бет">
-          <svg viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="8" fill="var(--accent)" /><circle cx="16" cy="16" r="3" fill="#fff" /><ellipse cx="16" cy="16" rx="11" ry="4.5" fill="none" stroke="#fff" strokeWidth="1.6" transform="rotate(-30 16 16)" /><ellipse cx="16" cy="16" rx="11" ry="4.5" fill="none" stroke="#fff" strokeWidth="1.6" transform="rotate(30 16 16)" /></svg>
-          <span>PHYSICS LAB <b>3D</b></span>
-        </NavLink>
+        <div className="brand">
+          <a href="/" aria-label="Сабақтас — басты бет"><svg viewBox="118 117.5 390 390" aria-hidden><path d="M495 244 L313 155 L131 244 L131 277 L313 370 L313 345 L153 262 L313 183 L495 272 Z M131 381 L313 470 L495 381 L495 348 L313 255 L313 280 L473 363 L313 442 L131 353 Z" fill="currentColor" /></svg><span>Сабақтас</span></a>
+          <NavLink to="/" end>{t('brand')}</NavLink>
+        </div>
         <nav className="mainnav" aria-label="Негізгі навигация">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'}>
@@ -64,7 +61,6 @@ export function Shell() {
           ))}
         </nav>
         <div className="tools">
-          <a className="back" href="/" title="Сабақтас сайтына оралу">← Сабақтас</a>
           <select aria-label="Тіл / Язык / Language" value={lang} onChange={(e) => switchLang(e.target.value as Lang)}>
             <option value="kk">ҚАЗ</option>
             <option value="ru">РУС</option>
@@ -94,7 +90,7 @@ export function Shell() {
         </Suspense>
       </main>
       <footer className="site-footer no-print">
-        <span>PHYSICS LAB 3D — {t('tagline')} · <a href="/">Сабақтас</a></span>
+        <span>© Сабақтас · {t('brand')} <NavLink to="/labs">{t('nav.labs')}</NavLink> <NavLink to="/results">{t('nav.results')}</NavLink> <NavLink to="/guide">{t('nav.guide')}</NavLink></span>
         <span>Жергілікті демо режим: деректер осы құрылғыда сақталады.</span>
       </footer>
     </>

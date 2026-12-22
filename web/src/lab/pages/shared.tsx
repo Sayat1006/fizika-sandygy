@@ -1,9 +1,16 @@
 import { Link } from 'react-router-dom';
 import { EXPERIMENTS } from '../data/experiments';
+import { FAM_ICON } from '../../shared/famIcon';
 import { getLab } from '../data/labs';
 import type { ExperimentDef } from '../data/types';
 import { STEPS } from '../features/experiment/analysis';
 import { useApp } from '../lib/store';
+
+/** Тәжірибенің суреті (public/lab-img, 3D көріністен түсірілген); әлі жоқ болса — бөлімнің белгісі */
+export function Pic({ id, hue = '' }: { id?: string; hue?: string }) {
+  const f = (/--f-(\w+)/.exec(hue)?.[1] || 'mech') as keyof typeof FAM_ICON;
+  return <span className="pic" aria-hidden>{!id && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d={FAM_ICON[f]} /></svg>}{id && <img src={`/lab-img/${id}.webp`} width={540} height={360} alt="" loading="lazy" decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}</span>;
+}
 
 export function ExperimentCard({ def }: { def: ExperimentDef }) {
   const s = useApp((st) => st.sessions[def.id]);
@@ -11,6 +18,7 @@ export function ExperimentCard({ def }: { def: ExperimentDef }) {
   const status = s?.completedAt ? 'Аяқталды' : s && (s.rows.length > 0 || s.step > 0) ? `Жалғасуда · ${s.step + 1}/${STEPS.length}` : null;
   return (
     <Link to={`/experiments/${def.id}`} className="xcard" style={{ '--hue': lab?.hue } as React.CSSProperties}>
+      <Pic id={def.id} />
       <span className="xcard-meta">
         {def.grade}-сынып{def.number ? ` · №${def.number}` : ' · қосымша'}
         {status && <em className={s?.completedAt ? 'ok' : ''}>{status}</em>}

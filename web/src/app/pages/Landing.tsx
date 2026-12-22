@@ -5,6 +5,8 @@ import { CONFIG } from '../lib/config';
 import { findRow, range, rowNow, separateSum, usePrices, type PriceRow } from '../lib/pricing';
 import LessonDemo from '../ui/LessonDemo';
 import HeroBoard from '../ui/HeroBoard';
+import Showcase from '../ui/Showcase';
+import Course from '../ui/Course';
 import { IcBoard, IcKmzh, IcSend } from '../ui/icons';
 import { publicReviews, type Review } from '../lib/reviews';
 import { useAccount } from '../lib/account';
@@ -40,8 +42,6 @@ const mkT = (O: ReturnType<typeof useFreeOffer>) => ({
       { k: 'Сабақ үстінде', t: '«Сабақты бастау» батырмасы', d: 'Тақта кезеңдер мен қалған уақытты көрсетеді. Слайдты телефоннан ауыстырасыз, жазбалар мен жауаптар өзіңізде. Командалық жарыс та бар.' },
       { k: 'Сабақтан кейін', t: 'Кім түсінді, кім түсінбеді', d: 'Оқушылар телефонмен немесе қағаз карточкамен жауап береді. Соңында қай сұрақты қайталау керегі көрінеді. Үй тапсырмасы сілтемемен беріледі, өзі тексеріледі.' },
     ],
-    beforeT: 'Бұрын және енді',
-    before: [['ҚМЖ-ны кеш бойы жазу', 'Дайын ҚМЖ — тек қарап шығасыз'], ['Слайдты интернеттен іздеу', 'Әр сабаққа анимациялы презентация'], ['«Түсіндіңдер ме?» — болжаммен', 'Әр оқушының жауабы тақтада']],
     priceT: 'Бағасы', priceSub: O.text, month: 'айына, бір сыныпқа', year: 'жылына, бір сыныпқа', y9: '7–9-сынып', y11: '10–11-сынып', all: 'жылына, барлық сынып (7–11)', save: `${fmt(SAVE)} ₸ үнем`,
     inc: ['Әр сабаққа ҚМЖ, презентация (pptx), жұмыс парағы; БЖБ/ТЖБ және ҚТЖ', 'Сабақ өткізу режимі: кезеңдер, уақыт, телефон-пульт, модельдер', 'Телефонмен немесе қағаз карточкамен жауап, сабақ қорытындысы', 'Интернет үзілсе де тақта ашылады'],
     faqT: 'Жиі қойылатын сұрақтар',
@@ -72,8 +72,6 @@ const mkT = (O: ReturnType<typeof useFreeOffer>) => ({
       { k: 'На уроке', t: 'Кнопка «Начать урок»', d: 'Доска показывает этапы и оставшееся время. Слайды листаете с телефона, заметки и ответы видны только вам. Есть и командное соревнование.' },
       { k: 'После урока', t: 'Кто понял, а кто нет', d: 'Ученики отвечают с телефона или бумажными карточками. В конце видно, что повторить. Домашнее задание — по ссылке, проверяется само.' },
     ],
-    beforeT: 'Было и стало',
-    before: [['Писать КСП весь вечер', 'Готовый КСП — только просмотреть'], ['Искать слайды в интернете', 'Анимированная презентация к каждому уроку'], ['«Все поняли?» — наугад', 'Ответ каждого ученика на доске']],
     priceT: 'Цена', priceSub: O.text, month: 'в месяц, за класс', year: 'в год, за класс', y9: '7–9 классы', y11: '10–11 классы', all: 'в год, все классы (7–11)', save: `экономия ${fmt(SAVE)} ₸`,
     inc: ['К каждому уроку КСП, презентация (pptx), рабочий лист; СОР/СОЧ и КТП', 'Режим урока: этапы, время, пульт в телефоне, модели', 'Ответы с телефона или бумажными карточками, итоги урока', 'Доска открывается даже без интернета'],
     faqT: 'Частые вопросы',
@@ -145,6 +143,8 @@ export default function Landing() {
           {t.stats.map(([n, l]) => <div key={l}><b className="tabular">{n}</b><span>{l}</span></div>)}
         </section>
 
+        <Showcase lang={lang} />
+
         {reviews.length > 0 && (
           <section className="lp-rv container" aria-label={t.rvT}>
             <h2 className="t-title">{t.rvT}</h2>
@@ -178,12 +178,7 @@ export default function Landing() {
 
         <div className="container"><LessonDemo lang={lang} /></div>
 
-        <section className="lp-before container">
-          <h2 className="t-title">{t.beforeT}</h2>
-          <div className="lp-before__rows">
-            {t.before.map(([a, b]) => <div key={a} className="lp-before__row"><s>{a}</s><i aria-hidden>→</i><b>{b}</b></div>)}
-          </div>
-        </section>
+        <Course lang={lang} />
 
         <section className="lp-price container" aria-label={t.priceT}>
           <h2 className="t-title">{t.priceT}</h2>

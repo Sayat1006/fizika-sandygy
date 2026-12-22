@@ -5,6 +5,9 @@ import { dm, downloadFile, type Lesson } from '../../lib/data';
 import { IcBusy, IcDone, IcKmzh, IcLab, IcLock, IcSearch } from '../../ui/icons';
 import { Segmented, useToast } from '../../ui/kit';
 import LessonActions from './LessonActions';
+import { Thumb } from '../../ui/Fam';
+import { famOfLesson, famName } from '../../lib/topic';
+import YearBar from './YearBar';
 import { L } from '../../lib/i18n';
 
 const DOW = ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'];
@@ -62,6 +65,8 @@ export default function Lessons({ lessons, onView, onLock, onClasses, sel, onSel
           ? <span className="lessons__sub">{sub.free ? L('Тегін кезең', 'Бесплатный период') : sub.trial ? L('Тегін сынақ', 'Пробный период') : L('Жазылым', 'Подписка')} · {L(`${dm(sub.paid_until)} дейін`, `до ${dm(sub.paid_until)}`)}</span>
           : <button className="link lessons__lock" type="button" onClick={() => onLock(g)}><IcLock width={13} height={13} />{L('Жазылым жоқ', 'Нет подписки')}</button>}
       </div>
+
+      {vs.map((v) => <YearBar key={v} label={vs.length > 1 ? VARIANT[v].short : ''} lessons={lessons.filter((l) => l.v === v)} today={w.today} />)}
 
       {!vs.length ? (
         <div className="empty">{L('Бұл бағыттың материалдары әзірленуде.', 'Материалы этого направления готовятся.')} <button className="link" type="button" onClick={onClasses}>{L('Сыныптарым', 'Мои классы')}</button></div>
@@ -130,10 +135,11 @@ function WeekView({ lessons, vs, g, w, day, setDay, onView, onLock, onAll, sel, 
           {shown.map((l, i) => (
             <article key={l.v + l.n} className={`card rise${l.date === w.today ? ' card--today' : ''}${onSelect ? ' card--pick' : ''}${sel === keyOf(l) ? ' card--sel' : ''}`} style={{ animationDelay: `${i * 0.05}s` }}
               onClick={onSelect ? (e) => { if (!(e.target as HTMLElement).closest('a, button')) onSelect(l); } : undefined}>
-              <div className="card__date"><b>{+l.date.slice(8)}</b><span>{dowOf(l.date)}</span></div>
+              <div className="card__date"><b>{+l.date.slice(8)}</b><span>{dowOf(l.date)}</span><Thumb l={l} /></div>
               <div className="card__body">
                 <small>№{l.disp}{g >= 10 ? ` · ${VARIANT[l.v].short}` : ''}</small>
                 <h3>{l.topic}</h3>
+                <p className={`card__fam fam--${famOfLesson(l)}`}>{l.bolim}</p>
                 <LessonActions l={l} grade={g} onView={onView} onLock={onLock} layout="row" compact={!!onSelect} brief />
               </div>
             </article>
@@ -169,10 +175,10 @@ function AllView({ lessons, vs, g, w, query, setQuery, labOnly, setLabOnly, open
           const k = `${l.v}|${l.n}`, isNow = l.date >= w.from && l.date <= w.to, lab = labOf(l), isOpen = open === k;
           return (
             <div key={k}>
-              {head && <h4 className="topics__bol">{head}</h4>}
+              {head && <h4 className={`topics__bol topics__bol--fam fam--${famOfLesson(l)}`} title={famName(famOfLesson(l))}>{head}</h4>}
               <div className={`topic${isOpen ? ' topic--open' : ''}${isNow ? ' topic--now' : ''}${sel === k ? ' topic--sel' : ''}`} ref={firstNow === l ? now : undefined}>
                 <button className="topic__head" type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : k)}>
-                  <span className="topic__n tabular">{l.disp}</span>
+                  <span className="topic__n tabular">{l.disp}</span><Thumb l={l} />
                   <span className="topic__t">{l.topic}{lab?.exp && <small><IcLab width={14} height={14} />{L('3D тәжірибе бар', 'Есть 3D-опыт')}</small>}</span>
                   <span className="topic__d tabular">{isNow ? L('осы апта', 'эта неделя') : dm(l.date)}</span>
                   <i className="topic__chev" aria-hidden />

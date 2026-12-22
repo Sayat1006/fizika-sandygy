@@ -69,3 +69,12 @@
     color-scheme: dark;
   }
 }
+
+/* Физика бөлімдерінің түстері (lib/topic.ts): --fam — мәтін мен белгі, --fam-solid — ақ мәтіннің асты, --fam-bg — ашық фон */
+.fam--base { --fam: #52606d; --fam-solid: #52606d; } .fam--mech { --fam: #1d63d8; --fam-solid: #1d63d8; } .fam--heat { --fam: #c43e14; --fam-solid: #c43e14; }
+.fam--elec { --fam: #8f5a06; --fam-solid: #8f5a06; } .fam--wave { --fam: #0f766e; --fam-solid: #0f766e; } .fam--atom { --fam: #b4185a; --fam-solid: #b4185a; } .fam--space { --fam: #5f3dc4; --fam-solid: #5f3dc4; }
+[class*='fam--'] { --fam-bg: color-mix(in srgb, var(--fam) 12%, var(--bg)); }
+@media (prefers-color-scheme: dark) {
+  .fam--base { --fam: #a9b4bf; } .fam--mech { --fam: #7db0ff; } .fam--heat { --fam: #ff9670; } .fam--elec { --fam: #f0bd4f; } .fam--wave { --fam: #55d0c2; } .fam--atom { --fam: #ff86b6; } .fam--space { --fam: #b7a0ff; }
+  [class*='fam--'] { --fam-bg: color-mix(in srgb, var(--fam) 18%, var(--bg)); }
+}

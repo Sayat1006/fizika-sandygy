@@ -9,6 +9,7 @@ export interface LiveQuestion {
   correct?: string;      // дұрыс жауап (оқушыға тек reveal кезінде көрінеді)
   open: boolean;         // жауап қабылданады ма
   reveal: boolean;       // дұрыс жауап көрсетілді ме
+  /** командалық жарыс: [атауы, ұпайы, түсі] және телефон (қатысушы id) → команда нөмірі */ race?: { teams: [string, number, string][]; who: Record<string, number> };
 }
 const rid = () => Math.random().toString(36).slice(2, 10);
 
