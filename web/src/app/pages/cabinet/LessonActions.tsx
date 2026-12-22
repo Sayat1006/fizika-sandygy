@@ -9,6 +9,7 @@ import { IcBoard, IcBusy, IcDone, IcEye, IcLab, IcLock, KindIcon } from '../../u
 import { useToast } from '../../ui/kit';
 import { L } from '../../lib/i18n';
 import { hasWebgl, sceneOf } from '../../sahna/scenes';
+import { missionOf } from '../../missiya/missions';
 
 /** Сабақтың әрекеттері: тақтада ашу, 3D тәжірибе, қарау, файлдарды жүктеу. Жазылымсыз — құлып. */
 export default function LessonActions({ l, grade, onView, onLock, layout = 'grid', noView, compact, brief }: {
@@ -25,6 +26,7 @@ export default function LessonActions({ l, grade, onView, onLock, layout = 'grid
       {ok
         ? <Link className="act act--primary act--wide" to={`/board?v=${encodeURIComponent(l.v)}&n=${l.n}`}><IcBoard />{L('Тақтада ашу', 'Открыть на доске')}</Link>
         : <button className="act act--lock act--wide" type="button" onClick={() => onLock(grade)}><IcLock />{L('Тақтада ашу', 'Открыть на доске')}</button>}
+      {ok && missionOf(l.v, l.n) && hasWebgl() && <Link className="act act--scene act--wide" to={`/board?v=${encodeURIComponent(l.v)}&n=${l.n}&mission=1`}><IcFlag />{L('Миссия-сабақ', 'Урок-миссия')}</Link>}
       {ok && sceneOf(l.v, l.n) && hasWebgl() && <Link className="act act--scene act--wide" to={`/board?v=${encodeURIComponent(l.v)}&n=${l.n}&scene=1`}><IcScene />{L('Тірі сахна', 'Живая сцена')}</Link>}
       {lab?.exp && <a className="act act--dark act--wide" href={`/lab/experiments/${lab.exp}`}><IcLab />{L('3D тәжірибе', '3D-опыт')}</a>}
       {compact ? null : <>
@@ -85,5 +87,6 @@ export function UsbAct({ l }: { l: Lesson }) {
   );
 }
 
+const IcFlag = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 21V4M5 4h12l-2.5 4L17 12H5" /></svg>;
 const IcScene = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5" /></svg>;
 const IcUsb = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M8 2h8v6H8zM6 8h12v9a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM10 4.5h.01M14 4.5h.01" /></svg>;

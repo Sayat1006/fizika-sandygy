@@ -71,7 +71,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/sahna/:id?" element={<Sahna />} />
-              <Route path="/missiya" element={<Missiya />} />
+              <Route path="/missiya/:id?" element={<Missiya />} />
               <Route path="/el/:v?" element={<El />} />
               <Route path="/app" element={<Cabinet />} />
               <Route path="/board" element={<Board />} />

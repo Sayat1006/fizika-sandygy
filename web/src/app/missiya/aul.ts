@@ -4,6 +4,7 @@ import type { Shot, Stage, World } from '../sahna/engine';
 import { Dots, canvasTex, lathe, mesh, rnd, std } from '../sahna/gfx';
 import { person } from '../sahna/people';
 import { stars } from '../sahna/sky';
+import type { World4 } from './types';
 import { SQ, STREETS, amps, bright, stateOf, type State } from './ohm';
 
 /* Түнгі ауыл: ортада алаң (сынып заңды сонда табады), төрт көше (төрт топтың есебі), төбеде күн станциясы */
@@ -13,13 +14,7 @@ const CX = [-5.2, 5.2, -5.2, 5.2], CZ = [1.4, 1.4, -6, -6], SZ = 7.2;
 const H = (x: number, z: number) => 1.7 * sm(-1.6, -3.8, z) + 1.9 * sm(-9, -12.5, z) + sm(10, 17, Math.abs(x)) * (0.5 + 0.7 * Math.sin(x * 0.4 + z * 0.3)) - 0.25 * sm(9.5, 15, z);
 
 interface Line { goal: number; cur: number; I: number; t: number; state: State; lamps: { m: THREE.MeshBasicMaterial; pool: THREE.MeshBasicMaterial; p: THREE.Vector3; b: number; dead: boolean }[]; win: THREE.MeshBasicMaterial; w: number; light: THREE.PointLight; path: THREE.CurvePath<THREE.Vector3>; norm: number }
-export interface Api {
-  /** алаңның тізбегі */ sq(U: number, R: number): void; amps(): number;
-  /** көшеге ток беру; null — өшіру (шамдарын ауыстырғанда) */ feed(i: number, I: number | null): void;
-  /** миссияның барысы: қадам ауысса да сақталады */ mem: { up: number[]; dn: number[]; st: { v: number; I: number; state: State; tries: number }[]; end: number };
-}
-
-export function make(): Stage<Api> {
+export function make(): Stage<World4> {
   const M = newMats(), group = new THREE.Group(), off = C('#20284a'), warm = C('#ffc05c'), c = new THREE.Color(), anchors: Record<string, THREE.Vector3> = {};
   // ── жер
   const geo = new THREE.PlaneGeometry(90, 64, 120, 84).rotateX(-Math.PI / 2).toNonIndexed(), P = geo.attributes.position, col = new Float32Array(P.count * 3);
@@ -47,7 +42,7 @@ export function make(): Stage<Api> {
   // ── алаң: шаңырақ ескерткіші, реттегіш қорап
   const lines: Line[] = [], ring = new THREE.Group(), gold = std('#c98a2c', 0.4, 0.5); ring.add(mesh(new THREE.TorusGeometry(0.85, 0.08, 10, 40), gold)); for (const d of [-0.28, 0, 0.28]) for (const r of [0.6, -0.6]) { const b = mesh(cyl(0.03, 0.03, 1.62 - Math.abs(d), 6), gold, d * Math.cos(r), d * Math.sin(r) * -1); b.rotation.z = r; ring.add(b); } const mon = new THREE.Group(); ring.position.y = 2.15; mon.add(mesh(cyl(0.9, 1.1, 0.3, 28), M.white, 0, 0.15), mesh(cyl(0.16, 0.3, 1.1, 16), M.white, 0, 0.8), ring); put(mon, 0.2, SZ);
   const cab = new THREE.Group(), cw = win(); cab.add(mesh(cube(0.95, 1.25, 0.5), std('#2f6d5c', 0.6), 0, 0.72), mesh(cube(0.6, 0.36, 0.04), cw, 0, 1.02, 0.26, false), mesh(cyl(0.14, 0.14, 0.08, 20).rotateX(Math.PI / 2), M.red, 0, 0.52, 0.28)); put(cab, 2.7, SZ + 1.2, 1, -0.2); anchors.box = V(2.7, H(2.7, SZ) + 1.5, SZ + 1.2);
-  { const ls = [lamp(-2.4, SZ + 0.6), lamp(-1.3, SZ - 1.6), lamp(1.7, SZ - 1.5), lamp(2.6, SZ + 0.1)]; lines.push(line(ls, cw, V(0.2, 3, SZ + 1.6), wire([...poles, ls[1].p.clone().setY(ls[1].p.y + 0.3), ls[0].p.clone().setY(ls[0].p.y + 0.3)], poles.length - 1), SQ.norm)); wire([ls[1].p, ls[2].p, ls[3].p].map((p) => p.clone().setY(p.y + 0.3)), 0); anchors.sq = V(0.2, 3.4, SZ); }
+  { const ls = [lamp(-2.4, SZ + 0.6), lamp(-1.3, SZ - 1.6), lamp(1.7, SZ - 1.5), lamp(2.6, SZ + 0.1)]; lines.push(line(ls, cw, V(0.2, 3, SZ + 1.6), wire([...poles, ls[1].p.clone().setY(ls[1].p.y + 0.3), ls[0].p.clone().setY(ls[0].p.y + 0.3)], poles.length - 1), SQ.norm)); wire([ls[1].p, ls[2].p, ls[3].p].map((p) => p.clone().setY(p.y + 0.3)), 0); anchors.lab = V(0.2, 3.4, SZ); }
   // ── төрт көше
   const walls = ['#e8dcc6', '#c9d6dd', '#e2c3a4', '#d5cfe0'].map((x) => std(x, 0.85)), roofs = ['#9c3f33', '#3f5c7d', '#6b4a3a'].map((x) => std(x, 0.8)), folk: { q: ReturnType<typeof person>; s: number; x: number; z: number; o: number }[] = [];
   const yurt = (w: THREE.Material) => { const o = new THREE.Group(); o.add(mesh(cyl(1, 1, 0.8, 28), M.white, 0, 0.4), mesh(lathe([[1.06, 0.78], [0.86, 1.02], [0.55, 1.28], [0.24, 1.42], [0, 1.44]], 28), std('#efe2cd', 0.85)), mesh(cyl(1.03, 1.03, 0.12, 28), M.red, 0, 0.76), mesh(cube(0.42, 0.58, 0.06), w, 0, 0.3, 0.99, false)); return o; };
@@ -92,8 +87,9 @@ export function make(): Stage<Api> {
     for (let i = 0; i < 140; i++) { life[i] = Math.max(0, life[i] - dt); sv[i].y -= dt * 6; for (let k = 0; k < 3; k++) spark.pos[i * 3 + k] += sv[i].getComponent(k) * dt; spark.size[i] = 0.13; spark.col.set([1, 0.62, 0.2], i * 3); spark.alpha[i] = cl(life[i] * 2); }
     run.flush(); halo.flush(); spark.flush(); ring.rotation.y = Math.sin(t * 0.3) * 0.25;
   } };
-  const shots: Record<string, Shot> = { all: { w: 'v', p: [0, 11.5, 27], at: [0, 0.8, -0.5], shift: 0.19 }, sq: { w: 'v', p: [0.4, 4, SZ + 11], at: [0.2, 1.5, SZ], shift: 0.2 }, wide: { w: 'v', p: [0, 9, 29], at: [0, 2.6, -1], shift: 0.19 } };
+  const shots: Record<string, Shot> = { all: { w: 'v', p: [0, 11.5, 27], at: [0, 0.8, -0.5], shift: 0.19 }, lab: { w: 'v', p: [0.4, 4, SZ + 11], at: [0.2, 1.5, SZ], shift: 0.2 }, wide: { w: 'v', p: [0, 9, 29], at: [0, 2.6, -1], shift: 0.19 } };
   STREETS.forEach((_, i) => { const y = H(CX[i], CZ[i]); shots['s' + i] = { w: 'v', p: [CX[i] * 0.94, y + (i > 1 ? 4.9 : 4.3), CZ[i] + (i > 1 ? 12.4 : 13.2)], at: [CX[i], y + 1.3, CZ[i]], shift: 0.2 }; });
   setI(lines[0], amps(SQ.U, SQ.stuck));
-  return { worlds: { v: world }, shots, api: { sq: (U, R) => setI(lines[0], amps(U, R)), amps: () => lines[0].cur, feed: (i, I) => setI(lines[i + 1], I ?? 0), mem: { up: [], dn: [], st: STREETS.map(() => ({ v: 0, I: 0, state: 'off' as State, tries: 0 })), end: 0 } } };
+  const sq = (U: number, R: number) => setI(lines[0], amps(U, R));
+  return { worlds: { v: world }, shots, api: { lab: (n, x) => (n < 0 ? sq(SQ.U, SQ.stuck) : n === 0 ? sq(x ?? 0, 12) : sq(SQ.U, x ?? 48)), feed: (i, k) => setI(lines[i + 1], k === null ? 0 : k * STREETS[i].norm) } };
 }
