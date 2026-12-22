@@ -8,7 +8,7 @@ import { buildChain, buildNucleus, buildReactor, buildTrain } from './worlds';
 /* 9-сынып, №63: Ауыр ядролардың бөлінуі, тізбекті реакция, реактор. Мазмұны — materials/decks/9-63.json */
 const SHOTS: Record<string, Shot> = {
   train: { w: 't', p: [0.4, 2.7, 13], at: [2.8, 1.9, 0], shift: 0.17 },
-  nuc: { w: 'n', p: [0, 1.6, 17], at: [0, 0, 0], shift: 0.21 },
+  nuc: { w: 'n', p: [0, 1.6, 20.5], at: [0, 0, 0], shift: 0.21 },
   chain: { w: 'c', p: [0, 2.5, 19], at: [0, 0, 0], shift: 0.21 },
   react: { w: 'r', p: [0.4, 2.2, 21], at: [1.3, 0.7, 0], shift: 0.21 },
   live: { w: 'r', p: [0, 1.8, 18], at: [0.6, 1.1, 0], shift: 0.22, fx: { live: 1 } },
