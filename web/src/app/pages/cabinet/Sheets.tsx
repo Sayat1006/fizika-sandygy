@@ -220,12 +220,12 @@ export function SubscribeSheet({ open, onClose, preset }: { open: boolean; onClo
   );
 }
 
-/* ───────── Менің сыныптарым: 7–9 бір нұсқа; 10–11 бағыт пен сағат ───────── */
+/* ───────── Сабақ кестем: 7–9 бір нұсқа; 10–11 бағыт пен сағат ───────── */
 export function ClassesSheet({ open, onClose, ready }: { open: boolean; onClose: () => void; ready: Set<string> }) {
   const p = useClassPicker(false, onClose);
   useEffect(() => { if (open) p.reset(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Sheet open={open} onClose={onClose} title={L('Менің сыныптарым', 'Мои классы')} foot={<button className="btn btn--lg btn--primary btn--block" type="button" onClick={p.save} disabled={p.busy}>{L('Сақтау', 'Сохранить')}</button>}>
+    <Sheet open={open} onClose={onClose} title={L('Сабақ кестем', 'Моё расписание')} foot={<button className="btn btn--lg btn--primary btn--block" type="button" onClick={p.save} disabled={p.busy}>{L('Сақтау', 'Сохранить')}</button>}>
       <div className="sheet__body">
         <p className="t-muted" style={{ marginBottom: 16 }}>{L('Сабақ күндерін белгілесеңіз, кабинет пен Telegram сіздің кестеңізге сай болады.', 'Отметьте дни уроков, и кабинет с Telegram будут работать по вашему расписанию.')}</p>
         <ClassPicker p={p} ready={ready} />

@@ -5,8 +5,9 @@ import { VARIANT, week } from '../../lib/config';
 import { KIND_LABEL, dm, type Kind, type Lesson } from '../../lib/data';
 import { L } from '../../lib/i18n';
 import { gradeOf, keyOf } from '../../lib/next';
+import { swReady } from '../../lib/offline';
 import { Thumb } from '../../ui/Fam';
-import { IcBoard, IcLock } from '../../ui/icons';
+import { IcBoard, IcDone, IcLock } from '../../ui/icons';
 import { DownloadAct } from './LessonActions';
 
 const DOW = ['дүйсенбі', 'сейсенбі', 'сәрсенбі', 'бейсенбі', 'жұма', 'сенбі', 'жексенбі'];
@@ -14,7 +15,7 @@ const DOW_RU = ['понедельник', 'вторник', 'среда', 'че�
 const dowOf = (d: string) => L(DOW, DOW_RU)[((Date.parse(d) / 864e5 + 3) % 7 + 7) % 7];
 
 /** Кабинеттің басы: бүгінгі (не келесі) сабақ. Бір негізгі батырма және сол сабақтың файлдары. */
-export default function NextLesson({ day, onLock, onPick, onDays }: { day: Lesson[]; onLock: (g: number) => void; /** сабақ күндері әлі белгіленбеген */ onDays?: () => void; onPick?: (l: Lesson) => void }) {
+export default function NextLesson({ day, onLock, onPick, onDays, kept }: { /** интернетсіз де ашылатындар */ kept?: ReadonlySet<string>; day: Lesson[]; onLock: (g: number) => void; /** сабақ күндері әлі белгіленбеген */ onDays?: () => void; onPick?: (l: Lesson) => void }) {
   const { subOf } = useAccount();
   const [at, setAt] = useState('');
   if (!day.length) return null;
@@ -35,6 +36,7 @@ export default function NextLesson({ day, onLock, onPick, onDays }: { day: Lesso
       {l.pres && (ok
         ? <Link className="btn btn--lg btn--primary" to={`/board?v=${encodeURIComponent(l.v)}&n=${l.n}&start=1`}><IcBoard />{L('Сабақты бастау', 'Начать урок')}</Link>
         : <button className="btn btn--lg btn--primary" type="button" onClick={() => onLock(g)}><IcLock />{L('Сабақты бастау', 'Начать урок')}</button>)}
+      {kept?.has(keyOf(l)) && swReady() && <p className="nx__kept"><IcDone />{L('Интернет үзілсе де тақтада ашылады', 'Откроется на доске и без интернета')}</p>}
       <div className="nx__files">
         <span>{L('Жүктеу:', 'Скачать:')}</span>
         {kinds.map((k) => ok ? <DownloadAct key={keyOf(l) + k} l={l} kind={k} /> : <button key={k} className="act act--lock" type="button" onClick={() => onLock(g)}><IcLock />{KIND_LABEL[k]}</button>)}

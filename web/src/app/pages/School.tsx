@@ -29,7 +29,7 @@ export default function School() {
   const [err, setErr] = useState(false);
   const [print, setPrint] = useState<Student[] | null>(null);
   const load = async () => { if (!uid) return; setErr(false); try { await flushReports(uid); const [c, r, h] = await Promise.all([loadClasses(), loadReports(), loadHomeworks()]); setClasses(c); setReports(r); setHw(h); } catch { setErr(true); } };
-  useEffect(() => { document.title = L('Сыныптарым · Сабақтас', 'Мои классы · Сабақтас'); void load(); }, [uid]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { document.title = L('Оқушыларым · Сабақтас', 'Мои ученики · Сабақтас'); void load(); }, [uid]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!print) return; const f = () => setPrint(null); addEventListener('afterprint', f); const t = setTimeout(() => window.print(), 200); return () => { clearTimeout(t); removeEventListener('afterprint', f); }; }, [print]);
   const cname = (id: string | null) => classes?.find((c) => c.id === id)?.name || L('Тізімсіз', 'Без списка');
   return (
@@ -37,7 +37,7 @@ export default function School() {
       <div className="shell sch">
         <AccountNav />
         <main className="container sch__main">
-          <h1 className="t-title">{L('Сыныптарым', 'Мои классы')}</h1>
+          <h1 className="t-title">{L('Оқушыларым', 'Мои ученики')}</h1>
           {ready && !session ? <p className="t-muted">{L('Бұл бет кабинетке кіргеннен кейін ашылады.', 'Эта страница откроется после входа в кабинет.')} <Link to="/app">{L('Кіру', 'Войти')}</Link></p>
             : err ? <p>{L('Деректер жүктелмеді.', 'Данные не загрузились.')} <button type="button" className="link" onClick={load}>{L('Қайталау', 'Повторить')}</button></p>
             : !classes ? <p className="t-muted">{L('Жүктелуде…', 'Загрузка…')}</p> : <>

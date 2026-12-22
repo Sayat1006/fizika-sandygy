@@ -6,8 +6,7 @@ import { useToast } from '../../ui/kit';
 import { AccountNav, Footer } from '../../ui/Layout';
 import { AuthView, RecoverView } from '../Auth';
 import Lessons, { ses } from './Lessons';
-import { useMode } from '../../lib/mode';
-import ClassMode from './ClassMode';
+import { prepareLesson, useOnline } from '../../lib/offline';
 import NextLesson from './NextLesson';
 import { applyDays } from '../../lib/days';
 import FirstRun from './FirstRun';
@@ -49,7 +48,8 @@ function Skeleton() {
 type SheetId = 'subscribe' | 'classes' | 'tg' | 'profile' | 'review' | 'chat' | null;
 
 function Teacher() {
-  const { profile, subs, free } = useAccount();
+  const { profile, subs, free, subOf } = useAccount();
+  const online = useOnline();
   const toast = useToast();
   const [ktzh, setLessons] = useState<Lesson[]>([]);
   const lessons = useMemo(() => applyDays(ktzh, profile?.days), [ktzh, profile?.days]); // күндері мұғалімнің кестесімен
@@ -57,7 +57,6 @@ function Teacher() {
   const [preset, setPreset] = useState<number | null>(null);
   const [viewing, setViewing] = useState<Lesson | null>(null);
   const wide = useWide();
-  const mode = useMode(); // «Сабақтан тыс» / «Сабақ барысы» — жоғарғы жолақтағы ауыстырғыш
   const [sel, setSel] = useState<Lesson | null>(null);
   const [picked, setPicked] = useState(0); // жоғарыда таңдалған сабақтың сыныбы: тізім де сол сыныпқа ауысады
   const [tab, setTab] = useState<'pres' | 'kmzh'>('pres');
@@ -72,6 +71,19 @@ function Teacher() {
   const ready = useMemo(() => new Set(lessons.map((l) => l.v)), [lessons]);
 
   const day = useMemo(() => nextDay(lessons, (profile?.variants || []).filter((v) => ready.has(v)), week().today), [lessons, ready, profile?.variants]);
+
+  // Мектепте интернет үзілсе де ашылуы үшін: жақын күнгі сабақтардың материалы мен тақтаның коды алдын ала жүктеледі
+  const dayKey = day.map((l) => `${l.v}|${l.n}`).join();
+  const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!online || !dayKey) return;
+    let off = false;
+    const t = setTimeout(() => {
+      void import('../Board');
+      void (async () => { for (const l of day) { if (off) return; if (subOf(gradeOf(l)) && await prepareLesson(l) && !off) setKept((s) => new Set(s).add(`${l.v}|${l.n}`)); } })();
+    }, 2500); // алдымен кабинеттің өзі ашылсын
+    return () => { off = true; clearTimeout(t); };
+  }, [dayKey, online]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Алғашқы кіру экраны: сыныптар бекітілмеген болса (осы кіргенде «кейін» десе, қайта сұрамаймыз)
   const [later, setLater] = useState(() => { try { return !!sessionStorage.getItem('fs-cls-asked'); } catch { return false; } });
@@ -98,18 +110,6 @@ function Teacher() {
   const open = (id: SheetId) => { setPreset(null); setSheet(id); };
 
   if (!profile.classes_set && !later) return <div className="cab"><FirstRun name={name} ready={ready} onDone={skip} /></div>;
-  if (mode === 'class') return (
-    <div className="cab cab--class">
-      <ClassMode lessons={lessons} onLock={lock} />
-      <SubscribeSheet open={sheet === 'subscribe'} onClose={() => setSheet(null)} preset={preset} />
-      <ClassesSheet open={sheet === 'classes'} onClose={() => setSheet(null)} ready={ready} />
-      <TelegramSheet open={sheet === 'tg'} onClose={() => setSheet(null)} onClasses={() => open('classes')} />
-      <ProfileSheet open={sheet === 'profile'} onClose={() => setSheet(null)} />
-      <ReviewSheet open={sheet === 'review'} onClose={() => setSheet(null)} />
-      <ChatSheet open={sheet === 'chat'} onClose={() => setSheet(null)} />
-      <AiChat uid={profile.id} lesson={null} />
-    </div>
-  );
   return (
     <div className={`cab${wide ? ' cab--split' : ''}`}>
       <div className="cab__main">
@@ -124,7 +124,9 @@ function Teacher() {
         )}
       </header>
 
-      <NextLesson day={day} onLock={lock} onDays={Object.keys(profile.days || {}).length ? undefined : () => open('classes')} onPick={(l) => { ses.set(gradeOf(l)); setPicked(gradeOf(l)); if (wide) select(l); }} />
+      {!online && <p className="cab__net" role="status">{L('Интернет жоқ. Алдын ала жүктелген сабақтар ашылады.', 'Нет интернета. Откроются заранее загруженные уроки.')}</p>}
+
+      <NextLesson day={day} kept={kept} onLock={lock} onDays={Object.keys(profile.days || {}).length ? undefined : () => open('classes')} onPick={(l) => { ses.set(gradeOf(l)); setPicked(gradeOf(l)); if (wide) select(l); }} />
 
       <Lessons key={picked} lessons={lessons} first={day[0] ? gradeOf(day[0]) : 0} onView={view} onLock={lock} onClasses={() => open('classes')} sel={wide && sel ? `${sel.v}|${sel.n}` : null} onSelect={wide ? select : undefined} />
 

@@ -30,9 +30,6 @@
 @media (max-width: 600px) { .card { padding: var(--s-4); gap: var(--s-3); } .card__date { width: 36px; } .card__date b { font-size: 24px; } .card__body h3 { font-size: 17px; } }
 
 /* әрекеттер */
-.acts { display: flex; flex-wrap: wrap; gap: 8px; }
-.acts--grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
-.acts--grid .act--wide { grid-column: span 2; }
 .act { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-full); background: var(--bg); color: var(--fg); font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; transition: background var(--d-1), transform var(--d-2) var(--out), color var(--d-1); }
 .topic .act { background: var(--bg-2); }
 .act:hover { background: var(--bg-3); text-decoration: none; }
@@ -40,12 +37,7 @@
 .act svg { width: 17px; height: 17px; flex: none; }
 .act--primary { background: var(--accent) !important; color: var(--on-accent); }
 .act--primary:hover { background: var(--accent-hover) !important; }
-.act--dark { background: var(--fg) !important; color: var(--bg); }
-.act--scene { background: #0b1836 !important; color: #fff; }
-.act--scene:hover { background: #142650 !important; color: #fff; }
-.act--scene svg { color: #ffb25c; }
 .act--lock { color: var(--fg-3); }
-.act--lock.act--wide { background: var(--bg-3) !important; color: var(--fg-2); }
 .act--got { color: var(--fg-2); }
 .act--got::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 .act--done { color: var(--ok); }
@@ -173,8 +165,6 @@
 @media (max-width: 600px) {
   .settings .group__t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; }
   .settings .group__v { flex: 0 1 auto; min-width: 0; max-width: 42%; }
-  .acts--row .act { min-height: 38px; padding: 0 12px; font-size: 14px; gap: 6px; }
-  .acts--row .act svg { width: 16px; height: 16px; }
 }
 
 /* ═══════════ Кең экран: сол жақта сабақтар, оң жақта ҚМЖ мен презентация (morph) ═══════════ */
@@ -252,44 +242,6 @@
 @keyframes morph-in { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
-/* ═══════════ «Сабақ барысы» экраны (ауыстырғыш — жоғарғы жолақта, ui/Layout.tsx) ═══════════ */
-.cab--class { max-width: 1280px; }
-.cm { display: grid; gap: var(--s-4); padding: var(--s-5) 0 var(--s-8); }
-.cm__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); }
-.cm__head small { color: var(--fg-3); font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-.cm__head h1 { font-size: clamp(30px, 4vw, 48px); letter-spacing: -0.03em; line-height: 1.1; }
-.cm__clock { font: 700 clamp(36px, 5vw, 64px)/1 var(--font-display); letter-spacing: -0.03em; color: var(--fg-2); }
-.cm__none { font-size: 20px; color: var(--fg-2); }
-.cm__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; margin-top: var(--s-2); }
-.cm__bar h2 { font-size: 22px; letter-spacing: -0.02em; }
-.cm__chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.cm__chips button { min-height: 48px; padding: 0 20px; border: 0; border-radius: var(--r-full); background: var(--bg-2); color: var(--fg-2); font-size: 17px; font-weight: 600; cursor: pointer; transition: background var(--d-1), color var(--d-1); }
-.cm__chips button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
-.cm__tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: var(--s-3); }
-.cm__tile { display: grid; grid-template-columns: 76px 1fr; grid-template-rows: 1fr auto; gap: var(--s-3) var(--s-4); padding: var(--s-5); border: 0; border-radius: var(--r-xl); background: var(--bg-2); color: var(--fg); text-align: left; text-decoration: none; cursor: pointer; transition: transform var(--d-2) var(--out), box-shadow var(--d-2), background var(--d-1); }
-.cm__tile:hover { text-decoration: none; background: var(--bg-3); }
-.cm__tile:active { transform: scale(0.98); }
-.cm__tile--first { box-shadow: inset 0 0 0 2px var(--accent); }
-.cm__g { grid-row: span 2; align-self: start; display: grid; justify-items: center; gap: 2px; padding: 10px 0 8px; border-radius: var(--r-l); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
-.cm__g b { font: 800 40px/1 var(--font-display); letter-spacing: -0.04em; }
-.cm__g small { font-size: 13px; font-weight: 600; }
-.cm__t { display: grid; gap: 4px; align-content: start; }
-.cm__t small { color: var(--fg-3); font-size: 15px; font-weight: 500; }
-.cm__t b { font-size: 22px; line-height: 1.25; letter-spacing: -0.015em; }
-.cm__go { justify-self: start; display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); font-size: 18px; font-weight: 600; }
-.cm__go svg { width: 21px; height: 21px; }
-.cm__tile--lock .cm__go { background: var(--bg); color: var(--fg-2); }
-.cm__other { justify-self: start; display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 24px; border: 2px solid var(--line); border-radius: var(--r-full); background: none; color: var(--fg); font-size: 18px; font-weight: 600; cursor: pointer; }
-.cm__other svg { width: 20px; height: 20px; }
-.cm__back { min-height: 52px; padding: 0 22px; border: 0; border-radius: var(--r-full); background: var(--bg-2); color: var(--fg); font-size: 17px; font-weight: 600; cursor: pointer; }
-.cm__search input { font-size: 18px; }
-.cm__list { display: grid; gap: 4px; }
-.cm__row { width: 100%; display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: var(--s-4); min-height: 64px; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--fg); text-align: left; font-size: 18px; cursor: pointer; }
-.cm__row:hover { background: var(--bg-2); }
-.cm__row span { color: var(--fg-3); font-weight: 600; }
-.cm__row b { font-weight: 500; }
-.cm__row small { color: var(--fg-3); font-size: 14px; }
-@media (max-width: 600px) { .cm__tile { grid-template-columns: 60px 1fr; padding: var(--s-4); } .cm__g b { font-size: 30px; } .cm__head { flex-wrap: wrap; } }
 
 /* Кең экранда: басқару — жоғарғы жолақтағы мәзірде, сәлемдесу ықшам */
 @media (min-width: 1100px) {
@@ -298,9 +250,6 @@
   .cab--split .hello h1 { font-size: 26px; }
   .cab--split .hello { padding: var(--s-4) 0 var(--s-2); }
 }
-.cm__off { margin-left: 10px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); font-style: normal; font-size: 13px; font-weight: 600; }
-.cm__net { padding: 12px 16px; border-radius: var(--r-m); background: var(--warn-bg); color: var(--warn); font-weight: 600; }
-html[data-mode="class"] { --ok: #3ddc84; --warn-bg: #2a1f0e; --warn: #ffb340; }
 
 .topics--other { margin-top: var(--s-4); }
 .topic__head--other { width: 100%; border-bottom: 1px solid var(--line) !important; }
@@ -330,12 +279,6 @@ html[data-mode="class"] { --ok: #3ddc84; --warn-bg: #2a1f0e; --warn: #ffb340; }
 .strip .link { flex: none; font-size: 15px; }
 .lessons__lock { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 @media (min-width: 1100px) { .cab--split .hello__sub { justify-content: flex-start; } .cab--split .hello { margin-bottom: 0; } }
-/* «Сабақ барысы» кең экранда: бүкіл енін пайдаланады (екі жағында бос орын қалмайды) */
-@media (min-width: 1100px) {
-  .shell:has(.cab--class) .container { max-width: 1720px; }
-  .cab--class { max-width: none; }
-  .cab--class .cm__tiles { grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); }
-}
 
 .player__b { display: grid; place-items: center; } .player__b svg { width: 18px; height: 18px; } .player__b--play svg { width: 14px; height: 14px; }
 .strip__x { display: grid; place-items: center; } .strip__x svg { width: 16px; height: 16px; }
@@ -354,7 +297,6 @@ html[data-mode="class"] { --ok: #3ddc84; --warn-bg: #2a1f0e; --warn: #ffb340; }
   .hello h1 { font-size: 26px; }
   .hello__sub { justify-content: flex-start; }
   .card { box-shadow: none !important; }
-  .acts--row .act { flex: 1; padding: 0 9px; }
 }
 .promo { display: flex; gap: var(--s-2); } .promo .input { flex: 1; text-transform: uppercase; }
 
@@ -373,7 +315,7 @@ html[data-mode="class"] { --ok: #3ddc84; --warn-bg: #2a1f0e; --warn: #ffb340; }
 .aic-fab svg { width: 26px; height: 26px; }
 .aic-fab.is-open { opacity: 0; pointer-events: none; transform: scale(.9); }
 
-.aic { position: fixed; z-index: 80; top: 12px; right: 12px; bottom: 12px; width: min(420px, calc(100vw - 24px)); display: flex; flex-direction: column; border-radius: var(--r-xl); background: var(--bg); box-shadow: 0 0 0 1px var(--line), var(--shadow-3); overflow: hidden; transform: translateX(calc(100% + 24px)); visibility: hidden; transition: transform 0.45s var(--out), visibility 0s linear 0.45s; }
+.aic { color: var(--fg); position: fixed; z-index: 80; top: 12px; right: 12px; bottom: 12px; width: min(420px, calc(100vw - 24px)); display: flex; flex-direction: column; border-radius: var(--r-xl); background: var(--bg); box-shadow: 0 0 0 1px var(--line), var(--shadow-3); overflow: hidden; transform: translateX(calc(100% + 24px)); visibility: hidden; transition: transform 0.45s var(--out), visibility 0s linear 0.45s; }
 .aic.is-open { transform: none; visibility: visible; transition: transform 0.45s var(--out), visibility 0s; }
 @media (max-width: 640px) { .aic { inset: 0; width: 100%; border-radius: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); } }
 
@@ -440,7 +382,6 @@ html[data-mode="class"] { --ok: #3ddc84; --warn-bg: #2a1f0e; --warn: #ffb340; }
 /* — сабақ суреттері, бөлім түстері, оқу жылының барысы — */
 .thumb { flex: none; width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: var(--fam-bg); color: var(--fam); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; } .thumb .famic { width: 24px; height: 24px; }
-.topics__bol--fam { display: flex; align-items: center; gap: 8px; color: var(--fam); font-size: 13px; text-transform: none; letter-spacing: 0; } .topics__bol--fam::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--fam); }
 .topic__head .thumb { width: 44px; height: 44px; } .topic__head { padding-block: 12px; } .topic__n { text-align: right; }
 @media (max-width: 600px) { .topic__head .thumb { width: 40px; height: 40px; border-radius: 10px; } }
 .card__body { align-content: start; }
@@ -478,3 +419,24 @@ html[data-mode="class"] { --ok: #3ddc84; --warn-bg: #2a1f0e; --warn: #ffb340; }
 .tgm { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 320px; padding: 14px; border-radius: 16px 16px 16px 4px; background: var(--bg-2); } .tgm b, .tgm span { grid-column: 1 / -1; } .tgm span { margin-bottom: 6px; color: var(--fg-2); font-size: 15px; }
 .tgm i { padding: 9px 6px; border-radius: 10px; background: var(--bg-3); font-style: normal; font-size: 14px; font-weight: 600; text-align: center; }
 .usage { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 16px; } .usage div { display: grid; } .usage b { font-size: 26px; } .usage span { color: var(--fg-2); font-size: 14px; }
+
+/* интернетсіз ашылатын сабақ белгісі */
+.cab__net { padding: 12px 16px; border-radius: var(--r-m); background: var(--warn-bg); color: var(--warn); font-weight: 600; margin-bottom: var(--s-3); }
+.nx__kept { display: flex; align-items: center; gap: 6px; margin: -4px 0 0; color: var(--ok); font-size: 14px; } .nx__kept svg { width: 16px; height: 16px; flex: none; }
+
+/* Тақырыптар: бөлімдер жинаулы, тек қазіргісі ашық */
+.sect { border-bottom: 1px solid var(--line); }
+.sect__head { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 4px; border: 0; background: none; color: var(--fg); text-align: left; cursor: pointer; }
+.sect__head::before { content: ''; flex: none; width: 12px; height: 12px; border-radius: 4px; background: var(--fam-solid, var(--fg-3)); }
+.sect__head b { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; line-height: 1.3; } .sect__head span { flex: none; color: var(--fg-3); font-size: 14px; } .sect__head span.on { color: var(--accent); font-weight: 600; }
+.sect__head:hover b { color: var(--accent); }
+.sect__head[aria-expanded="true"] .topic__chev { transform: rotate(-135deg) translate(-2px, -2px); }
+.sect .topic:last-child { border-bottom: 0; } .sect__list { padding: 0 0 8px 12px; }
+@media (max-width: 600px) { .sect__list { padding-left: 0; } }
+
+/* Сабақ әрекеттері: екі негізгі батырма, файлдар мен қосымшасы басқанда ашылады */
+.la { display: grid; gap: 8px; }
+.la__main { display: flex; gap: 8px; } .la__main .act { min-height: 46px; font-size: 15px; } .la__main .act--primary { flex: 1; }
+.la__main .act[aria-expanded="true"] { background: var(--fg) !important; color: var(--bg); }
+.la__sub { display: flex; flex-wrap: wrap; gap: 8px; } .la__sub .act { min-height: 44px; }
+.pane .la { justify-items: start; } .pane .la__main .act--primary { flex: none; padding: 0 22px; }

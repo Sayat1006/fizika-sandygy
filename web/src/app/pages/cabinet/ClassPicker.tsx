@@ -9,7 +9,7 @@ import { useToast } from '../../ui/kit';
 const WD = ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб'], WD_RU = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 const FULL = ['дүйсенбі', 'сейсенбі', 'сәрсенбі', 'бейсенбі', 'жұма', 'сенбі'], FULL_RU = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
 
-/** Сыныптар мен олардың сабақ күндері: алғашқы кіру экраны мен «Менің сыныптарым» терезесіне ортақ */
+/** Сыныптар мен олардың сабақ күндері: алғашқы кіру экраны мен «Сабақ кестем» терезесіне ортақ */
 export function useClassPicker(blank: boolean, onSaved: () => void) {
   const { profile, session, patchProfile } = useAccount();
   const start = () => ({ vs: new Set(blank ? [] : profile?.variants || []), days: { ...(profile?.days || {}) } as Days });

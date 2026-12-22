@@ -4,7 +4,6 @@ import { useUnread } from '../lib/comms';
 import { useAccount } from '../lib/account';
 import { sb } from '../lib/data';
 import { CONFIG } from '../lib/config';
-import { setMode, useMode, type Mode } from '../lib/mode';
 import { Mark } from './icons';
 import { setLang, useLang } from '../lib/i18n';
 import { L } from '../lib/i18n';
@@ -19,7 +18,6 @@ export function Nav({ plain, children }: { plain?: boolean; children?: ReactNode
     <header className={`nav${plain ? ' nav--plain' : ''}`}>
       <div className="container nav__in">
         <Brand />
-        <ModeSwitch />
         <div className="nav__right"><LangSwitch />{children}</div>
       </div>
     </header>
@@ -37,28 +35,6 @@ export function LangSwitch({ className = '' }: { className?: string }) {
   );
 }
 
-/** «Сабақтан тыс | Сабақ барысы»: бүкіл сайттың режимі. «Сабақ барысы» таңдалса — кабинетке (бүгінгі сабақтар) */
-export function ModeSwitch() {
-  const mode = useMode();
-  const { session, ready } = useAccount();
-  const nav = useNavigate();
-  const { pathname } = useLocation();
-  // кірмеген келушіге сайт әрқашан әдеттегі (ақ) түрде
-  useEffect(() => { if (ready) document.documentElement.dataset.mode = session ? mode : 'prep'; }, [session, ready, mode]);
-  const go = (m: Mode, e: React.MouseEvent<HTMLButtonElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    setMode(m, { x: r.left + r.width / 2, y: r.top + r.height / 2 }, () => { if (m === 'class' && pathname !== '/app') nav('/app'); });
-  };
-  if (!session) return null; // жаңа келушіге түсініксіз — тек кірген мұғалімге
-  return (
-    <div className={`mswitch mswitch--${mode}`} role="radiogroup" aria-label={L('Сайт режимі', 'Режим сайта')}>
-      <i className="mswitch__thumb" aria-hidden />
-      <button type="button" role="radio" aria-checked={mode === 'prep'} onClick={(e) => go('prep', e)}><span className="mswitch__l">{L('Сабақтан тыс', 'Вне урока')}</span><span className="mswitch__s">{L('Дайындық', 'Подготовка')}</span></button>
-      <button type="button" role="radio" aria-checked={mode === 'class'} onClick={(e) => go('class', e)}><span className="mswitch__l">{L('Сабақ барысы', 'На уроке')}</span><span className="mswitch__s">{L('Сабақ', 'Урок')}</span></button>
-    </div>
-  );
-}
-
 /** Кабинеттің парақшаларын кез келген беттен ашу (Cabinet.tsx тыңдайды) */
 export type SheetId = 'subscribe' | 'classes' | 'tg' | 'profile' | 'review' | 'chat';
 export function openSheet(id: SheetId) {
@@ -66,7 +42,7 @@ export function openSheet(id: SheetId) {
   window.dispatchEvent(new Event('fs-sheet'));
 }
 
-/** Кабинеттің жоғарғы жолағы: режим ауыстырғышы және профиль мәзірі (жазылым, сыныптар, Telegram, профиль, шығу) */
+/** Кабинеттің жоғарғы жолағы: профиль мәзірі (жазылым, сабақ кестесі, оқушылар, Telegram, профиль, шығу) */
 export function AccountNav() {
   const { session, profile } = useAccount();
   const nav = useNavigate();
@@ -93,8 +69,8 @@ export function AccountNav() {
         {open && (
           <div className="umenu__list" role="menu">
             <button role="menuitem" type="button" onClick={() => go('subscribe')}>{L('Жазылым', 'Подписка')}</button>
-            <Link role="menuitem" to="/class" onClick={() => setOpen(false)}>{L('Сыныптарым мен қорытындылар', 'Классы и итоги уроков')}</Link>
-            <button role="menuitem" type="button" onClick={() => go('classes')}>{L('Қай бағыттарды оқытамын', 'Что я преподаю')}</button>
+            <Link role="menuitem" to="/class" onClick={() => setOpen(false)}>{L('Оқушыларым мен қорытындылар', 'Ученики и итоги уроков')}</Link>
+            <button role="menuitem" type="button" onClick={() => go('classes')}>{L('Сабақ кестем', 'Моё расписание')}</button>
             {CONFIG.telegramBot && <button role="menuitem" type="button" onClick={() => go('tg')}>Telegram</button>}
             <button role="menuitem" type="button" onClick={() => go('profile')}>{L('Профиль', 'Профиль')}</button>
             <button role="menuitem" type="button" onClick={() => go('chat')}>{L('Әкімшіге жазу', 'Написать администратору')}{unread > 0 && <span className="umenu__badge">{unread}</span>}</button>

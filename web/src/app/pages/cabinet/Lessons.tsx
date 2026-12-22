@@ -67,7 +67,7 @@ export default function Lessons({ lessons, first, onView, onLock, onClasses, sel
       )}
 
       {!vs.length ? (
-        <div className="empty">{L('Бұл бағыттың материалдары әзірленуде.', 'Материалы этого направления готовятся.')} <button className="link" type="button" onClick={onClasses}>{L('Сыныптарым', 'Мои классы')}</button></div>
+        <div className="empty">{L('Бұл бағыттың материалдары әзірленуде.', 'Материалы этого направления готовятся.')} <button className="link" type="button" onClick={onClasses}>{L('Сабақ кестем', 'Моё расписание')}</button></div>
       ) : mode === 'week' ? (
         <WeekView key={g} lessons={lessons} vs={vs} g={g} w={w} onView={onView} onAll={() => switchMode('all')} sel={sel} onSelect={onSelect} />
       ) : (
@@ -78,7 +78,7 @@ export default function Lessons({ lessons, first, onView, onLock, onClasses, sel
       <div className="tools" aria-label={L('Құралдар', 'Инструменты')}>
         <WeekPack lessons={lessons} />
         {vs.map((v) => <KtzhBtn key={v} v={v} g={g} label={g >= 10 ? VARIANT[v].short : ''} locked={!sub} onLock={() => onLock(g)} />)}
-        <Link className="tool" to="/class"><IcList /><span><b>{L('Сыныптарым', 'Мои классы')}</b><small>{L('Тізім, карточка, қорытынды', 'Списки, карточки, итоги')}</small></span></Link>
+        <Link className="tool" to="/class"><IcList /><span><b>{L('Оқушыларым', 'Мои ученики')}</b><small>{L('Тізім, карточка, қорытынды', 'Списки, карточки, итоги')}</small></span></Link>
         {vs[0] && hasEl(vs[0]) && <Link className="tool" to={`/el/${vs[0]}`}><IcMap /><span><b>{L('Физика елі', 'Страна физики')}</b><small>{(() => { const y = lessons.filter((l) => l.v === vs[0]), d = y.filter((l) => l.date < w.today).length; return L(`${d} / ${y.length} сабақ өтті`, `пройдено ${d} из ${y.length}`); })()}</small></span></Link>}
       </div>
     </section>
@@ -148,7 +148,8 @@ function AllView({ lessons, vs, g, w, query, setQuery, labOnly, setLabOnly, open
   const q = query.trim().toLowerCase();
   const labCount = lessons.filter((l) => vs.includes(l.v) && labOf(l)).length;
   const now = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (!q && !labOnly) now.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [flip, setFlip] = useState<Record<string, boolean>>({}); // қолмен ашқан-жапқан бөлімдер
+  useEffect(() => { if (!q && !labOnly) now.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const firstNow = lessons.find((l) => vs.includes(l.v) && l.date >= w.from && l.date <= w.to);
   // кең экранда «Тақырыптар» ашылғанда да панель бос тұрмасын — осы аптаның сабағы
   useEffect(() => { if (onSelect && !sel && firstNow) onSelect(firstNow, true); }, [firstNow?.v, firstNow?.n]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -156,26 +157,37 @@ function AllView({ lessons, vs, g, w, query, setQuery, labOnly, setLabOnly, open
   const lists = vs.map((v) => {
     const rows = lessons.filter((l) => l.v === v && (!q || (l.disp + ' ' + l.topic).toLowerCase().includes(q)) && (!labOnly || labOf(l)));
     hits += rows.length;
-    let bol = '';
+    // бөлімдер: қатар тұрған бір бөлімнің сабақтары
+    const sects: { bol: string; rows: Lesson[] }[] = [];
+    for (const l of rows) { const last = sects[sects.length - 1]; if (last && last.bol === l.bolim) last.rows.push(l); else sects.push({ bol: l.bolim, rows: [l] }); }
+    const cur = Math.max(0, sects.findIndex((s) => s.rows.some((l) => l.date >= w.from)));
     return (
       <div key={v}>
         {vs.length > 1 && <h3 className="topics__variant">{VARIANT[v].short}</h3>}
-        {rows.map((l) => {
-          const head = !q && l.bolim !== bol ? (bol = l.bolim) : null;
-          const k = `${l.v}|${l.n}`, isNow = l.date >= w.from && l.date <= w.to, lab = labOf(l), isOpen = open === k;
+        {sects.map((s, si) => {
+          const id = `${v}|${si}`, all = !!q || labOnly, isCur = si === cur;
+          const opened = all || (flip[id] ?? (isCur || (!onSelect && s.rows.some((l) => open === `${l.v}|${l.n}`))));
           return (
-            <div key={k}>
-              {head && <h4 className={`topics__bol topics__bol--fam fam--${famOfLesson(l)}`} title={famName(famOfLesson(l))}>{head}</h4>}
-              <div className={`topic${isOpen ? ' topic--open' : ''}${isNow ? ' topic--now' : ''}${sel === k ? ' topic--sel' : ''}`} ref={firstNow === l ? now : undefined}>
-                <button className="topic__head" type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : k)}>
-                  <span className="topic__n tabular">{l.disp}</span><Thumb l={l} />
-                  <span className="topic__t">{l.topic}{lab?.exp && <small><IcLab width={14} height={14} />{L('3D тәжірибе бар', 'Есть 3D-опыт')}</small>}</span>
-                  <span className="topic__d tabular">{isNow ? L('осы апта', 'эта неделя') : dm(l.date)}</span>
-                  <i className="topic__chev" aria-hidden />
-                </button>
-                <div className="topic__body"><div>{isOpen && <LessonActions l={l} grade={g} onView={onView} onLock={onLock} />}</div></div>
-              </div>
-            </div>
+            <section key={id} className={`sect fam--${famOfLesson(s.rows[0])}`}>
+              {!q && <button type="button" className="sect__head" aria-expanded={opened} disabled={all} onClick={() => setFlip((f) => ({ ...f, [id]: !opened }))} title={famName(famOfLesson(s.rows[0]))}>
+                <b>{s.bol}</b><span className={isCur && !all ? 'on' : ''}>{isCur && !all ? L('қазір', 'сейчас') : L(`${s.rows.length} сабақ`, `${s.rows.length} ур.`)}</span><i className="topic__chev" aria-hidden />
+              </button>}
+              {opened && <div className="sect__list">{s.rows.map((l) => {
+                const k = `${l.v}|${l.n}`, isNow = l.date >= w.from && l.date <= w.to, lab = labOf(l), isOpen = !onSelect && open === k;
+                return (
+                  <div key={k} className={`topic${isOpen ? ' topic--open' : ''}${isNow ? ' topic--now' : ''}${sel === k ? ' topic--sel' : ''}`} ref={firstNow === l ? now : undefined}>
+                    {/* кең экранда сабақ оң жақта ашылады, телефонда — осы жерде */}
+                    <button className="topic__head" type="button" {...(onSelect ? { 'aria-pressed': sel === k } : { 'aria-expanded': isOpen })} onClick={() => setOpen(!onSelect && isOpen ? null : k)}>
+                      <span className="topic__n tabular">{l.disp}</span><Thumb l={l} />
+                      <span className="topic__t">{l.topic}{lab?.exp && <small><IcLab width={14} height={14} />{L('3D тәжірибе бар', 'Есть 3D-опыт')}</small>}</span>
+                      <span className="topic__d tabular">{isNow ? L('осы апта', 'эта неделя') : dm(l.date)}</span>
+                      {!onSelect && <i className="topic__chev" aria-hidden />}
+                    </button>
+                    {!onSelect && <div className="topic__body"><div>{isOpen && <LessonActions l={l} grade={g} onView={onView} onLock={onLock} />}</div></div>}
+                  </div>
+                );
+              })}</div>}
+            </section>
           );
         })}
       </div>
@@ -187,6 +199,7 @@ function AllView({ lessons, vs, g, w, query, setQuery, labOnly, setLabOnly, open
       {labCount > 0 && (
         <button className="filter" type="button" aria-pressed={labOnly} onClick={() => setLabOnly(!labOnly)}><IcLab />{L('Зертханалық жұмыстар', 'Лабораторные работы')} <b>{labCount}</b></button>
       )}
+      {!hits && q && <div className="empty">{L('Бұл сыныпта табылмады.', 'В этом классе не найдено.')}</div>}
       <div className="topics">{lists}</div>
       {q && (() => {
         const more = lessons.filter((l) => others.includes(l.v) && (l.disp + ' ' + l.topic).toLowerCase().includes(q)).slice(0, 12);
@@ -202,7 +215,6 @@ function AllView({ lessons, vs, g, w, query, setQuery, labOnly, setLabOnly, open
         );
       })()}
       {!hits && !q && <div className="empty">{L('Ештеңе табылмады.', 'Ничего не найдено.')}</div>}
-      {!hits && q && <div className="empty">{L('Бұл сыныпта табылмады.', 'В этом классе не найдено.')}</div>}
     </>
   );
 }

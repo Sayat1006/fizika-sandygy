@@ -81,7 +81,7 @@ export default function LessonPane({ lesson, onLock, tab: want, setTab }: { less
           : <Pages data={pages.kmzh} lock={() => onLock(g)} unit={L('бет', 'стр.')} g={g} />}
       </div>
       <footer className="pane__foot">
-        {ok ? <LessonActions l={lesson} grade={g} onView={() => {}} onLock={onLock} layout="row" noView />
+        {ok ? <LessonActions l={lesson} grade={g} onView={() => {}} onLock={onLock} noView />
           : <><p className="hint">{L('Толық нұсқасы жазылыммен ашылады.', 'Полная версия доступна по подписке.')}</p><button className="btn btn--primary" type="button" onClick={() => onLock(g)}>{L('Жазылу', 'Подписаться')}</button></>}
       </footer>
     </aside>
