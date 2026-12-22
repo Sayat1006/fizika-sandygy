@@ -252,3 +252,8 @@ button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
 .chat__send { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); cursor: pointer; transition: transform var(--d-2), opacity var(--d-2); }
 .chat__send:disabled { opacity: 0.4; cursor: default; }
 .chat__send:not(:disabled):active { transform: scale(0.92); }
+
+/* қараңғы режим: таңдалған бөлік фоннан ашық болып тұрады */
+@media (prefers-color-scheme: dark) { .seg__thumb, .mswitch:not(.mswitch--class) .mswitch__thumb, .lswitch button[aria-checked="true"] { background: #48484a; } }
+/* телефон: үш бөлімді ауыстырғыш экранға сыяды */
+@media (max-width: 480px) { .seg button { padding-inline: 10px; } }

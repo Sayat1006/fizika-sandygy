@@ -8,7 +8,7 @@ import { AuthView, RecoverView } from '../Auth';
 import Lessons from './Lessons';
 import { useMode } from '../../lib/mode';
 import ClassMode from './ClassMode';
-import Today from './Today';
+import Today, { ClassesRow } from './Today';
 import PrepNext from './PrepNext';
 import WeekPack from './WeekPack';
 import Onboarding, { ReviewAsk, TgAsk } from './Onboarding';
@@ -113,15 +113,19 @@ function Teacher() {
 
       <Today lessons={lessons} />
 
-      <div className="strip">
+      <div className="strip strip--top">
         <Onboarding onClasses={() => open('classes')} onLook={() => document.querySelector('.lessons')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
-        <PrepNext lessons={lessons} onOpen={view} />
-        <WeekPack lessons={lessons} />
-        <TgAsk onOpen={() => open('tg')} />
-        <ReviewAsk onOpen={() => open('review')} />
       </div>
 
       <Lessons lessons={lessons} onView={view} onLock={lock} onClasses={() => open('classes')} sel={wide && sel ? `${sel.v}|${sel.n}` : null} onSelect={wide ? select : undefined} />
+
+      <div className="strip strip--more">
+        <PrepNext lessons={lessons} onOpen={view} />
+        <WeekPack lessons={lessons} />
+        <ClassesRow />
+        <TgAsk onOpen={() => open('tg')} />
+        <ReviewAsk onOpen={() => open('review')} />
+      </div>
 
       </div>
       {wide && <LessonPane lesson={sel} onLock={lock} tab={tab} setTab={setTab} />}

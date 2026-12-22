@@ -4,6 +4,9 @@ import { isRu } from '../lib/i18n';
 
 const Deck = lazy(() => import('../deck/Deck'));
 
+/* Көрнекі слайдтар ғана: мақсат, есеп сияқты мәтіндік беттер басты бетте бос көрінеді */
+const SHOW = [0, 3, 4, 5, 7];
+
 /* Басты беттің басты көрінісі: нақты тақта — анимациялы презентация өздігінен ойнайды,
    жанында оқушының телефоны. Үлгі презентация: public/demo/deck.json (7-сынып, тегін үлгі).
    Экранда көрінгенде ғана ойнайды; «азырақ қозғалыс» баптауында — бірінші слайд қана. */
@@ -22,8 +25,8 @@ export default function HeroBoard({ lang }: { lang: 'kk' | 'ru' }) {
   useEffect(() => {
     if (!deck || !on || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const t = setTimeout(() => {
-      if (step < stepsOf(deck.slides[at])) setStep(step + 1);
-      else { setAt((at + 1) % Math.min(deck.slides.length, 8)); setStep(0); }
+      if (step < stepsOf(deck.slides[SHOW[at]])) setStep(step + 1);
+      else { setAt((at + 1) % SHOW.length); setStep(0); }
     }, step === 0 ? 1600 : 1100);
     return () => clearTimeout(t);
   }, [deck, on, at, step]);
@@ -35,10 +38,10 @@ export default function HeroBoard({ lang }: { lang: 'kk' | 'ru' }) {
       <div className="hb__board">
         <div className="hb__top"><i /><i /><i /><span>{L.stage}</span><b className="tabular">4:12</b></div>
         <div className="hb__stage">
-          {deck ? <Suspense fallback={<img className="hb__poster" src="/samples/7/pres_01.jpg" alt="" />}><Deck data={deck} index={at} step={step} theme="a" /></Suspense>
+          {deck ? <Suspense fallback={<img className="hb__poster" src="/samples/7/pres_01.jpg" alt="" />}><Deck data={deck} index={SHOW[at]} step={step} theme="a" /></Suspense>
             : <img className="hb__poster" src="/samples/7/pres_01.jpg" alt="" />}
         </div>
-        <div className="hb__bar"><em style={{ width: `${((at + 1) / 8) * 100}%` }} /></div>
+        <div className="hb__bar"><em style={{ width: `${((at + 1) / SHOW.length) * 100}%` }} /></div>
       </div>
       <div className="hb__phone">
         <small>{L.live}</small>

@@ -41,7 +41,7 @@ export default function School() {
           {ready && !session ? <p className="t-muted">{L('Бұл бет кабинетке кіргеннен кейін ашылады.', 'Эта страница откроется после входа в кабинет.')} <Link to="/app">{L('Кіру', 'Войти')}</Link></p>
             : err ? <p>{L('Деректер жүктелмеді.', 'Данные не загрузились.')} <button type="button" className="link" onClick={load}>{L('Қайталау', 'Повторить')}</button></p>
             : !classes ? <p className="t-muted">{L('Жүктелуде…', 'Загрузка…')}</p> : <>
-              <Segmented label={L('Бөлім', 'Раздел')} value={tab} onChange={(t: Tab) => setSp({ t }, { replace: true })} items={[{ value: 'classes', label: L('Тізім мен карточка', 'Списки и карточки') }, { value: 'reports', label: L('Қорытындылар', 'Итоги уроков') }, { value: 'home', label: L('Үй тапсырмасы', 'Домашние задания') }]} />
+              <Segmented label={L('Бөлім', 'Раздел')} value={tab} onChange={(t: Tab) => setSp({ t }, { replace: true })} items={[{ value: 'classes', label: L('Тізім', 'Списки') }, { value: 'reports', label: L('Қорытындылар', 'Итоги') }, { value: 'home', label: L('Үй тапсырмасы', 'Домашнее') }]} />
               {tab === 'classes' && <Classes list={classes} reload={load} onPrint={setPrint} />}
               {tab === 'reports' && <Reports list={reports} cname={cname} reload={load} />}
               {tab === 'home' && <Homeworks {...hw} cname={cname} classes={classes} reload={load} />}

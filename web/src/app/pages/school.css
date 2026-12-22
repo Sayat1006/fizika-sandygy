@@ -53,5 +53,4 @@
 /* кабинеттегі «Бүгінгі сабақ» */
 .tdy { display: grid; gap: 8px; margin: 0 0 var(--s-4); }
 .tdy__row { display: flex; align-items: center; gap: 16px; padding: 14px var(--s-4); border-radius: var(--r-l); background: var(--bg-2); } .tdy__row > span { flex: 1; min-width: 0; } .tdy__row small { display: block; color: var(--fg-2); font-size: 14px; } .tdy__row b { font-size: 18px; line-height: 1.3; font-weight: 600; } .tdy__row .btn { flex: none; }
-.tdy__more { justify-self: start; }
 @media (max-width: 560px) { .tdy__row { flex-wrap: wrap; } .tdy__row > span { flex-basis: 100%; } .tdy__row .btn { width: 100%; } }

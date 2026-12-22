@@ -57,16 +57,11 @@ export default function Lessons({ lessons, onView, onLock, onClasses, sel, onSel
         <Segmented label={L('Сынып', 'Класс')} value={g} onChange={pick} items={grades.map((x) => ({ value: x, label: L(`${x}-сынып`, `${x} класс`) }))} />
       </div>
       <div className="lessons__meta">
-        <span>{L(`${g}-сынып`, `${g} класс`)}{vs.length === 1 && g >= 10 ? ` · ${VARIANT[vs[0]].short}` : ''}</span>
+        <span className="lessons__ktzh">{vs.map((v) => <KtzhBtn key={v} v={v} label={g >= 10 ? VARIANT[v].short : ''} locked={!sub} onLock={() => onLock(g)} />)}</span>
         {sub
           ? <span className="lessons__sub">{sub.free ? L('Тегін кезең', 'Бесплатный период') : sub.trial ? L('Тегін сынақ', 'Пробный период') : L('Жазылым', 'Подписка')} · {L(`${dm(sub.paid_until)} дейін`, `до ${dm(sub.paid_until)}`)}</span>
           : <button className="link lessons__lock" type="button" onClick={() => onLock(g)}><IcLock width={13} height={13} />{L('Жазылым жоқ', 'Нет подписки')}</button>}
       </div>
-      {vs.length > 0 && (
-        <div className="lessons__ktzh">
-          {vs.map((v) => <KtzhBtn key={v} v={v} label={vs.length > 1 ? VARIANT[v].short : ''} locked={!sub} onLock={() => onLock(g)} />)}
-        </div>
-      )}
 
       {!vs.length ? (
         <div className="empty">{L('Бұл бағыттың материалдары әзірленуде.', 'Материалы этого направления готовятся.')} <button className="link" type="button" onClick={onClasses}>{L('Сыныптарым', 'Мои классы')}</button></div>

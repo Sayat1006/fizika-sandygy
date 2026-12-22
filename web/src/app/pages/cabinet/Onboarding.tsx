@@ -20,8 +20,7 @@ export default function Onboarding({ onClasses, onLook }: { onClasses: () => voi
   const close = () => { setHide(true); try { localStorage.setItem('fs-onb-done', '1'); } catch { /* */ } };
   return (
     <div className="strip__row" aria-label={L('Бастау', 'Начало')}>
-      <span className="strip__k">{L('Бастау', 'Начало')}</span>
-      <span className="strip__dots" aria-label={L(`${cur} / 3 қадам орындалды`, `Выполнено шагов: ${cur} / 3`)}>{steps.map((x, k) => <i key={k} className={x.ok ? 'ok' : k === cur ? 'on' : ''} />)}</span>
+      <span className="strip__k">{L('Бастау', 'Начало')} · {cur + 1}/{steps.length}</span>
       <span className="strip__t">{steps[cur].t}</span>
       <button type="button" className="link" onClick={steps[cur].go}>{steps[cur].b}</button>
       <button type="button" className="strip__x" onClick={close} aria-label={L('Жасыру', 'Скрыть')}><IcClose /></button>

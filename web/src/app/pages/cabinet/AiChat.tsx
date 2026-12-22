@@ -73,6 +73,13 @@ export default function AiChat({ uid, lesson, variant = 'cabinet' }: { uid: stri
     return () => { document.body.style.overflow = o; };
   }, [open, variant]);
   useEffect(() => () => stop.current?.abort(), []);
+  const [away, setAway] = useState(false); // төмен жылжытқанда батырма жасырынады, жоғары жылжытқанда қайта шығады
+  useEffect(() => {
+    if (variant === 'board') return;
+    let y = scrollY;
+    const f = () => { if (Math.abs(scrollY - y) < 12) return; setAway(scrollY > y && scrollY > 40); y = scrollY; };
+    addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f);
+  }, [variant]);
 
   const ctx = useLesson ? lesson : null;
   const send = async (text: string) => {
@@ -108,7 +115,7 @@ export default function AiChat({ uid, lesson, variant = 'cabinet' }: { uid: stri
 
   const trigger = variant === 'board'
     ? <button type="button" className="bd-ib bd-ai" aria-pressed={open} onClick={() => setOpen(!open)} aria-controls="aic" aria-label={L('Сабақтас ЖИ', 'Сабақтас ИИ')} title={L('Сабақтас ЖИ', 'Сабақтас ИИ')}><IcAi /></button>
-    : <button type="button" className={`aic-fab${open ? ' is-open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="aic" aria-label={open ? L('ЖИ-көмекшіні жабу', 'Закрыть ИИ-помощника') : L('ЖИ-көмекшіні ашу', 'Открыть ИИ-помощника')} title={L('Сабақтас ЖИ', 'Сабақтас ИИ')}><IcAi /></button>;
+    : <button type="button" className={`aic-fab${open ? ' is-open' : ''}${away ? ' is-away' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="aic" aria-label={open ? L('ЖИ-көмекшіні жабу', 'Закрыть ИИ-помощника') : L('ЖИ-көмекшіні ашу', 'Открыть ИИ-помощника')} title={L('Сабақтас ЖИ', 'Сабақтас ИИ')}><IcAi /></button>;
 
   return (
     <>
