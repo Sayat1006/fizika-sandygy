@@ -43,3 +43,19 @@ export function ReviewAsk({ onOpen }: { onOpen: () => void }) {
     </div>
   );
 }
+
+/** Telegram қосылмаған мұғалімге: апталық еске салуды ұсыну — бір ықшам жол */
+export function TgAsk({ onOpen }: { onOpen: () => void }) {
+  const { profile } = useAccount();
+  const [hide, setHide] = useState(() => !!get('fs-tg-ask-done'));
+  if (hide || !profile?.classes_set || profile.tg_chat_id) return null;
+  const close = () => { setHide(true); try { localStorage.setItem('fs-tg-ask-done', '1'); } catch { /* */ } };
+  return (
+    <div className="strip__row" aria-label="Telegram">
+      <span className="strip__k">Telegram</span>
+      <span className="strip__t">{L('Дүйсенбі сайын аптаның сабақтары өзіңізге келеді', 'Каждый понедельник — уроки недели в Telegram')}</span>
+      <button type="button" className="link" onClick={onOpen}>{L('Қосу', 'Подключить')}</button>
+      <button type="button" className="strip__x" onClick={close} aria-label={L('Жасыру', 'Скрыть')}><IcClose /></button>
+    </div>
+  );
+}

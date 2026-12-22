@@ -10,7 +10,8 @@ import { useMode } from '../../lib/mode';
 import ClassMode from './ClassMode';
 import Today from './Today';
 import PrepNext from './PrepNext';
-import Onboarding, { ReviewAsk } from './Onboarding';
+import WeekPack from './WeekPack';
+import Onboarding, { ReviewAsk, TgAsk } from './Onboarding';
 import LessonPane, { morph, useWide } from './LessonPane';
 import { ClassesSheet, ProfileSheet, ReviewSheet, SubscribeSheet, TelegramSheet, ViewerSheet } from './Sheets';
 import { ChatSheet, NoticePopup } from './Comms';
@@ -115,6 +116,8 @@ function Teacher() {
       <div className="strip">
         <Onboarding onClasses={() => open('classes')} onLook={() => document.querySelector('.lessons')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
         <PrepNext lessons={lessons} onOpen={view} />
+        <WeekPack lessons={lessons} />
+        <TgAsk onOpen={() => open('tg')} />
         <ReviewAsk onOpen={() => open('review')} />
       </div>
 

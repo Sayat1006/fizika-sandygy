@@ -32,7 +32,20 @@ function send(res, code, body) {
   res.setHeader('Cache-Control', 'no-store');
   res.end(JSON.stringify(body));
 }
-const fail = (res, code, message) => send(res, code, { error: message });
+// қате хабарламаларының орысшасы (сұраныстағы lang: 'ru')
+const RU = {
+  'Кабинетке кіріңіз.': 'Войдите в кабинет.',
+  'ЖИ-көмекші әлі қосылмаған. Әкімші API кілтін орнатуы керек.': 'ИИ-помощник ещё не подключён. Администратор должен добавить ключ API.',
+  'Хабарламаңызды жазыңыз.': 'Напишите сообщение.',
+  'Сессия аяқталды. Қайта кіріңіз.': 'Сессия истекла. Войдите снова.',
+  'Сабақтас ЖИ жазылыммен ашылады. Кабинеттен жазылымды рәсімдеңіз.': 'Сабақтас ИИ доступен по подписке. Оформите её в кабинете.',
+  [`Бүгінгі шек бітті (${DAILY} сұрау). Ертең қайта жалғастырыңыз.`]: `Дневной лимит исчерпан (${DAILY} запросов). Продолжите завтра.`,
+  'ЖИ қазір бос емес. Бір минуттан соң қайталаңыз.': 'ИИ сейчас занят. Повторите через минуту.',
+  'ЖИ жауап бере алмады. Кейінірек қайталап көріңіз.': 'ИИ не смог ответить. Попробуйте позже.',
+  'ЖИ бос жауап берді. Қайталап көріңіз.': 'ИИ вернул пустой ответ. Попробуйте ещё раз.',
+  'Сервер қатесі. Кейінірек қайталап көріңіз.': 'Ошибка сервера. Попробуйте позже.',
+};
+const fail = (res, code, message) => send(res, code, { error: res.ru ? RU[message] || message : message });
 async function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
   if (typeof req.body === 'string') return JSON.parse(req.body);
@@ -113,13 +126,14 @@ async function* geminiChunks(reader) {
 module.exports = async (req, res) => {
   try {
     if (req.method !== 'POST') return fail(res, 405, 'Тек POST.');
+    let b;
+    try { b = await readBody(req); } catch (_) { return fail(res, 400, 'Сұраныс қате. / Неверный запрос.'); }
+    res.ru = !!b && b.lang === 'ru';
     const auth = req.headers.authorization || '';
     const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
     if (!token) return fail(res, 401, 'Кабинетке кіріңіз.');
     if (!process.env.GEMINI_API_KEY && !process.env.ANTHROPIC_API_KEY) return fail(res, 503, 'ЖИ-көмекші әлі қосылмаған. Әкімші API кілтін орнатуы керек.');
 
-    let b;
-    try { b = await readBody(req); } catch (_) { return fail(res, 400, 'Сұраныс қате.'); }
     const q = String(b.q || '').trim().slice(0, 2000);
     if (!q) return fail(res, 400, 'Хабарламаңызды жазыңыз.');
     // таңдалған сабақ (міндетті емес)
@@ -163,7 +177,7 @@ module.exports = async (req, res) => {
     const ru = b && b.lang === 'ru';
     const system = `You are «Сабақтас ЖИ», a friendly, practical assistant for teachers inside the Sabaqtas website (sabaqtas-kz.vercel.app), a platform for physics teachers of grades 7–11 at Kazakh-medium schools in Kazakhstan (updated curriculum, criteria-based assessment: ҚМЖ, БЖБ, ТЖБ, дескрипторлар, А/В/С деңгейлі тапсырмалар).
 You help with anything a teacher needs: lesson planning, explanations of physics, problems and solutions, tests, assessment and descriptors, active-learning methods, experiments, messages to parents or colleagues, reports, and how to use the Sabaqtas site.
-About the site (answer how-to questions from this only, do not invent features): the cabinet has «Осы апта» (this week's lessons by the calendar plan) and «Тақырыптар» (all topics with search); each lesson has ҚМЖ (Word), a presentation, a worksheet (PDF) and sometimes БЖБ/ТЖБ; «Тақтада ашу» opens an interactive board presentation; «Сабақ барысы» mode and the «Сынып» button on the board let students join from phones with a 6-digit code for quizzes; «3D тәжірибе» opens the virtual lab; «Флешкаға жазу» saves a lesson to a USB stick for offline use; subscription is per grade, with a free 3-day trial; payment by Kaspi with the receipt confirmed via the Telegram bot.
+About the site (answer how-to questions from this only, do not invent features): the cabinet has «Осы апта» (this week's lessons by the calendar plan) and «Тақырыптар» (all topics with search); each lesson has ҚМЖ (Word), a presentation, a worksheet (PDF) and sometimes БЖБ/ТЖБ (PDF with answers); «Тақтада ашу» opens an interactive board presentation; «Сабақ барысы» mode and the «Сынып» button on the board let students join from phones with a 6-digit code for quizzes; «Сабақты бастау» on the board starts the lesson path: stages with minutes from the ҚМЖ, a warm-up, a team contest and an exit test; answers come from student phones or from printed paper cards that the teacher scans with a phone camera; a QR on the board turns the teacher's phone into a remote (slides, private notes and answers); «Сыныптарым мен қорытындылар» holds class lists, printable cards, lesson reports and homework given by link; the cabinet can download all files of the coming week in one archive, and the yearly plan (ҚТЖ) as Word; «3D тәжірибе» opens the virtual lab; «Флешкаға жазу» saves a lesson to a USB stick for offline use; subscription is per grade, with a free 3-day trial (longer free periods are shown in the cabinet when active); payment by Kaspi with the receipt confirmed via the Telegram bot.
 Language: reply in the language of the teacher's latest message (${ru ? 'Russian by default — the teacher uses the Russian version of the site (Russian-medium school: КСП, СОР, СОЧ)' : 'Kazakh by default'}; Russian if they write in Russian, Kazakh if they write in Kazakh). Use correct physics terminology of that language.
 Format: plain text, no markdown (no #, **, tables). Short paragraphs, numbered lines when listing. Be concise unless asked for detail.
 Accuracy: check every number, unit and formula; g = 9,8 Н/кг unless told otherwise; decimal comma. If unsure, say so.${lessonCtx}`;
@@ -208,7 +222,7 @@ Accuracy: check every number, unit and formula; g = 9,8 Н/кг unless told othe
     } catch (e) {
       console.error('ai stream', st.model, e.name, e.message);
       if (!started) { clearTimeout(kill); return busyErr(e.name === 'AbortError' ? httpErr(504, 'timeout') : e); }
-      res.write('\n\n[Жауап үзіліп қалды. Қайталап сұраңыз.]');
+      res.write(res.ru ? '\n\n[Ответ прервался. Спросите ещё раз.]' : '\n\n[Жауап үзіліп қалды. Қайталап сұраңыз.]');
     }
     clearTimeout(kill);
     if (!started) return fail(res, 502, 'ЖИ бос жауап берді. Қайталап көріңіз.');

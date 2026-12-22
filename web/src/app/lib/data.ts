@@ -80,16 +80,24 @@ export async function lessonPlan(v: string, n: number): Promise<{ status: number
 /** Файлды жүктеп, браузерде сақтау */
 /** kind 'ktzh' — бағыттың жылдық ҚТЖ-сы (n = 0) */
 export async function downloadFile(v: string, n: number, kind: Kind | 'ktzh') {
+  const f = await fetchFile(v, n, kind);
+  saveBlob(f.blob, f.name);
+  return f.left;
+}
+export function saveBlob(blob: Blob, name: string) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+/** left — тегін кезеңде қалған файл саны (шек жоқ болса null) */
+export async function fetchFile(v: string, n: number, kind: Kind | 'ktzh'): Promise<{ blob: Blob; name: string; left: number | null }> {
   const r = await fetch(url(v, n, kind), { headers: { Authorization: 'Bearer ' + (await token()) } });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || L('Жүктеу мүмкін болмады.', 'Не удалось скачать.')); }
   const m = (r.headers.get('Content-Disposition') || '').match(/filename\*=UTF-8''([^;]+)/);
   const name = m ? decodeURIComponent(m[1]) : `${kind}_${v}_${n}`;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(await r.blob()); a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   const left = r.headers.get('X-Trial-Left');
-  return left === null ? null : Number(left); // тегін кезеңде қалған файл саны
+  return { blob: await r.blob(), name, left: left === null ? null : Number(left) };
 }
 
 /* ───────── Edge Function: account (тіркелу, құпиясөзді жаңарту) ───────── */
