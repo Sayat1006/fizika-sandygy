@@ -12,15 +12,12 @@ import { hasWebgl, sceneOf } from '../../sahna/scenes';
 import { missionOf } from '../../missiya/missions';
 
 /** Сабақтың әрекеттері: тақтада ашу, 3D тәжірибе, қарау, файлдарды жүктеу. Жазылымсыз — құлып. */
-export default function LessonActions({ l, grade, onView, onLock, layout = 'grid', noView, compact, brief }: {
+export default function LessonActions({ l, grade, onView, onLock, layout = 'grid', noView }: {
   l: Lesson; grade: number; onView: (l: Lesson) => void; onLock: (grade: number) => void; layout?: 'grid' | 'row'; noView?: boolean;
-  /** кең экранның карточкасы: жүктеу мен қарау оң жақтағы панельде */ compact?: boolean;
-  /** телефондағы апта карточкасы: «Тақтада ашу» мен «Қарау» (жүктеу — қарау терезесінде) */ brief?: boolean;
 }) {
   const { subOf } = useAccount();
   const ok = !!subOf(grade), lab = labOf(l);
   const kinds = (['kmzh', 'pres', 'ws', 'sa'] as Kind[]).filter((k) => l[k]);
-  if (compact) return null; // кең экран: карточка тек таңдау үшін, әрекеттер оң жақтағы панельде
   return (
     <div className={`acts acts--${layout}`}>
       {ok
@@ -29,13 +26,11 @@ export default function LessonActions({ l, grade, onView, onLock, layout = 'grid
       {ok && missionOf(l.v, l.n) && hasWebgl() && <Link className="act act--scene act--wide" to={`/board?v=${encodeURIComponent(l.v)}&n=${l.n}&mission=1`}><IcFlag />{L('Миссия-сабақ', 'Урок-миссия')}</Link>}
       {ok && sceneOf(l.v, l.n) && hasWebgl() && <Link className="act act--scene act--wide" to={`/board?v=${encodeURIComponent(l.v)}&n=${l.n}&scene=1`}><IcScene />{L('Тірі сахна', 'Живая сцена')}</Link>}
       {lab?.exp && <a className="act act--dark act--wide" href={`/lab/experiments/${lab.exp}`}><IcLab />{L('3D тәжірибе', '3D-опыт')}</a>}
-      {compact ? null : <>
       {!noView && <button className="act" type="button" onClick={() => onView(l)}><IcEye />{L('Қарау', 'Просмотр')}</button>}
-      {!brief && kinds.map((k) => ok ? <DownloadAct key={k} l={l} kind={k} /> : (
+      {kinds.map((k) => ok ? <DownloadAct key={k} l={l} kind={k} /> : (
         <button key={k} className="act act--lock" type="button" title={L('Жазылыммен ашылады', 'Доступно по подписке')} onClick={() => onLock(grade)}><IcLock />{KIND_LABEL[k]}{kkOnly(l, k) && <small className="act__kk"> · каз.</small>}</button>
       ))}
-      {!brief && ok && <UsbAct l={l} />}
-      </>}
+      {ok && <UsbAct l={l} />}
     </div>
   );
 }

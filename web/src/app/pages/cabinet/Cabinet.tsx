@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAccount } from '../../lib/account';
 import { week } from '../../lib/config';
-import { dayPart, dmy, firstName, loadLessons, type Lesson } from '../../lib/data';
+import { dayPart, dm, firstName, loadLessons, type Lesson } from '../../lib/data';
 import { useToast } from '../../ui/kit';
 import { AccountNav, Footer } from '../../ui/Layout';
 import { AuthView, RecoverView } from '../Auth';
-import Lessons from './Lessons';
+import Lessons, { ses } from './Lessons';
 import { useMode } from '../../lib/mode';
 import ClassMode from './ClassMode';
-import Today, { ClassesRow } from './Today';
-import PrepNext from './PrepNext';
-import WeekPack from './WeekPack';
-import Onboarding, { ReviewAsk, TgAsk } from './Onboarding';
+import NextLesson from './NextLesson';
+import { nextDay, gradeOf } from '../../lib/next';
+import { ReviewAsk, TgAsk } from './Asks';
 import LessonPane, { morph, useWide } from './LessonPane';
 import { ClassesSheet, ProfileSheet, ReviewSheet, SubscribeSheet, TelegramSheet, ViewerSheet } from './Sheets';
 import { ChatSheet, NoticePopup } from './Comms';
@@ -57,6 +56,7 @@ function Teacher() {
   const wide = useWide();
   const mode = useMode(); // «Сабақтан тыс» / «Сабақ барысы» — жоғарғы жолақтағы ауыстырғыш
   const [sel, setSel] = useState<Lesson | null>(null);
+  const [picked, setPicked] = useState(0); // жоғарыда таңдалған сабақтың сыныбы: тізім де сол сыныпқа ауысады
   const [tab, setTab] = useState<'pres' | 'kmzh'>('pres');
   const select = (l: Lesson | null, auto?: boolean) => { if (auto || !sel) setSel(l); else if (l && (l.v !== sel.v || l.n !== sel.n)) morph(() => setSel(l)); };
   const view = (l: Lesson) => { if (!wide) return setViewing(l); morph(() => { setSel(l); setTab('kmzh'); }); };
@@ -67,6 +67,8 @@ function Teacher() {
     f(); window.addEventListener('fs-sheet', f); return () => window.removeEventListener('fs-sheet', f);
   }, []);
   const ready = useMemo(() => new Set(lessons.map((l) => l.v)), [lessons]);
+
+  const day = useMemo(() => nextDay(lessons, (profile?.variants || []).filter((v) => ready.has(v)), week().today), [lessons, ready, profile?.variants]);
 
   // Сыныптар бекітілмеген болса, бір рет ұсынамыз
   useEffect(() => {
@@ -104,25 +106,19 @@ function Teacher() {
         <h1 className="t-title rise rise-1">{L(`Қайырлы ${dayPart()}`, ({ 'таң': 'Доброе утро', 'күн': 'Добрый день', 'кеш': 'Добрый вечер', 'түн': 'Доброй ночи' } as Record<string, string>)[dayPart()])}{name ? `, ${name}` : ''}!</h1>
         {(left !== null || freeOn || !(profile.phone || '').trim()) && (
           <p className="hello__sub rise rise-2">
-            {freeOn && free && <span className="hello__free">🎁 {L(`Тегін кезең: ${dmy(free.ends)} дейін ${free.grades.length === 5 ? 'барлық сыныптың' : free.grades.join(', ') + '-сыныптың'} материалдары мен тақтасы ашық${free.max_files != null ? ` (${free.max_files} файл жүктеуге болады)` : ''}`, `Бесплатный период: до ${dmy(free.ends)} открыты материалы и доска ${free.grades.length === 5 ? 'всех классов' : free.grades.join(', ') + ' кл.'}${free.max_files != null ? ` (можно скачать ${free.max_files} файлов)` : ''}`)}</span>}
+            {freeOn && free && <span>{L(`Тегін кезең: ${dm(free.ends)} дейін${free.grades.length === 5 ? '' : `, ${free.grades.join(', ')}-сынып`}${free.max_files != null ? `, ${free.max_files} файл` : ''}`, `Бесплатно до ${dm(free.ends)}${free.grades.length === 5 ? '' : `, ${free.grades.join(', ')} кл.`}${free.max_files != null ? `, файлов: ${free.max_files}` : ''}`)}</span>}
             {left !== null && <span>{left > 0 ? L(`Тегін сынақ: тағы ${left} күн`, `Пробный период: ещё ${left} дн.`) : L('Тегін сынақ бүгін аяқталады', 'Пробный период заканчивается сегодня')}</span>}
             {!(profile.phone || '').trim() && <button className="link" type="button" onClick={() => open('profile')}>{L('Телефон нөмірін жазу', 'Указать номер телефона')}</button>}
           </p>
         )}
       </header>
 
-      <Today lessons={lessons} />
+      <NextLesson day={day} onLock={lock} onPick={(l) => { ses.set(gradeOf(l)); setPicked(gradeOf(l)); if (wide) select(l); }} />
 
-      <div className="strip strip--top">
-        <Onboarding onClasses={() => open('classes')} onLook={() => document.querySelector('.lessons')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
-      </div>
+      <Lessons key={picked} lessons={lessons} first={day[0] ? gradeOf(day[0]) : 0} onView={view} onLock={lock} onClasses={() => open('classes')} sel={wide && sel ? `${sel.v}|${sel.n}` : null} onSelect={wide ? select : undefined} />
 
-      <Lessons lessons={lessons} onView={view} onLock={lock} onClasses={() => open('classes')} sel={wide && sel ? `${sel.v}|${sel.n}` : null} onSelect={wide ? select : undefined} />
-
-      <div className="strip strip--more">
-        <PrepNext lessons={lessons} onOpen={view} />
-        <WeekPack lessons={lessons} />
-        <ClassesRow />
+      {/* бір уақытта тек бір ұсыныс көрінеді (cabinet.css) */}
+      <div className="strip strip--ask">
         <TgAsk onOpen={() => open('tg')} />
         <ReviewAsk onOpen={() => open('review')} />
       </div>

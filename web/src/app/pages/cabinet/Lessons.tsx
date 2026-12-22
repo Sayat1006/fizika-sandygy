@@ -1,25 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAccount } from '../../lib/account';
 import { GRADES, VARIANT, labOf, week } from '../../lib/config';
 import { dm, downloadFile, type Lesson } from '../../lib/data';
-import { IcBusy, IcDone, IcKmzh, IcLab, IcLock, IcSearch } from '../../ui/icons';
+import { IcBusy, IcDone, IcKmzh, IcLab, IcList, IcLock, IcSearch } from '../../ui/icons';
 import { Segmented, useToast } from '../../ui/kit';
+import { keyOf } from '../../lib/next';
 import LessonActions from './LessonActions';
 import { Thumb } from '../../ui/Fam';
 import { famOfLesson, famName } from '../../lib/topic';
-import YearBar from './YearBar';
-import ElCard from '../../el/ElCard';
+import WeekPack from './WeekPack';
+import { hasEl } from '../../el/route';
 import { L } from '../../lib/i18n';
 
 const DOW = ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'];
 const DOW_RU = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-const addDays = (s: string, n: number) => new Date(Date.parse(s) + n * 864e5).toISOString().slice(0, 10);
 const dowOf = (d: string) => L(DOW, DOW_RU)[((Date.parse(d) / 864e5 + 3) % 7 + 7) % 7];
+/** сынып осы кіргенде ғана есте қалады: келесі жолы жақын сабақтың сыныбы ашылады */
+export const ses = { get: () => { try { return +(sessionStorage.getItem('fs-g') || 0); } catch { return 0; } }, set: (g: number) => { try { sessionStorage.setItem('fs-g', String(g)); } catch { /* */ } } };
 const store = { get: (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* жеке режим */ } } };
 
-/** Сабақтар: «Осы апта» (күндер жолағы + карточкалар) және «Тақырыптар» (бүкіл ҚТЖ, іздеу, зертханалық жұмыстар) */
-export default function Lessons({ lessons, onView, onLock, onClasses, sel, onSelect }: {
-  lessons: Lesson[]; onView: (l: Lesson) => void; onLock: (g: number) => void; onClasses: () => void;
+/** Сабақтар: «Осы апта» (карточкалар) және «Тақырыптар» (бүкіл ҚТЖ, іздеу, зертханалық жұмыстар) */
+export default function Lessons({ lessons, first, onView, onLock, onClasses, sel, onSelect }: {
+  lessons: Lesson[]; /** жақын сабақтың сыныбы */ first: number; onView: (l: Lesson) => void; onLock: (g: number) => void; onClasses: () => void;
   /** кең экран: таңдалған сабақ оң жақта ашылады */ sel?: string | null; onSelect?: (l: Lesson | null, auto?: boolean) => void;
 }) {
   const { profile, subOf } = useAccount();
@@ -30,12 +33,11 @@ export default function Lessons({ lessons, onView, onLock, onClasses, sel, onSel
   const grades = GRADES.filter(teaches);
 
   const [mode, setMode] = useState<'week' | 'all'>(() => (store.get('fs-mode', 'week') === 'all' ? 'all' : 'week'));
-  const [grade, setGrade] = useState<number>(() => +store.get('fs-g', '0'));
-  const [day, setDay] = useState<string | null>(null);
+  const [grade, setGrade] = useState<number>(ses.get);
   const [query, setQuery] = useState('');
   const [labOnly, setLabOnly] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-  const g = grades.includes(grade as never) ? grade : grades[0];
+  const g = grades.includes(grade as never) ? grade : grades.includes(first as never) ? first : grades[0];
   const w = week();
 
   if (!grades.length) {
@@ -48,8 +50,8 @@ export default function Lessons({ lessons, onView, onLock, onClasses, sel, onSel
     );
   }
   const vs = myVariants(g), sub = subOf(g);
-  const pick = (x: number) => { setGrade(x); store.set('fs-g', String(x)); setDay(null); setOpen(null); };
-  const switchMode = (m: 'week' | 'all') => { setMode(m); store.set('fs-mode', m); setDay(null); };
+  const pick = (x: number) => { setGrade(x); ses.set(x); setOpen(null); };
+  const switchMode = (m: 'week' | 'all') => { setMode(m); store.set('fs-mode', m); };
 
   return (
     <section className="lessons">
@@ -57,93 +59,79 @@ export default function Lessons({ lessons, onView, onLock, onClasses, sel, onSel
         <button type="button" role="tab" aria-selected={mode === 'week'} onClick={() => switchMode('week')}>{L('Осы апта', 'Эта неделя')}</button>
         <button type="button" role="tab" aria-selected={mode === 'all'} onClick={() => switchMode('all')}>{L('Тақырыптар', 'Темы')}</button>
       </div>
-      <div className="lessons__bar">
-        <Segmented label={L('Сынып', 'Класс')} value={g} onChange={pick} items={grades.map((x) => ({ value: x, label: L(`${x}-сынып`, `${x} класс`) }))} />
-      </div>
-      <div className="lessons__meta">
-        <span className="lessons__ktzh">{vs.map((v) => <KtzhBtn key={v} v={v} label={g >= 10 ? VARIANT[v].short : ''} locked={!sub} onLock={() => onLock(g)} />)}</span>
-        {sub
-          ? <span className="lessons__sub">{sub.free ? L('Тегін кезең', 'Бесплатный период') : sub.trial ? L('Тегін сынақ', 'Пробный период') : L('Жазылым', 'Подписка')} · {L(`${dm(sub.paid_until)} дейін`, `до ${dm(sub.paid_until)}`)}</span>
-          : <button className="link lessons__lock" type="button" onClick={() => onLock(g)}><IcLock width={13} height={13} />{L('Жазылым жоқ', 'Нет подписки')}</button>}
-      </div>
-
-      {vs.map((v) => <YearBar key={v} label={vs.length > 1 ? VARIANT[v].short : ''} lessons={lessons.filter((l) => l.v === v)} today={w.today} />)}
-      {vs.length > 0 && <ElCard v={vs[0]} />}
+      {(grades.length > 1 || !sub) && (
+        <div className="lessons__bar">
+          {grades.length > 1 && <Segmented label={L('Сынып', 'Класс')} value={g} onChange={pick} items={grades.map((x) => ({ value: x, label: L(`${x}-сынып`, `${x} класс`) }))} />}
+          {!sub && <button className="link lessons__lock" type="button" onClick={() => onLock(g)}><IcLock width={13} height={13} />{L('Бұл сыныпқа жазылым жоқ', 'На этот класс нет подписки')}</button>}
+        </div>
+      )}
 
       {!vs.length ? (
         <div className="empty">{L('Бұл бағыттың материалдары әзірленуде.', 'Материалы этого направления готовятся.')} <button className="link" type="button" onClick={onClasses}>{L('Сыныптарым', 'Мои классы')}</button></div>
       ) : mode === 'week' ? (
-        <WeekView key={g} lessons={lessons} vs={vs} g={g} w={w} day={day} setDay={setDay} onView={onView} onLock={onLock} onAll={() => switchMode('all')} sel={sel} onSelect={onSelect} />
+        <WeekView key={g} lessons={lessons} vs={vs} g={g} w={w} onView={onView} onAll={() => switchMode('all')} sel={sel} onSelect={onSelect} />
       ) : (
         <AllView key={g} lessons={lessons} vs={vs} g={g} w={w} query={query} setQuery={setQuery} labOnly={labOnly} setLabOnly={setLabOnly} open={open} setOpen={(k) => { setOpen(k); const l = k && lessons.find((x) => `${x.v}|${x.n}` === k); if (l) onSelect?.(l); }} onView={onView} onLock={onLock} sel={sel} onSelect={onSelect}
-          others={grades.filter((x) => x !== g).flatMap((x) => myVariants(x))} onOther={(l) => { const x = VARIANT[l.v]?.grade || l.grade; setGrade(x); store.set('fs-g', String(x)); const k = `${l.v}|${l.n}`; setOpen(k); onSelect?.(l); }} />
+          others={grades.filter((x) => x !== g).flatMap((x) => myVariants(x))} onOther={(l) => { const x = VARIANT[l.v]?.grade || l.grade; setGrade(x); ses.set(x); const k = `${l.v}|${l.n}`; setOpen(k); onSelect?.(l); }} />
       )}
+
+      <div className="tools" aria-label={L('Құралдар', 'Инструменты')}>
+        <WeekPack lessons={lessons} />
+        {vs.map((v) => <KtzhBtn key={v} v={v} g={g} label={g >= 10 ? VARIANT[v].short : ''} locked={!sub} onLock={() => onLock(g)} />)}
+        <Link className="tool" to="/class"><IcList /><span><b>{L('Сыныптарым', 'Мои классы')}</b><small>{L('Тізім, карточка, қорытынды', 'Списки, карточки, итоги')}</small></span></Link>
+        {vs[0] && hasEl(vs[0]) && <Link className="tool" to={`/el/${vs[0]}`}><IcMap /><span><b>{L('Физика елі', 'Страна физики')}</b><small>{(() => { const y = lessons.filter((l) => l.v === vs[0]), d = y.filter((l) => l.date < w.today).length; return L(`${d} / ${y.length} сабақ өтті`, `пройдено ${d} из ${y.length}`); })()}</small></span></Link>}
+      </div>
     </section>
   );
 }
 
+const IcMap = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13" /></svg>;
+
 /** Бағыттың жылдық ҚТЖ-сын жүктеу (жазылыммен; жүктеу шегіне кірмейді) */
-function KtzhBtn({ v, label, locked, onLock }: { v: string; label: string; locked: boolean; onLock: () => void }) {
+function KtzhBtn({ v, g, label, locked, onLock }: { v: string; g: number; label: string; locked: boolean; onLock: () => void }) {
   const toast = useToast();
   const [st, setSt] = useState<'idle' | 'busy' | 'done'>('idle');
-  const text = L('ҚТЖ жүктеу', 'Скачать КТП') + (label ? ` · ${label}` : '');
-  if (locked) return <button className="link lessons__ktzhbtn" type="button" onClick={onLock} title={L('Жазылыммен ашылады', 'Доступно по подписке')}><IcLock width={14} height={14} />{text}</button>;
   const run = async () => {
     setSt('busy');
     try { await downloadFile(v, 0, 'ktzh'); setSt('done'); setTimeout(() => setSt('idle'), 2200); }
     catch (e) { toast((e as Error).message); setSt('idle'); }
   };
   return (
-    <button className="link lessons__ktzhbtn" type="button" onClick={run} disabled={st === 'busy'} title={L('Күнтізбелік-тақырыптық жоспар (Word)', 'Календарно-тематическое планирование (Word)')}>
-      {st === 'busy' ? <IcBusy className="spin" width={14} height={14} /> : st === 'done' ? <IcDone width={14} height={14} /> : <IcKmzh width={14} height={14} />}{text}
+    <button className="tool" type="button" onClick={locked ? onLock : run} disabled={st === 'busy'} title={locked ? L('Жазылыммен ашылады', 'Доступно по подписке') : L('Күнтізбелік-тақырыптық жоспар (Word)', 'Календарно-тематическое планирование (Word)')}>
+      {locked ? <IcLock /> : st === 'busy' ? <IcBusy className="spin" /> : st === 'done' ? <IcDone /> : <IcKmzh />}
+      <span><b>{L('ҚТЖ жүктеу', 'Скачать КТП')}</b><small>{L(`${g}-сынып`, `${g} класс`)}{label ? ` · ${label}` : L(', жылдық жоспар', ', план на год')}</small></span>
     </button>
   );
 }
 
 type W = ReturnType<typeof week>;
 
-function WeekView({ lessons, vs, g, w, day, setDay, onView, onLock, onAll, sel, onSelect }: {
-  lessons: Lesson[]; vs: string[]; g: number; w: W; day: string | null; setDay: (d: string | null) => void; onView: (l: Lesson) => void; onLock: (g: number) => void; onAll: () => void;
+function WeekView({ lessons, vs, g, w, onView, onAll, sel, onSelect }: {
+  lessons: Lesson[]; vs: string[]; g: number; w: W; onView: (l: Lesson) => void; onAll: () => void;
   sel?: string | null; onSelect?: (l: Lesson | null, auto?: boolean) => void;
 }) {
-  const all = useMemo(() => lessons.filter((l) => vs.includes(l.v) && l.date >= w.from && l.date <= w.to), [lessons, vs, w.from, w.to]);
-  const days: string[] = []; for (let d = w.from; d <= w.to; d = addDays(d, 1)) days.push(d);
-  const shown = day ? all.filter((l) => l.date === day) : all;
-  const strip = useRef<HTMLDivElement>(null);
-  const keyOf = (l: Lesson) => `${l.v}|${l.n}`;
+  const act = onSelect || onView; // кең экран: оң жақ панельде, телефон: қарау терезесінде (тақта мен жүктеу сол жерде)
+  const shown = useMemo(() => lessons.filter((l) => vs.includes(l.v) && l.date >= w.from && l.date <= w.to), [lessons, vs, w.from, w.to]);
   // кең экранда: көрсетілген сабақтардың бірі әрқашан таңдаулы (бүгінгісі не біріншісі)
   useEffect(() => {
     if (!onSelect || shown.some((l) => keyOf(l) === sel)) return;
     onSelect(shown.find((l) => l.date >= w.today) || shown[0] || null, true);
   }, [shown.map(keyOf).join()]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const t = strip.current?.querySelector<HTMLElement>('.day--today'); if (t && strip.current) strip.current.scrollLeft = Math.max(0, t.offsetLeft - 120); }, []);
   return (
     <>
-      <div className="days" ref={strip} role="group" aria-label={L('Апта күндері', 'Дни недели')}>
-        {days.map((d) => {
-          const c = all.filter((l) => l.date === d).length;
-          return (
-            <button key={d} type="button" className={`day${d === w.today ? ' day--today' : ''}${c ? '' : ' day--off'}`} aria-pressed={d === day} onClick={() => setDay(d === day ? null : d)}>
-              <span>{dowOf(d)}</span><b>{+d.slice(8)}</b><i>{Array.from({ length: Math.min(c, 3) }, (_, k) => <em key={k} />)}</i>
-            </button>
-          );
-        })}
-      </div>
-      <p className="lessons__count">{day ? `${dowOf(day)}, ${dm(day)}` : L('Осы апта', 'Эта неделя')} · {shown.length} {L('сабақ', 'ур.')}</p>
       {!shown.length ? (
-        <div className="empty">{day ? L('Бұл күні сабақ жоқ.', 'В этот день уроков нет.') : L('Бұл аптада сабақ жоқ.', 'На этой неделе уроков нет.')} <button className="link" type="button" onClick={onAll}>{L('Тақырыптар', 'Темы')}</button></div>
+        <div className="empty">{L('Бұл аптада сабақ жоқ.', 'На этой неделе уроков нет.')} <button className="link" type="button" onClick={onAll}>{L('Тақырыптар', 'Темы')}</button></div>
       ) : (
         <div className="cards">
           {shown.map((l, i) => (
-            <article key={l.v + l.n} className={`card rise${l.date === w.today ? ' card--today' : ''}${onSelect ? ' card--pick' : ''}${sel === keyOf(l) ? ' card--sel' : ''}`} style={{ animationDelay: `${i * 0.05}s` }}
-              onClick={onSelect ? (e) => { if (!(e.target as HTMLElement).closest('a, button')) onSelect(l); } : undefined}>
-              <div className="card__date"><b>{+l.date.slice(8)}</b><span>{dowOf(l.date)}</span><Thumb l={l} /></div>
+            <article key={l.v + l.n} className={`card rise${l.date === w.today ? ' card--today' : ''} card--pick${sel === keyOf(l) ? ' card--sel' : ''}`} style={{ animationDelay: `${i * 0.05}s` }}
+              onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button')) act(l); }}>
+              <div className="card__date"><b>{+l.date.slice(8)}</b><span>{dowOf(l.date)}</span></div>
               <div className="card__body">
-                <small>№{l.disp}{g >= 10 ? ` · ${VARIANT[l.v].short}` : ''}</small>
-                <h3>{l.topic}</h3>
-                <p className={`card__fam fam--${famOfLesson(l)}`}>{l.bolim}</p>
-                <LessonActions l={l} grade={g} onView={onView} onLock={onLock} layout="row" compact={!!onSelect} brief />
+                <h3><button type="button" onClick={() => act(l)}>{l.topic}</button></h3>
+                <small>№{l.disp}{g >= 10 ? ` · ${VARIANT[l.v].short}` : ''} · {l.bolim}</small>
               </div>
+              <Thumb l={l} />
             </article>
           ))}
         </div>

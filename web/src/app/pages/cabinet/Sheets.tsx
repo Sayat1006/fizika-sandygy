@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useAccount } from '../../lib/account';
 import { CONFIG, GRADES, VARIANT, VARIANTS, week } from '../../lib/config';
@@ -7,7 +8,6 @@ import { IcLock } from '../../ui/icons';
 import { Note, Segmented, Sheet, useToast } from '../../ui/kit';
 import { DownloadAct } from './LessonActions';
 import { deleteReview, myReview, sendReview, type Review } from '../../lib/reviews';
-import { markSeen } from '../../lib/seen';
 import { L } from '../../lib/i18n';
 
 /* ───────── Қарау: ҚМЖ, слайд, парақ беттері ───────── */
@@ -29,12 +29,11 @@ export function ViewerSheet({ lesson, onClose, onLock }: { lesson: Lesson | null
     if (!lesson || cache[kind] !== undefined) return;
     viewPages(lesson.v, lesson.n, kind).then((j) => setCache((c) => ({ ...c, [kind]: j }))).catch((e) => setCache((c) => ({ ...c, [kind]: (e as Error).message })));
   }, [lesson, kind, cache]);
-  useEffect(() => { if (lesson && kind === 'kmzh' && cache.kmzh && typeof cache.kmzh !== 'string') markSeen(lesson.v, lesson.n); }, [lesson, kind, cache]);
   if (!lesson) return <Sheet open={false} onClose={onClose}>{null}</Sheet>;
   const g = VARIANT[lesson.v]?.grade || lesson.grade, ok = !!subOf(g), data = cache[kind];
   return (
     <Sheet open wide onClose={onClose} title={lesson.topic} sub={`${L(`${g}-сынып`, `${g} класс`)} · №${lesson.disp} · ${dm(lesson.date)}`}
-      foot={ok ? <DownloadAct l={lesson} kind={kind} big /> : <><p className="hint" style={{ flex: 1 }}>{L('Толық нұсқасы жазылыммен ашылады.', 'Полная версия доступна по подписке.')}</p><button className="btn btn--primary" type="button" onClick={() => onLock(g)}>{L('Жазылу', 'Подписаться')}</button></>}>
+      foot={ok ? <><DownloadAct l={lesson} kind={kind} big />{lesson.pres && <Link className="btn btn--lg" to={`/board?v=${encodeURIComponent(lesson.v)}&n=${lesson.n}`}>{L('Тақтада ашу', 'Открыть на доске')}</Link>}</> : <><p className="hint" style={{ flex: 1 }}>{L('Толық нұсқасы жазылыммен ашылады.', 'Полная версия доступна по подписке.')}</p><button className="btn btn--primary" type="button" onClick={() => onLock(g)}>{L('Жазылу', 'Подписаться')}</button></>}>
       <div style={{ padding: '0 22px 12px' }}>
         <Segmented label={L('Материал', 'Материал')} value={kind} onChange={setKind} items={kinds.map((k) => ({ value: k, label: KIND_LABEL[k] + (kkOnly(lesson, k) ? ' · каз.' : '') }))} />
       </div>

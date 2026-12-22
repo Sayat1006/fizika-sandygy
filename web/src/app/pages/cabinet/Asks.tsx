@@ -1,32 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAccount } from '../../lib/account';
 import { IcClose } from '../../ui/icons';
 import { L } from '../../lib/i18n';
 
-/* Жаңа мұғалімге 3 қадам — бір ықшам жол: «Бастау · 1/3 · келесі қадам [әрекет] ×». Бәрі орындалса не жабылса — жоқ. */
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
-export default function Onboarding({ onClasses, onLook }: { onClasses: () => void; onLook: () => void }) {
-  const { profile } = useAccount();
-  const [hide, setHide] = useState(() => !!get('fs-onb-done'));
-  const [, tick] = useState(0);
-  useEffect(() => { const f = () => tick((x) => x + 1); addEventListener('fs-seen', f); return () => removeEventListener('fs-seen', f); }, []);
-  const steps = [
-    { ok: !!profile?.classes_set, t: L('Сыныптарыңызды таңдаңыз', 'Выберите свои классы'), go: onClasses, b: L('Таңдау', 'Выбрать') },
-    { ok: (get('fs-seen') || '[]').length > 2, t: L('Бір сабақтың ҚМЖ-сын қараңыз', 'Посмотрите КСП одного урока'), go: onLook, b: L('Сабақтар', 'Уроки') },
-    { ok: !!get('fs-board-opened'), t: L('Сабақты тақтада ашыңыз', 'Откройте урок на доске'), go: onLook, b: L('Сабақтар', 'Уроки') },
-  ];
-  const cur = steps.findIndex((x) => !x.ok);
-  if (hide || cur < 0) return null;
-  const close = () => { setHide(true); try { localStorage.setItem('fs-onb-done', '1'); } catch { /* */ } };
-  return (
-    <div className="strip__row" aria-label={L('Бастау', 'Начало')}>
-      <span className="strip__k">{L('Бастау', 'Начало')} · {cur + 1}/{steps.length}</span>
-      <span className="strip__t">{steps[cur].t}</span>
-      <button type="button" className="link" onClick={steps[cur].go}>{steps[cur].b}</button>
-      <button type="button" className="strip__x" onClick={close} aria-label={L('Жасыру', 'Скрыть')}><IcClose /></button>
-    </div>
-  );
-}
 
 /** Тақтада кемінде бір сабақ өткізген мұғалімнен пікір сұрау — бір ықшам жол */
 export function ReviewAsk({ onOpen }: { onOpen: () => void }) {

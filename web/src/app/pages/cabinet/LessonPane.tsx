@@ -4,7 +4,6 @@ import { VARIANT } from '../../lib/config';
 import { dm, lessonDeck, viewPages, type Lesson, type ViewPages } from '../../lib/data';
 import { useAccount } from '../../lib/account';
 import { stepsOf, type DeckData, type Slide } from '../../deck/types';
-import { markSeen } from '../../lib/seen';
 import { IcChevronL, IcChevronR, IcLock, IcPause, IcPlay } from '../../ui/icons';
 import { Segmented } from '../../ui/kit';
 import LessonActions from './LessonActions';
@@ -37,8 +36,9 @@ const pageCache = new Map<string, ViewPages | string>();
 const theme = () => { try { const t = localStorage.getItem('fs-deck-theme'); return (t === 'b' || t === 'c' ? t : 'a') as 'a' | 'b' | 'c'; } catch { return 'a'; } };
 const titleOf = (s: Slide) => ('title' in s && s.title) || ('kicker' in s && s.kicker) || ('q' in s && s.q) || ('text' in s && s.text) || '';
 
-export default function LessonPane({ lesson, onLock, tab, setTab }: { lesson: Lesson | null; onLock: (g: number) => void; tab: Tab; setTab: (t: Tab) => void }) {
+export default function LessonPane({ lesson, onLock, tab: want, setTab }: { lesson: Lesson | null; onLock: (g: number) => void; tab: Tab; setTab: (t: Tab) => void }) {
   const { subOf } = useAccount();
+  const tab: Tab = lesson && !lesson.pres ? 'kmzh' : want; // БЖБ/ТЖБ сабағында презентация жоқ
   const key = lesson ? `${lesson.v}|${lesson.n}|${getLang()}` : ''; // тіл ауысса — басқа файлдар
   const [deck, setDeck] = useState<DeckData | null | undefined>(undefined);
   const [pages, setPages] = useState<Partial<Record<Tab, ViewPages | string>>>({});
@@ -60,17 +60,18 @@ export default function LessonPane({ lesson, onLock, tab, setTab }: { lesson: Le
     return () => { off = true; };
   }, [key, need, pages]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { if (lesson && tab === 'kmzh' && pages.kmzh && typeof pages.kmzh !== 'string') markSeen(lesson.v, lesson.n); }, [lesson, tab, pages.kmzh]);
   if (!lesson) return <aside className="pane pane--empty"><p>{L('Сабақты таңдаңыз — мұнда ҚМЖ мен презентация көрінеді.', 'Выберите урок — здесь появятся КСП и презентация.')}</p></aside>;
   const g = VARIANT[lesson.v]?.grade || lesson.grade, ok = !!subOf(g);
   return (
     <aside className="pane" aria-label={L('Сабақ материалдары', 'Материалы урока')}>
+      <div className="pane__top">
       <header className="pane__head">
         <small>{L(`${g}-сынып`, `${g} класс`)} · №{lesson.disp}{g >= 10 && VARIANT[lesson.v] ? ` · ${VARIANT[lesson.v].short}` : ''} · {dm(lesson.date)}</small>
         <h2 className="pane__title">{lesson.topic}</h2>
       </header>
-      <div className="pane__tabs">
+      {lesson.pres && <div className="pane__tabs">
         <Segmented label={L('Материал', 'Материал')} value={tab} onChange={(t) => morph(() => setTab(t))} items={[{ value: 'pres' as Tab, label: L('Презентация', 'Презентация') }, { value: 'kmzh' as Tab, label: L('ҚМЖ', 'КСП') }]} />
+      </div>}
       </div>
       <div className="pane__body">
         {tab === 'pres'

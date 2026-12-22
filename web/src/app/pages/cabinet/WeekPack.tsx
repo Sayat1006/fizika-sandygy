@@ -4,6 +4,7 @@ import { VARIANT, week } from '../../lib/config';
 import { dm, fetchFile, saveBlob, type Kind, type Lesson } from '../../lib/data';
 import { L } from '../../lib/i18n';
 import { zip } from '../../lib/zip';
+import { IcBusy, IcDone } from '../../ui/icons';
 import { useToast } from '../../ui/kit';
 
 const KINDS: Kind[] = ['kmzh', 'pres', 'ws', 'sa'];
@@ -42,13 +43,13 @@ export default function WeekPack({ lessons }: { lessons: Lesson[] }) {
     if (err) toast(out.length ? L(`${out.length} файл архивте. Қалғаны жүктелмеді: ${err}`, `В архиве файлов: ${out.length}. Остальные не скачаны: ${err}`) : err);
     else if (out.length) toast(L(`Дайын: ${out.length} файл бір архивте`, `Готово: файлов в архиве — ${out.length}`));
   };
+  const none = !files.length;
   return (
-    <div className="strip__row">
-      <span className="strip__k">{L('Апта файлдары', 'Файлы недели')}</span>
-      <span className="strip__t">{dm(w.today)}–{dm(w.to)} · {days.length} {L('сабақ', 'ур.')}{files.length > 0 && <> · {files.length} {L('файл', 'файл.')}</>}</span>
-      {at ? <><span className="strip__n" role="status">{at[0]} / {at[1]}</span><button type="button" className="link" onClick={() => { stop.current = true; }}>{L('Тоқтату', 'Остановить')}</button></>
-        : files.length ? <button type="button" className="link" onClick={() => void run()}>{L('Бір архивпен жүктеу', 'Скачать архивом')}</button>
-          : <span className="strip__n strip__n--ok">{L('бәрі жүктелген', 'всё скачано')}</span>}
-    </div>
+    <button className="tool" type="button" disabled={none && !at} onClick={() => { if (at) stop.current = true; else void run(); }}>
+      {at ? <IcBusy className="spin" /> : none ? <IcDone /> : <IcDown />}
+      <span><b>{L('Апта файлдары', 'Файлы недели')}</b><small role="status">{at ? `${at[0]} / ${at[1]} · ${L('тоқтату', 'остановить')}` : none ? L('бәрі жүктелген', 'всё скачано') : L(`${files.length} файл, бір архив`, `файлов: ${files.length}, архивом`)}</small></span>
+    </button>
   );
 }
+
+const IcDown = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14" /></svg>;

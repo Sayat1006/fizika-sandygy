@@ -1,6 +1,0 @@
-.elc { position: relative; display: block; overflow: hidden; border-radius: 20px; color: #fff; text-decoration: none; background: #2a2440; isolation: isolate; }
-.elc img { display: block; width: 100%; height: clamp(150px, 17vw, 190px); object-fit: cover; object-position: 50% 78%; transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); } .elc:hover img { transform: scale(1.03); }
-.elc::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18, 14, 42, 0.86), rgba(18, 14, 42, 0.5) 42%, transparent 72%); }
-.elc__t { position: absolute; z-index: 1; inset: 0 auto 0 0; display: grid; align-content: center; justify-items: start; gap: 5px; padding: 0 22px; max-width: 420px; font-size: 16px; line-height: 1.4; } .elc__t b { font: 700 24px/1.1 var(--font-display); letter-spacing: -0.02em; }
-.elc__t em { margin-top: 8px; padding: 9px 18px; border-radius: 99px; background: #ffc258; color: #2a1600; font-style: normal; font-weight: 600; font-size: 15px; } .elc:hover em { background: #ffd382; }
-@media (prefers-reduced-motion: reduce) { .elc img { transition: none; } }
