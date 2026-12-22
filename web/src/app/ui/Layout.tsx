@@ -93,7 +93,8 @@ export function AccountNav() {
         {open && (
           <div className="umenu__list" role="menu">
             <button role="menuitem" type="button" onClick={() => go('subscribe')}>{L('Жазылым', 'Подписка')}</button>
-            <button role="menuitem" type="button" onClick={() => go('classes')}>{L('Менің сыныптарым', 'Мои классы')}</button>
+            <Link role="menuitem" to="/class" onClick={() => setOpen(false)}>{L('Сыныптарым мен қорытындылар', 'Классы и итоги уроков')}</Link>
+            <button role="menuitem" type="button" onClick={() => go('classes')}>{L('Қай бағыттарды оқытамын', 'Что я преподаю')}</button>
             {CONFIG.telegramBot && <button role="menuitem" type="button" onClick={() => go('tg')}>Telegram</button>}
             <button role="menuitem" type="button" onClick={() => go('profile')}>{L('Профиль', 'Профиль')}</button>
             <button role="menuitem" type="button" onClick={() => go('chat')}>{L('Әкімшіге жазу', 'Написать администратору')}{unread > 0 && <span className="umenu__badge">{unread}</span>}</button>

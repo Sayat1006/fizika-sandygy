@@ -13,6 +13,9 @@ const Samples = lazy(() => import('./pages/Samples'));
 const Legal = lazy(() => import('./pages/Legal'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Join = lazy(() => import('./pages/Join'));
+const Remote = lazy(() => import('./pages/Remote'));
+const Homework = lazy(() => import('./pages/Homework'));
+const School = lazy(() => import('./pages/School'));
 
 const titles = (): Record<string, string> => ({ '/': 'Сабақтас', '/app': L('Кабинет · Сабақтас', 'Кабинет · Сабақтас'), '/samples': L('Тегін үлгілер · Сабақтас', 'Бесплатные образцы · Сабақтас'), '/admin': L('Әкімші · Сабақтас', 'Админ · Сабақтас') });
 
@@ -71,6 +74,9 @@ export default function App() {
               <Route path="/privacy" element={<Legal doc="privacy" />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/s" element={<Join />} />
+              <Route path="/r" element={<Remote />} />
+              <Route path="/h" element={<Homework />} />
+              <Route path="/class" element={<School />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>

@@ -3,6 +3,10 @@ import { Link } from 'react-router-dom';
 import { useAccount } from '../lib/account';
 import { labOf } from '../lib/config';
 import { lessonDeck, lessonPlan, loadLessons, viewPages } from '../lib/data';
+import { quizOf, type SlideQ } from '../lib/live';
+import { useRoom } from '../lib/room';
+import { useRemoteHost } from '../lib/remote';
+import { createHomework, flushReports, hwQuestions, hwUrl, loadClasses, saveReport, type ClassRow } from '../lib/school';
 import { useOnline } from '../lib/offline';
 import { videosOf } from '../lib/videos';
 import { IcChevronL } from '../ui/icons';
@@ -20,6 +24,14 @@ export default function Board() {
   const [data, setData] = useState<BoardData | null>(null);
   const [aiLesson, setAiLesson] = useState<{ v: string; n: number; topic: string; bolim?: string } | null>(null);
   const online = useOnline();
+  const topic = data?.lesson.topic || '';
+  const room = useRoom(topic), remote = useRemoteHost();
+  const [classes, setClasses] = useState<ClassRow[]>([]);
+  const [warm, setWarm] = useState<SlideQ[]>([]);
+  const uid = session?.user.id;
+  useEffect(() => { if (!uid) return; loadClasses().then(setClasses).catch(() => {}); void flushReports(uid); }, [uid]);
+  // өткен сабақтың тесті — «Өткенді еске түсіру»
+  useEffect(() => { if (!data || N < 2) return; let off = false; void lessonDeck(V, N - 1).then((d) => { if (!off) setWarm(quizOf(d).slice(0, 3)); }); return () => { off = true; }; }, [!!data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ───────── жүктеу ───────── */
   useEffect(() => {
@@ -49,7 +61,7 @@ export default function Board() {
       const deck = dk?.slides?.length ? dk : null;
       if (deck) p.pres = deck.slides.map((_, k) => `deck:${k}`);
       const exp = labOf({ ...l, v: V })?.exp;
-      setData({ lesson: { grade, disp: l.disp, topic: l.topic }, pages: p, deck, stages: plan.stages || [], videos: vids, lab: exp ? `/lab/experiments/${exp}?embed=1` : null });
+      setData({ lesson: { grade, disp: l.disp, topic: l.topic }, pages: p, deck, stages: plan.stages || [], path: plan.path || [], videos: vids, lab: exp ? `/lab/experiments/${exp}?embed=1` : null });
       setAiLesson({ v: V, n: N, topic: l.topic, bolim: l.bolim });
       document.title = `${l.topic} · ${L('Тақта', 'Доска')}`;
       setLoading(false);
@@ -77,7 +89,10 @@ export default function Board() {
 
   return (
     <BoardView data={data} back={<Link className="bd-ib" to="/app" aria-label={L('Кабинетке оралу', 'Вернуться в кабинет')}><IcChevronL /></Link>}
-      livePanel={(p) => <LivePanel {...p} />}
+      livePanel={(p) => <LivePanel {...p} room={room} />}
+      site={{ v: V, n: N, classes, warm, room, remote, online, autostart: qs.get('start') === '1',
+        saveReport: (r) => (uid ? saveReport(uid, { ...r, v: V, n: N, topic }) : Promise.resolve(false)),
+        makeHomework: async (h) => hwUrl((await createHomework({ class_id: h.class_id, note: h.note, due: h.due, questions: hwQuestions(h.qs), v: V, n: N, title: topic })).code) }}
       aiTool={session && online ? <AiChat uid={session.user.id} lesson={aiLesson} variant="board" /> : null}
       banner={!online && <div className="bd-offline" role="status">{L('Интернет жоқ — сақталған нұсқа ашық. Оқушылардың телефоны қосылмайды.', 'Нет интернета — открыта сохранённая версия. Телефоны учеников не подключатся.')}</div>} />
   );

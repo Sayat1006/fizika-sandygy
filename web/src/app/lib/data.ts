@@ -69,11 +69,13 @@ export async function viewPages(v: string, n: number, kind: Kind): Promise<ViewP
   return j;
 }
 export interface Stage { stage: string; min: number; sub: string; teacher: string[]; student: string[] }
+/** «Сабақ жолы»: ҚМЖ-ның кезеңдері (materials/paths.json) — s атауы, a–b минуттар, f–l слайдтар, d мұғалімнің әрекеті */
+export interface PathStage { s: string; a: number; b: number; f: number; l: number; d: string[] }
 /** Тақтаға арналған сабақ сценарийі (тек жазылыммен) */
-export async function lessonPlan(v: string, n: number): Promise<{ status: number; stages: Stage[] }> {
+export async function lessonPlan(v: string, n: number): Promise<{ status: number; stages: Stage[]; path: PathStage[] }> {
   const r = await fetch(url(v, n, 'plan'), { headers: { Authorization: 'Bearer ' + (await token()) } });
   const j = await r.json().catch(() => ({}));
-  return { status: r.status, stages: r.ok ? j.stages : [] };
+  return { status: r.status, stages: (r.ok && j.stages) || [], path: (r.ok && j.path) || [] };
 }
 /** Файлды жүктеп, браузерде сақтау */
 /** kind 'ktzh' — бағыттың жылдық ҚТЖ-сы (n = 0) */

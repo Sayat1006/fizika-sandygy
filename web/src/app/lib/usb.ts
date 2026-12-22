@@ -56,7 +56,7 @@ async function collect(l: Lesson): Promise<{ entries: Entry[] } | { error: strin
   const data = {
     lesson: { grade: l.grade, disp: l.disp, topic: l.topic },
     pages: { pres: dk ? dk.slides.map((_, k) => `deck:${k}`) : presP, ws: wsP },
-    deck: dk, stages: plan.stages || [], videos,
+    deck: dk, stages: plan.stages || [], path: plan.path || [], videos,
     lab: exp ? `files/lab.html?embed=1#/experiments/${exp}` : null,
     lang: getLang(),
   };

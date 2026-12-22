@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Deck, { THEMES, type Theme } from '../../deck/Deck';
 import { stepsOf, type DeckData } from '../../deck/types';
-import type { Stage } from '../../lib/data';
+import type { PathStage, Stage } from '../../lib/data';
+import { fromSlide, quizOf } from '../../lib/question';
+import { skippable, slideAnswer, slideName } from '../../lib/lesson';
+import type { Cmd } from '../../lib/remote';
 import type { Video } from '../../lib/videos';
 import { IcChevronL, IcChevronR } from '../../ui/icons';
 import { L } from '../../lib/i18n';
+import { useLesson, type SiteTools } from './useLesson';
+import { GameCard, HomeCard, PathBar, PathPanel, RemotePair, Show, StartCard, Summary } from './Lesson';
+import type { ReportData } from '../../lib/lesson';
 
 /* Тақта: интерактивті панельге арналған толық экранды сабақ режимі.
    Слайд / жұмыс парағы / ақ тақта / 3D тәжірибе, қалам қабаты, сабақ кезеңдері мен уақыт, кездейсоқ оқушы, таймер.
@@ -23,8 +29,10 @@ export interface BoardData {
   videos: Video[];
   /** 3D тәжірибенің iframe мекенжайы */
   lab: string | null;
+  /** «Сабақ жолы»: ҚМЖ кезеңдері */
+  path?: PathStage[];
 }
-export interface LiveProps { open: boolean; onClose: () => void; deck: DeckData | null; at: number; title: string; onNames: (n: string[]) => void }
+export interface LiveProps { open: boolean; onClose: () => void; deck: DeckData | null; at: number; onNames: (n: string[]) => void; big: boolean; setBig: (b: boolean) => void }
 
 const mmss = (s: number) => { const a = Math.abs(Math.round(s)); return (s < 0 ? '+' : '') + Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0'); };
 const store = { get: (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* */ } } };
@@ -34,7 +42,7 @@ const PENS = [['#111111', 'Қара', 'Чёрное'], ['#0A84FF', 'Көк', 'С
 const THEME_RU: Record<string, string> = { a: 'Белый лист', b: 'Ночная лаборатория', c: 'Тетрадь' };
 const themeName = (id: string) => L(THEMES.find((x) => x.id === id)!.name, THEME_RU[id]);
 
-export default function BoardView({ data, back, livePanel, banner, aiTool }: { data: BoardData; back: ReactNode; livePanel?: (p: LiveProps) => ReactNode; banner?: ReactNode; aiTool?: ReactNode }) {
+export default function BoardView({ data, back, livePanel, banner, aiTool, site }: { data: BoardData; back: ReactNode; livePanel?: (p: LiveProps) => ReactNode; banner?: ReactNode; aiTool?: ReactNode; site?: SiteTools }) {
   const { lesson, pages, deck, stages, videos, lab } = data, grade = lesson.grade;
   const [src, setSrc] = useState<Src>(pages.pres.length ? 'pres' : 'board');
 
@@ -59,15 +67,30 @@ export default function BoardView({ data, back, livePanel, banner, aiTool }: { d
   const list = paged ? pages[src] : [];
   const i = paged ? idx[src] : 0;
   const onDeck = src === 'pres' && !!deck;
+  /* ───────── сабақ режимі ───────── */
+  const ls = useLesson(site ? `${site.v}:${site.n}` : `usb:${grade}:${lesson.disp}`, deck, data.path, idx.pres, site);
+  const [pathOpen, setPathOpen] = useState(false);
+  // бет кездейсоқ жаңарса, сабақ тоқтаған слайдынан жалғасады
+  const atKey = `fs-at-${site?.v || grade}:${site?.n || lesson.disp}`, atReady = useRef(false);
+  useEffect(() => { try { const k = ls.run ? +(sessionStorage.getItem(atKey) || 0) : 0; if (k > 0 && k < pages.pres.length) setIdx((x) => ({ ...x, pres: k })); } catch { /* */ } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!atReady.current) { atReady.current = true; return; } try { sessionStorage.setItem(atKey, String(idx.pres)); } catch { /* */ } }, [idx.pres, atKey]);
+  const [card, setCard] = useState<'start' | 'game' | 'home' | 'remote' | null>(() => (site?.autostart && !ls.run ? 'start' : null));
+  const [joinBig, setJoinBig] = useState(false);
+  const [sum, setSum] = useState<{ data: ReportData; saved: boolean | null; classId: string | null } | null>(null);
+  const skips = useRef(new Set<number>()), [, setSkipN] = useState(0);
+  const [timerCmd, setTimerCmd] = useState<{ s: number; k: number } | null>(null);
   const live = useRef({ src, i, tool, color, step, deck });
   live.current = { src, i, tool, color, step, deck };
+  const lessonRef = useRef(ls); lessonRef.current = ls;
   const go = useCallback((d: number) => {
     const { src: s, i: at, step: st, deck: dk } = live.current;
+    const L_ = lessonRef.current;
+    if (L_.show) return d > 0 ? L_.advance() : L_.back();
     if (s !== 'pres' && s !== 'ws') return;
     if (s === 'pres' && dk) {
       // анимациялы презентация: алдымен слайдтағы қадамдар, сосын келесі слайд
       const max = stepsOf(dk.slides[at]);
-      if (d > 0) { if (st < max) return setStep(st + 1); if (at < dk.slides.length - 1) { setIdx((x) => ({ ...x, pres: at + 1 })); setStep(0); } }
+      if (d > 0) { if (st < max) return setStep(st + 1); let to = at + 1; while (skips.current.has(to) && to < dk.slides.length - 1) to++; if (to < dk.slides.length) { setIdx((x) => ({ ...x, pres: to })); setStep(0); } }
       else { if (st > 0) return setStep(st - 1); if (at > 0) { setIdx((x) => ({ ...x, pres: at - 1 })); setStep(stepsOf(dk.slides[at - 1])); } }
       return;
     }
@@ -165,7 +188,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool }: { d
 
   // «Басқару» режимінде слайдты саусақпен сырғыту
   const swipe = useRef<{ x: number; y: number } | null>(null);
-  const stDown = (e: React.PointerEvent) => { if (tool === 'hand' && !(e.target as HTMLElement).closest('button, iframe, input, select, .bd-notes, .bd-live, .bd-joinbig, .dk-ill, .dk-cardf')) swipe.current = { x: e.clientX, y: e.clientY }; };
+  const stDown = (e: React.PointerEvent) => { if (tool === 'hand' && !(e.target as HTMLElement).closest('button, iframe, input, select, .bd-notes, .bd-live, .bd-joinbig, .ls-path, .ls-full, .ls-show, .dk-ill, .dk-cardf')) swipe.current = { x: e.clientX, y: e.clientY }; };
   const stUp = (e: React.PointerEvent) => {
     const s = swipe.current; if (!s) return; swipe.current = null;
     const r = stageRef.current!.getBoundingClientRect();
@@ -182,7 +205,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool }: { d
   const toggleFs = () => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {}); };
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input, dialog')) return;
+      if ((e.target as HTMLElement).closest('input, textarea, dialog') || document.querySelector('.ls-full')) return;
       if ((e.key === ' ' || e.key === 'Enter') && (e.target as HTMLElement).closest('button, a')) return;
       // пульттер мен пернетақта: → / PageDown / бос орын — келесі, ← / PageUp — алдыңғы
       // пульттер (презентер) PageDown/PageUp, кейбірі ↓/↑, «.» не «B» — қара экран жібереді
@@ -190,7 +213,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool }: { d
       else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); setDark(false); go(-1); }
       else if (e.key === 'f' || e.key === 'F' || e.key === 'F5') { e.preventDefault(); toggleFs(); }
       else if (['b', 'B', '.', 'и', 'И'].includes(e.key)) setDark((x) => !x);
-      else if (e.key === 'Escape') setDark(false);
+      else if (e.key === 'Escape') { if (lessonRef.current.show) lessonRef.current.closeShow(); setDark(false); }
       else if (e.key === '+' || e.key === '=') setZoom(zoomRef.current + 0.1);
       else if (e.key === '-') setZoom(zoomRef.current - 0.1);
     };
@@ -204,7 +227,57 @@ export default function BoardView({ data, back, livePanel, banner, aiTool }: { d
   const idleT = useRef(0);
   const wake = useCallback(() => { setAwake(true); clearTimeout(idleT.current); idleT.current = window.setTimeout(() => setAwake(false), 2600); }, []);
   useEffect(() => { wake(); return () => clearTimeout(idleT.current); }, [wake]);
-  const pinned = tool !== 'hand' || more || notes || liveOpen || !!pop || src === 'board';
+  const pinned = tool !== 'hand' || more || notes || liveOpen || pathOpen || !!pop || src === 'board';
+
+  /* ───────── сабақ режимінің әрекеттері ───────── */
+  const slideTo = (k: number) => { if (!deck) return; const n = Math.max(0, Math.min(deck.slides.length - 1, k)); skips.current.delete(n); setSrc('pres'); setIdx((x) => ({ ...x, pres: n })); setStep(0); };
+  const slideQ = onDeck ? fromSlide(deck!.slides[i]).filter((x) => x.kind === 'choice' && x.correct) : [];
+  const skip = ls.run && onDeck ? skippable(deck, ls.way, i, skips.current) : null;
+  const askSlide = () => { if (slideQ.length) { setPathOpen(false); setLiveOpen(false); ls.openShow('slide', slideQ); } };
+  const finish = async () => {
+    const run = ls.run; if (!run) return;
+    const d = ls.report(); setPathOpen(false); setCard(null);
+    if (ls.show) ls.closeShow();
+    setSum({ data: d, saved: null, classId: run.classId });
+    const when = { class_id: run.classId, started_at: new Date(run.start).toISOString(), ended_at: new Date().toISOString() };
+    ls.end(); skips.current.clear();
+    if (site) { const ok = await site.saveReport({ ...when, data: d }); setSum((x) => x && { ...x, saved: ok }); if (site.room.s) await site.room.stop(); }
+  };
+  const act = (a: 'start' | 'warm' | 'join' | 'game' | 'quiz' | 'home' | 'remote' | 'end') => {
+    setPathOpen(false); setLiveOpen(false);
+    if (a === 'warm') ls.openShow('warm', site?.warm || []);
+    else if (a === 'quiz') ls.openShow('quiz', quizOf(deck));
+    else if (a === 'join') { if (site?.room.s) setJoinBig(true); else void site?.room.start().then((ok) => (ok ? setJoinBig(true) : setLiveOpen(true))); }
+    else if (a === 'end') void finish();
+    else setCard(a);
+  };
+
+  /* ───────── телефон-пульт ───────── */
+  const remote = site?.remote;
+  const cmdRef = useRef<(c: Cmd) => void>(() => {});
+  cmdRef.current = (c) => {
+    wake();
+    if (c.c === 'go') { setDark(false); go(c.d); }
+    else if (c.c === 'to') { if (ls.show) ls.closeShow(); slideTo(c.i); }
+    else if (c.c === 'dark') setDark((x) => !x);
+    else if (c.c === 'timer') setTimerCmd({ s: c.s, k: Date.now() });
+    else if (c.c === 'ask') askSlide();
+    else if (c.c === 'show') ls.advance();
+    else if (c.c === 'close') ls.closeShow();
+    else if (c.c === 'cards') ls.addCards(c.q, c.a);
+  };
+  useEffect(() => { if (remote) remote.handler.current = (c) => cmdRef.current(c); }, [remote]);
+  const sl = deck?.slides[idx.pres], way = ls.way[ls.stage], q = ls.q;
+  const rs = remote?.on ? {
+    topic: lesson.topic, grade, i: idx.pres, n: deck?.slides.length || pages.pres.length, step, max: maxStep,
+    title: slideName(sl), next: slideName(deck?.slides[idx.pres + 1]), notes: (sl as { notes?: string } | undefined)?.notes || '', answer: slideAnswer(sl),
+    canAsk: slideQ.length > 0 && !ls.show, dark, run: !!ls.run,
+    stage: way ? { name: way.s, k: ls.stage, of: ls.way.length, left: Math.ceil(ls.left), late: ls.late, notes: way.d } : null,
+    show: q ? { id: q.id, text: q.text.replace(/\*\*/g, ''), options: q.options || [], correct: q.correct || '', reveal: ls.show!.reveal, at: ls.show!.at, of: ls.show!.qs.length, got: Object.keys(ls.cards[q.id] || {}).map(Number), answered: ls.got.length, total: ls.people.length } : null,
+    students: ls.list,
+  } : null;
+  const rsKey = rs ? JSON.stringify(rs) : '';
+  useEffect(() => { if (!rsKey || !remote) return; const t = setTimeout(() => remote.send(JSON.parse(rsKey)), 60); return () => clearTimeout(t); }, [rsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const showBars = awake || pinned;
 
   const srcBtn = (s: Src, label: string, d: string, show = true) => show && (
@@ -218,6 +291,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool }: { d
       <header className="bd-top">
         {back}
         <div className="bd-ttl"><small>{L(`${grade}-сынып`, `${grade} класс`)} · №{lesson.disp}</small><b>{lesson.topic}</b></div>
+        {(deck || ls.way.length > 0) && <button type="button" className={`bd-pill ls-open${ls.run ? ' bd-pill--ghost' : ''}`} onClick={() => (ls.run ? setPathOpen(!pathOpen) : setCard('start'))}>{ls.run ? L('Сабақ жолы', 'Ход урока') : L('Сабақты бастау', 'Начать урок')}</button>}
         <div className="bd-more">
           <button className="bd-ib" type="button" aria-haspopup="menu" aria-expanded={more} onClick={() => setMore(!more)} aria-label={L('Қосымша баптаулар', 'Дополнительные настройки')} title={L('Қосымша', 'Ещё')}>{S('M5 12h.01M12 12h.01M19 12h.01')}</button>
           {more && (
@@ -257,7 +331,10 @@ export default function BoardView({ data, back, livePanel, banner, aiTool }: { d
             </div>
           )) : <p>{L('Бұл сабақтың сценарийі жоқ.', 'Сценария этого урока нет.')}</p>}
         </aside>
-        {livePanel?.({ open: liveOpen, onClose: () => setLiveOpen(false), deck: onDeck ? deck : null, at: i, title: lesson.topic, onNames: setNames })}
+        {livePanel?.({ open: liveOpen, onClose: () => setLiveOpen(false), deck: onDeck ? deck : null, at: i, onNames: setNames, big: joinBig, setBig: setJoinBig })}
+        <PathBar c={ls} raised={showBars} onOpen={() => { setPathOpen(true); setNotes(false); setLiveOpen(false); }} />
+        <PathPanel open={pathOpen} onClose={() => setPathOpen(false)} c={ls} deck={deck} slide={idx.pres} site={site} skip={skip} onSkip={(k) => { skips.current.add(k); setSkipN((x) => x + 1); }} onSlide={(k) => { slideTo(k); }} onAct={act} />
+        {ls.run && ls.run.mode !== 'hand' && slideQ.length > 0 && !ls.show && !pathOpen && <button type="button" className={`ls-ask${showBars ? ' ls-ask--up' : ''}`} onClick={askSlide}>{L('Сыныптан жауап алу', 'Собрать ответы класса')}</button>}
       </main>
 
       <div className="bd-tools">
@@ -292,7 +369,13 @@ export default function BoardView({ data, back, livePanel, banner, aiTool }: { d
       </div>
 
       <Picker open={pop === 'pick'} onClose={() => setPop(null)} grade={grade} names={names} />
-      <Timer open={pop === 'timer'} onClose={() => setPop(null)} />
+      <Timer open={pop === 'timer'} onClose={() => setPop(null)} cmd={timerCmd} />
+      {ls.show && <Show c={ls} mode={ls.run?.mode || 'hand'} remoteOn={!!remote?.on} />}
+      {card === 'start' && <StartCard topic={lesson.topic} grade={grade} site={site} onClose={() => setCard(null)} onStart={(o) => { ls.start(o); skips.current.clear(); setCard(null); if (o.mode === 'phone') { if (site?.room.hist.length) void site.room.start().then((ok) => ok && setJoinBig(true)); else act('join'); } else if (o.mode === 'card' && !remote?.on) setCard('remote'); }} />}
+      {card === 'game' && <GameCard c={ls} deck={deck} onClose={() => setCard(null)} />}
+      {card === 'home' && site && <HomeCard classId={ls.run?.classId || sum?.classId || null} deck={deck} site={site} onClose={() => setCard(null)} />}
+      {card === 'remote' && site && <RemotePair site={site} cards={ls.run?.mode === 'card'} onClose={() => setCard(null)} />}
+      {sum && !card && <Summary data={sum.data} saved={sum.saved} site={site} onHome={() => setCard('home')} onClose={() => setSum(null)} />}
     </div>
   );
 }
@@ -362,10 +445,11 @@ function NumberPicker({ open, onClose, grade }: { open: boolean; onClose: () => 
   );
 }
 
-function Timer({ open, onClose }: { open: boolean; onClose: () => void }) {
+function Timer({ open, onClose, cmd }: { open: boolean; onClose: () => void; cmd: { s: number; k: number } | null }) {
   const [end, setEnd] = useState(0);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { if (!end) return; const t = setInterval(() => setNow(Date.now()), 200); return () => clearInterval(t); }, [end]);
+  useEffect(() => { if (!cmd) return; setNow(Date.now()); setEnd(cmd.s ? Date.now() + cmd.s * 1000 : 0); }, [cmd?.k]); // eslint-disable-line react-hooks/exhaustive-deps
   const l = (end - now) / 1000, over = !!end && l <= 0;
   const start = (sec: number) => { setNow(Date.now()); setEnd(Date.now() + sec * 1000); };
   return (

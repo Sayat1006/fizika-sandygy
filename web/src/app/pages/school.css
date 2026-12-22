@@ -1,0 +1,57 @@
+/* ═══ Мұғалімнің пульті (/r) ═══ */
+.rc { height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; background: #0f1115; color: #f5f5f7; color-scheme: dark; }
+.rc > .rc__main { grid-row: 3; } .rc > .rc__foot { grid-row: 4; }
+.rc small { display: block; font-size: 14px; color: #a1a1a6; }
+.rc__top { display: flex; justify-content: space-between; gap: 14px; padding: calc(12px + env(safe-area-inset-top)) 16px 10px; }
+.rc__top > div { min-width: 0; } .rc__top > div b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc__top > span { flex: none; max-width: 45%; text-align: right; padding: 6px 12px; border-radius: 14px; background: #1c2029; } .rc__top > span.late { background: #7a3b00; } .rc__top > span.late small { color: #ffdfbd; } .rc__top > span b { font-size: 18px; }
+.rc__lost { grid-row: 2; margin: 0 16px 8px; padding: 10px 14px; border-radius: 12px; background: #5c1a17; font-size: 15px; }
+.rc__main { overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; padding: 4px 16px 16px; }
+.rc__main section { padding: 14px 16px; border-radius: 18px; background: #1c2029; } .rc__main h1 { margin: 4px 0 0; font: 700 22px/1.3 var(--font-display); } .rc__main p, .rc__show li, .rc__main h1 { overflow-wrap: anywhere; } .rc__main p { margin: 6px 0 0; font-size: 17px; line-height: 1.5; } .rc__next { color: #a1a1a6; } .rc__notes { white-space: pre-line; }
+.rc__main .rc__ans { background: #12361f; } .rc__main .rc__ans small { color: #9fe0b4; } p.rc__ans { padding: 12px; border-radius: 12px; }
+.rc__show ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; } .rc__show li { display: flex; gap: 12px; padding: 12px; border-radius: 12px; background: #2a2f3a; font-size: 17px; } .rc__show li.ok { background: #1c5a33; }
+.rc__foot { display: grid; gap: 10px; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); background: #15181f; }
+.rc__row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.rc__foot button, .scan__foot button { min-height: 64px; padding: 0 14px; border: 0; border-radius: 18px; background: #2a2f3a; color: #fff; font: 600 18px/1.2 var(--font); cursor: pointer; touch-action: manipulation; }
+.rc__foot button:active { transform: scale(0.98); }
+.rc__row .rc__go { background: #0a62c4; }
+.rc__tools { display: flex; gap: 8px; } .rc__tools button { flex: 1; min-height: 50px; padding: 0 8px; font-size: 15px; } .rc__foot .rc__ask, .rc__foot .rc__scan { background: #157347; }
+.scan { position: fixed; inset: 0; background: #000; color: #fff; } .scan video, .scan canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan__err { position: absolute; inset: 30% 24px auto; font-size: 19px; text-align: center; }
+.scan__foot { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 8px; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: rgba(0, 0, 0, 0.72); } .scan__foot p { margin: 0; font-size: 18px; } .scan__foot p b { font-size: 30px; } .scan__foot small { font-size: 15px; color: #d1d1d6; }
+
+/* ═══ Үй тапсырмасы (/h) ═══ */
+.hw { align-content: start !important; gap: 14px; } .hw__head { display: grid; gap: 6px; } .hw__head h1 { font-size: 24px; } .hw__head small { color: var(--fg-2); font-size: 14px; } .hw__note { white-space: pre-line; margin: 6px 0 0; font-size: 16px; line-height: 1.5; }
+.hw__form { width: min(460px, 100%); display: grid; gap: 14px; } .hw__form fieldset { border: 0; margin: 0; min-width: 0; width: 100%; } .hw__once { text-align: center; }
+
+/* ═══ Сыныптарым (/class) ═══ */
+.sch__main { padding-block: var(--s-6) var(--s-8); display: grid; gap: var(--s-5); align-content: start; }
+.sch__sec { display: grid; gap: var(--s-3); min-width: 0; } .sch__empty { padding: var(--s-6); border-radius: var(--r-l); background: var(--bg-2); color: var(--fg-2); line-height: 1.5; }
+.sch__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s-3); }
+.sch__card { display: grid; gap: 6px; align-content: start; padding: var(--s-5); border-radius: var(--r-l); background: var(--bg-2); } .sch__card h2 { font: 700 28px/1.1 var(--font-display); }
+.sch__btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sch__add { min-height: 150px; display: grid; place-content: center; justify-items: center; gap: 4px; border: 2px dashed var(--line); border-radius: var(--r-l); background: none; color: var(--accent); font: 600 17px var(--font); cursor: pointer; } .sch__add b { font-size: 34px; line-height: 1; font-weight: 400; } .sch__add:hover { background: var(--bg-2); }
+.sch__help { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--s-6); align-items: center; margin-top: var(--s-5); } .sch__help ol { padding-left: 22px; display: grid; gap: 8px; line-height: 1.5; margin: 12px 0; }
+.sch__edit { max-width: 720px; } .sch__two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .sch__edit textarea.input { padding: 12px 14px; font: 400 16px/1.5 var(--font); resize: vertical; }
+.sch__names { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; } .sch__names li { display: flex; align-items: center; gap: 6px; } .sch__names i { width: 28px; text-align: right; font-style: normal; color: var(--fg-2); font-variant-numeric: tabular-nums; } .sch__names .input { flex: 1; min-width: 0; min-height: 44px; } .sch__names button { width: 40px; height: 44px; border: 0; background: none; color: var(--fg-2); font-size: 22px; cursor: pointer; }
+.sch__err { color: var(--err); } .sch__sel { max-width: 260px; }
+.sch__row { border-radius: var(--r-l); background: var(--bg-2); overflow: hidden; } .sch__head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; padding: 12px var(--s-5); border: 0; background: none; color: var(--fg); text-align: left; cursor: pointer; font-family: var(--font); } .sch__head small { display: block; color: var(--fg-2); font-size: 14px; } .sch__head b { font-size: 17px; font-weight: 600; } .sch__head em { flex: none; font-style: normal; font-weight: 600; font-size: 17px; }
+.sch__body { display: grid; gap: 10px; padding: 0 var(--s-5) var(--s-5); min-width: 0; } .sch__body h3 { font-size: 16px; margin-top: 6px; } .sch__body ul, .sch__body ol { margin: 0; padding-left: 22px; line-height: 1.5; }
+.sch__tbl { overflow-x: auto; } .sch__tbl table { border-collapse: collapse; font-size: 15px; } .sch__tbl th, .sch__tbl td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; } .sch__tbl tr > :first-child { text-align: left; font-weight: 500; position: sticky; left: 0; background: var(--bg-2); } .sch__tbl .ok { color: var(--ok); } .sch__tbl .no { color: var(--err); font-weight: 700; }
+
+.pcard { background: #fff; color: #000; display: grid; justify-items: center; align-content: center; gap: 2mm; font-family: Arial, sans-serif; } .pcard__in { position: relative; padding: 9mm; } .pcard svg { display: block; width: 108mm; height: 108mm; } .pcard p { margin: 0; font-size: 12pt; }
+.pcard__l { position: absolute; font-size: 15pt; line-height: 1; } .pcard__l--A { top: 1.5mm; left: 50%; transform: translateX(-50%); } .pcard__l--B { right: 1.5mm; top: 50%; transform: translateY(-50%) rotate(90deg); } .pcard__l--C { bottom: 1.5mm; left: 50%; transform: translateX(-50%) rotate(180deg); } .pcard__l--D { left: 1.5mm; top: 50%; transform: translateY(-50%) rotate(-90deg); }
+.sch__demo .pcard { padding: 14px; border-radius: 18px; box-shadow: var(--shadow-2); } .sch__demo .pcard svg { width: 180px; height: 180px; } .sch__demo .pcard__in { padding: 26px; }
+.cards-print { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  body:has(.cards-print) .shell { display: none !important; }
+  .cards-print { display: block; } .cards-print .pcard { width: 210mm; height: 148mm; box-sizing: border-box; break-inside: avoid; border-bottom: 0.2mm dashed #999; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .cards-print .pcard:nth-child(even) { break-after: page; border-bottom: 0; } .cards-print .pcard:last-child { break-after: auto; }
+}
+@media (max-width: 760px) { .sch__help { grid-template-columns: 1fr; } .sch__demo { justify-self: center; } .sch__two { grid-template-columns: 1fr; } }
+
+/* кабинеттегі «Бүгінгі сабақ» */
+.tdy { display: grid; gap: 8px; margin: 0 0 var(--s-4); }
+.tdy__row { display: flex; align-items: center; gap: 16px; padding: 14px var(--s-4); border-radius: var(--r-l); background: var(--bg-2); } .tdy__row > span { flex: 1; min-width: 0; } .tdy__row small { display: block; color: var(--fg-2); font-size: 14px; } .tdy__row b { font-size: 18px; line-height: 1.3; font-weight: 600; } .tdy__row .btn { flex: none; }
+.tdy__more { justify-self: start; }
+@media (max-width: 560px) { .tdy__row { flex-wrap: wrap; } .tdy__row > span { flex-basis: 100%; } .tdy__row .btn { width: 100%; } }

@@ -1,64 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { RealtimeChannel } from '@supabase/supabase-js';
-import QRCode from 'qrcode';
+import { useEffect, useMemo, useState } from 'react';
 import type { DeckData } from '../../deck/types';
-import {
-  QUICK, endSession, fromDeck, fromSlide, quizOf, isCorrect, joinUrl, loadRoom, myOpenSession, norm, setQuestion, startSession, teacherChannel,
-  type Answer, type LiveQuestion, type LiveSession, type Participant, type SlideQ,
-} from '../../lib/live';
+import { QUICK, fromDeck, fromSlide, isCorrect, norm, quizOf, type Answer, type LiveQuestion, type Participant, type SlideQ } from '../../lib/live';
+import type { Room } from '../../lib/room';
 import { IcChevronD, IcClose } from '../../ui/icons';
 import { L } from '../../lib/i18n';
 
 /** Тақтадағы «Сынып» панелі: оқушылар телефоннан қосылады, мұғалім сұрақ жібереді, нәтиже бірден көрінеді */
-export default function LivePanel({ open, onClose, deck, at, title, onNames }: {
-  open: boolean; onClose: () => void; deck: DeckData | null; at: number; title: string; onNames: (n: string[]) => void;
+export default function LivePanel({ open, onClose, deck, at, onNames, room, big, setBig }: {
+  open: boolean; onClose: () => void; deck: DeckData | null; at: number; onNames: (n: string[]) => void; room: Room; big: boolean; setBig: (b: boolean) => void;
 }) {
+  const { s, people, answers, hist, qr, busy, err, put } = room;
   const [all, setAll] = useState(false);
-  const [s, setS] = useState<LiveSession | null>(null);
-  const [people, setPeople] = useState<Participant[]>([]);
-  const [answers, setAnswers] = useState<Answer[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const [big, setBig] = useState(false);
   const [wall, setWall] = useState<'res' | 'top' | null>(null); // тақтаға толық экран: нәтиже немесе үздіктер
-  // Жауабы ашылған сұрақтар (үздіктер тізімі үшін), сессия бойынша құрылғыда сақталады
-  const [hist, setHist] = useState<LiveQuestion[]>([]);
-  useEffect(() => { try { setHist(s ? JSON.parse(localStorage.getItem('fs-live-hist-' + s.id) || '[]') : []); } catch { setHist([]); } }, [s?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [qr, setQr] = useState('');
-  const ch = useRef<RealtimeChannel | null>(null);
-  const timer = useRef(0);
-
-  useEffect(() => { myOpenSession().then((x) => x && setS(x)).catch(() => {}); }, []);
-  const refresh = useCallback(() => {
-    if (!s) return;
-    clearTimeout(timer.current);
-    timer.current = window.setTimeout(async () => { const r = await loadRoom(s.id); setPeople(r.people); setAnswers(r.answers); }, 150);
-  }, [s]);
-  useEffect(() => {
-    if (!s) return;
-    refresh();
-    ch.current = teacherChannel(s, refresh);
-    QRCode.toDataURL(joinUrl(s.code), { margin: 1, width: 640, color: { dark: '#0b0b0c', light: '#ffffff' } }).then(setQr).catch(() => {});
-    const t = setInterval(() => { if (!document.hidden) refresh(); }, 5000);
-    return () => { clearInterval(t); void ch.current?.unsubscribe(); ch.current = null; };
-  }, [s?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { onNames(people.map((p) => p.name)); }, [people]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const start = async () => {
-    setBusy(true); setErr('');
-    try { setS(await startSession(title)); } catch { setErr(L('Сабақты бастау мүмкін болмады. Интернетті тексеріңіз.', 'Не удалось начать урок. Проверьте интернет.')); }
-    setBusy(false);
-  };
-  const stop = async () => { if (!s) return; await endSession(s.id); setS(null); setPeople([]); setAnswers([]); setBig(false); setWall(null); };
-  const put = async (q: LiveQuestion | null) => {
-    if (!s) return;
-    setErr('');
-    const prev = s; setS({ ...s, question: q });
-    if (q?.reveal && q.correct && !hist.some((h) => h.id === q.id)) {
-      const h = [...hist, q]; setHist(h); try { localStorage.setItem('fs-live-hist-' + s.id, JSON.stringify(h)); } catch { /* */ }
-    }
-    try { await setQuestion(s, q, ch.current); } catch { setS(prev); setErr(L('Сұрақты жіберу мүмкін болмады.', 'Не удалось отправить вопрос.')); }
-  };
+  const start = () => void room.start();
+  const stop = async () => { await room.stop(); setBig(false); setWall(null); };
   const q = s?.question || null;
   const mine = useMemo(() => (q ? answers.filter((a) => a.qid === q.id) : []), [answers, q]);
   const slides = deck?.slides || null;

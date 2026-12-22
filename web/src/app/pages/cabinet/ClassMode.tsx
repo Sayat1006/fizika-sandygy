@@ -18,7 +18,7 @@ const DOW_RU = ['понедельник', 'вторник', 'среда', 'че�
 const MON_RU = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const dowOf = (d: string) => L(DOW_FULL, DOW_RU)[((Date.parse(d) / 864e5 + 3) % 7 + 7) % 7];
 const longDate = (d: string) => `${+d.slice(8)} ${L(MON, MON_RU)[+d.slice(5, 7) - 1]}, ${dowOf(d)}`;
-const boardUrl = (l: Lesson) => `/board?v=${encodeURIComponent(l.v)}&n=${l.n}`;
+const boardUrl = (l: Lesson) => `/board?v=${encodeURIComponent(l.v)}&n=${l.n}&start=1`;
 
 function useClock() {
   const [t, setT] = useState(() => new Date());
@@ -84,7 +84,7 @@ export default function ClassMode({ lessons, onLock }: { lessons: Lesson[]; onLo
           const body = (<>
             <span className="cm__g"><b>{gr}</b><small>{L('сынып', 'класс')}</small></span>
             <span className="cm__t"><small>№{l.disp}{gr >= 10 && VARIANT[l.v] ? ` · ${VARIANT[l.v].short}` : ''}{(lessonKey(l) in kept || saved.has(l.v + '|' + l.n) && swReady()) && <em className="cm__off" title={L('Интернет үзілсе де ашылады', 'Откроется даже без интернета')}>✓ {L('офлайн дайын', 'готово офлайн')}</em>}</small><b>{l.topic}</b></span>
-            <span className="cm__go">{ok ? <><IcBoard />{L('Тақтада ашу', 'Открыть на доске')}</> : <><IcLock />{L('Жазылым керек', 'Нужна подписка')}</>}</span>
+            <span className="cm__go">{ok ? <><IcBoard />{L('Сабақты бастау', 'Начать урок')}</> : <><IcLock />{L('Жазылым керек', 'Нужна подписка')}</>}</span>
           </>);
           const cls = `cm__tile rise${first ? ' cm__tile--first' : ''}${ok ? '' : ' cm__tile--lock'}`;
           return ok

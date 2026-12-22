@@ -8,6 +8,7 @@ import { AuthView, RecoverView } from '../Auth';
 import Lessons from './Lessons';
 import { useMode } from '../../lib/mode';
 import ClassMode from './ClassMode';
+import Today from './Today';
 import PrepNext from './PrepNext';
 import Onboarding, { ReviewAsk } from './Onboarding';
 import LessonPane, { morph, useWide } from './LessonPane';
@@ -108,6 +109,8 @@ function Teacher() {
           </p>
         )}
       </header>
+
+      <Today lessons={lessons} />
 
       <div className="strip">
         <Onboarding onClasses={() => open('classes')} onLook={() => document.querySelector('.lessons')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />

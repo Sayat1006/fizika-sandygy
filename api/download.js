@@ -39,6 +39,12 @@ function previews() {
   if (!PREVIEWS) { try { PREVIEWS = JSON.parse(fs.readFileSync(path.join(ROOT, 'previews.json'), 'utf8')); } catch (_) { PREVIEWS = {}; } }
   return PREVIEWS;
 }
+// «Сабақ жолы»: ҚМЖ кезеңдері (минуттар, слайд аралықтары) — tools/board/make_paths.py
+let PATHS = null;
+function paths() {
+  if (!PATHS) { try { PATHS = JSON.parse(fs.readFileSync(path.join(ROOT, 'paths.json'), 'utf8')); } catch (_) { PATHS = {}; } }
+  return PATHS;
+}
 function plans() {
   if (!PLANS) { try { PLANS = JSON.parse(fs.readFileSync(path.join(ROOT, 'plans.json'), 'utf8')); } catch (_) { PLANS = {}; } }
   return PLANS;
@@ -143,13 +149,13 @@ module.exports = async (req, res) => {
 
     // Тақтаға арналған сабақ сценарийі (кезеңдер, минуттар, мұғалім жазбасы) — тек жазылыммен
     if (kind === 'plan') {
-      const st = find(plans());
-      if (!st) return fail(res, 404, E('Бұл сабақтың сценарийі әзірге жоқ.', 'Сценарий этого урока пока не готов.'));
+      const st = find(plans()), way = find(paths());
+      if (!st && !way) return fail(res, 404, E('Бұл сабақтың сценарийі әзірге жоқ.', 'Сценарий этого урока пока не готов.'));
       if (!(await subOf(user.id, grade, token)).active) return fail(res, 402, E(`Тақта жазылыммен ашылады: ${grade}-сынып.`, `Доска доступна по подписке: ${grade} класс.`));
       res.statusCode = 200;
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.setHeader('Cache-Control', 'private, no-store');
-      return res.end(JSON.stringify({ stages: st }));
+      return res.end(JSON.stringify({ stages: st || [], path: way || [] }));
     }
 
     if (kind === 'deck') {
