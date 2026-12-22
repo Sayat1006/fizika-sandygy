@@ -1,5 +1,5 @@
 import { Component, Suspense, lazy, useEffect, type ReactNode } from 'react';
-import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
 import { AccountProvider } from './lib/account';
 import { ToastProvider } from './ui/kit';
 import { Footer, Nav } from './ui/Layout';
@@ -88,6 +88,9 @@ export default function App() {
               <Route path="/r" element={<Remote />} />
               <Route path="/h" element={<Homework />} />
               <Route path="/class" element={<School />} />
+              {/* мұғалім мекенжайды өзі терсе */}
+              <Route path="/login" element={<Navigate to="/app" replace />} />
+              <Route path="/register" element={<Navigate to="/app?signup" replace />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>

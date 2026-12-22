@@ -47,11 +47,22 @@ export const dm = (s: string) => s.slice(0, 10).split('-').reverse().slice(0, 2)
 export function dayPart(h = new Date().getHours()) { return h < 5 ? 'түн' : h < 11 ? 'таң' : h < 18 ? 'күн' : h < 23 ? 'кеш' : 'түн'; }
 export function firstName(full = '') { const p = full.split(' ').filter(Boolean); return p[1] || p[0] || ''; }
 
+const offlineMsg = () => L('Интернет байланысы жоқ. Тексеріп, қайталап көріңіз.', 'Нет подключения к интернету. Проверьте и попробуйте ещё раз.');
+/** account функциясының хабарлары қазақша келеді — орысша нұсқада аударып көрсетеміз */
+const ACCOUNT_RU: Record<string, string> = {
+  'Email дұрыс емес.': 'Неверный email.', 'Құпиясөз кемінде 6 таңба болуы керек.': 'Пароль должен быть не короче 6 символов.',
+  'Аты-жөніңізді жазыңыз.': 'Укажите ФИО.', 'Телефон нөмірін толық жазыңыз.': 'Укажите номер телефона полностью.',
+  'Оферта мен құпиялылық саясатына келісім қажет.': 'Нужно согласие с офертой и политикой конфиденциальности.',
+  'Қазір тіркелу көп. Бірнеше минуттан соң қайталаңыз.': 'Сейчас много регистраций. Повторите через несколько минут.',
+  'Бұл email тіркелген. «Кіру» бөлімін қолданыңыз.': 'Этот email уже зарегистрирован. Используйте раздел «Вход».',
+  'Тіркелу мүмкін болмады. Кейінірек қайталаңыз.': 'Не удалось зарегистрироваться. Повторите позже.', 'Қайта кіріңіз.': 'Войдите заново.',
+};
 export function authError(e: { message?: string } | null) {
   const m = (e && e.message) || '';
   if (/Invalid login/i.test(m)) return L('Логин немесе құпиясөз қате.', 'Неверный логин или пароль.');
   if (/not confirmed/i.test(m)) return L('Email расталмаған. Поштаңыздағы хатты ашып, сілтемені басыңыз.', 'Email не подтверждён. Откройте письмо в почте и перейдите по ссылке.');
   if (/already registered/i.test(m)) return L('Бұл email тіркелген. «Кіру» бөлімін қолданыңыз.', 'Этот email уже зарегистрирован. Используйте раздел «Вход».');
+  if (/failed to fetch|networkerror|load failed|network request/i.test(m)) return offlineMsg();
   if (/rate limit/i.test(m)) return L('Тым көп әрекет. Бірнеше минуттан соң қайталаңыз.', 'Слишком много попыток. Повторите через несколько минут.');
   return L('Қате: ', 'Ошибка: ') + m;
 }
@@ -101,14 +112,16 @@ export async function fetchFile(v: string, n: number, kind: Kind | 'ktzh'): Prom
 }
 
 /* ───────── Edge Function: account (тіркелу, құпиясөзді жаңарту) ───────── */
+/** Қате хабарымен бірге HTTP күйі де керек (409 — email тіркелген) */
+export class AccountError extends Error { status: number; constructor(m: string, status: number) { super(m); this.status = status; } }
 export async function accountFn(body: Record<string, unknown>, session?: Session | null) {
   const r = await fetch(CONFIG.supabaseUrl + '/functions/v1/account', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: 'Bearer ' + session.access_token } : {}) },
     body: JSON.stringify(body),
-  });
+  }).catch(() => { throw new AccountError(offlineMsg(), 0); });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || L('Сұраныс орындалмады.', 'Запрос не выполнен.'));
+  if (!r.ok) throw new AccountError((j.error && L(j.error, ACCOUNT_RU[j.error] || j.error)) || L('Сұраныс орындалмады.', 'Запрос не выполнен.'), r.status);
   return j;
 }
 

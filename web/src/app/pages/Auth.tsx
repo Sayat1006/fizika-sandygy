@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '../lib/account';
 import { CONFIG } from '../lib/config';
-import { accountFn, authError, sb } from '../lib/data';
+import { AccountError, accountFn, authError, sb } from '../lib/data';
 import { Note, PasswordInput, Segmented } from '../ui/kit';
 import { L } from '../lib/i18n';
 import { useFreeOffer } from '../lib/free';
@@ -13,6 +13,9 @@ const toEmail = (login: string) => { const l = login.trim().toLowerCase(); retur
 export function AuthView() {
   const offer = useFreeOffer();
   const [tab, setTab] = useState<'login' | 'signup'>(() => (/[?&]signup/.test(location.search) ? 'signup' : 'login'));
+  // email екі бөлімде ортақ: «Тіркелу» мен «Кіру» арасында ауысқанда қайта терілмейді
+  const [email, setEmail] = useState('');
+  const [known, setKnown] = useState(false);
   return (
     <section className="auth page-enter">
       <div className="auth__head">
@@ -20,16 +23,15 @@ export function AuthView() {
         <p>{L('ҚМЖ, презентация, жұмыс парағы, БЖБ/ТЖБ және сабақ өткізетін тақта.', 'КСП, презентации, рабочие листы, СОР/СОЧ и доска для ведения урока.')} {offer.title}</p>
       </div>
       {CONFIG.googleLogin && <Google />}
-      <Segmented label={L('Кіру немесе тіркелу', 'Вход или регистрация')} large value={tab} onChange={setTab} items={[{ value: 'login', label: L('Кіру', 'Вход') }, { value: 'signup', label: L('Тіркелу', 'Регистрация') }]} />
-      {tab === 'login' ? <Login /> : <Signup />}
+      <Segmented label={L('Кіру немесе тіркелу', 'Вход или регистрация')} large value={tab} onChange={(t) => { setKnown(false); setTab(t); }} items={[{ value: 'login', label: L('Кіру', 'Вход') }, { value: 'signup', label: L('Тіркелу', 'Регистрация') }]} />
+      {tab === 'login' ? <Login login={email} setLogin={setEmail} known={known} /> : <Signup email={email} setEmail={setEmail} onKnown={() => { setKnown(true); setTab('login'); }} />}
     </section>
   );
 }
 
-function Login() {
-  const [msg, setMsg] = useState<{ kind: 'err' | 'ok'; text: React.ReactNode } | null>(null);
+function Login({ login, setLogin, known }: { login: string; setLogin: (v: string) => void; known: boolean }) {
+  const [msg, setMsg] = useState<{ kind: 'err' | 'ok'; text: React.ReactNode } | null>(known ? { kind: 'ok', text: L('Бұл email бұрын тіркелген. Құпиясөзіңізді жазып, кіріңіз.', 'Этот email уже зарегистрирован. Введите пароль и войдите.') } : null);
   const [busy, setBusy] = useState(false);
-  const [login, setLogin] = useState('');
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setMsg(null); setBusy(true);
     const f = new FormData(e.currentTarget);
@@ -44,25 +46,30 @@ function Login() {
   return (
     <form className="form" onSubmit={submit}>
       <label className="field"><span>{L('Email немесе логин', 'Email или логин')}</span><input className="input" name="login" autoComplete="username" autoCapitalize="off" spellCheck={false} required value={login} onChange={(e) => setLogin(e.target.value)} /></label>
-      <label className="field"><span>{L('Құпиясөз', 'Пароль')}</span><PasswordInput name="password" autoComplete="current-password" required minLength={6} /></label>
+      <label className="field"><span>{L('Құпиясөз', 'Пароль')}</span><PasswordInput name="password" autoComplete="current-password" required minLength={6} autoFocus={known} /></label>
       {msg && <Note kind={msg.kind}>{msg.text}</Note>}
-      <button className="btn btn--lg btn--primary btn--block" type="submit" disabled={busy}>{L('Кіру', 'Войти')}</button>
+      <button className="btn btn--lg btn--primary btn--block" type="submit" disabled={busy}>{busy ? L('Кіріп жатыр…', 'Входим…') : L('Кіру', 'Войти')}</button>
       <button className="link" type="button" style={{ justifySelf: 'center' }} onClick={forgot}>{L('Құпиясөзді ұмыттым', 'Забыли пароль?')}</button>
     </form>
   );
 }
 
-function Signup() {
+function Signup({ email, setEmail, onKnown }: { email: string; setEmail: (v: string) => void; onKnown: () => void }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); setMsg(''); setBusy(true);
-    const f = new FormData(e.currentTarget), email = String(f.get('email')).trim(), password = String(f.get('password'));
+    e.preventDefault(); setMsg('');
+    const f = new FormData(e.currentTarget), mail = email.trim(), password = String(f.get('password'));
+    if (String(f.get('phone')).replace(/\D/g, '').length < 10) { e.currentTarget.querySelector<HTMLInputElement>('[name=phone]')?.focus(); return setMsg(L('Телефон нөмірін толық жазыңыз.', 'Укажите номер телефона полностью.')); }
+    setBusy(true);
     try {
-      await accountFn({ action: 'signup', email, password, full_name: String(f.get('name')).trim(), phone: String(f.get('phone')).trim(), school: String(f.get('school')).trim(), consent: f.get('consent') === 'on' });
-      const { error } = await sb.auth.signInWithPassword({ email, password });
+      await accountFn({ action: 'signup', email: mail, password, full_name: String(f.get('name')).trim(), phone: String(f.get('phone')).trim(), school: String(f.get('school')).trim(), consent: f.get('consent') === 'on' });
+      const { error } = await sb.auth.signInWithPassword({ email: mail, password });
       if (error) setMsg(authError(error));
-    } catch (err) { setMsg((err as Error).message || L('Желі қатесі. Қайталап көріңіз.', 'Ошибка сети. Попробуйте ещё раз.')); }
+    } catch (err) {
+      if (err instanceof AccountError && err.status === 409) return onKnown();
+      setMsg((err as Error).message || L('Желі қатесі. Қайталап көріңіз.', 'Ошибка сети. Попробуйте ещё раз.'));
+    }
     setBusy(false);
   };
   return (
@@ -70,12 +77,12 @@ function Signup() {
       <label className="field"><span>{L('Аты-жөні', 'ФИО')}</span><input className="input" name="name" autoComplete="name" required /></label>
       <label className="field"><span>{L('Телефон (WhatsApp)', 'Телефон (WhatsApp)')}</span><input className="input" name="phone" type="tel" autoComplete="tel" placeholder="+7 7__ ___ __ __" required /></label>
       <label className="field"><span>{L('Мектеп, қала', 'Школа, город')}</span><input className="input" name="school" placeholder={L('№12 мектеп-гимназия, Шымкент', 'Школа-гимназия №12, Шымкент')} /></label>
-      <label className="field"><span>Email</span><input className="input" name="email" type="email" autoComplete="email" required /></label>
+      <label className="field"><span>Email</span><input className="input" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
       <label className="field"><span>{L('Құпиясөз', 'Пароль')}</span><PasswordInput name="password" autoComplete="new-password" required minLength={6} /><span className="hint">{L('Кемінде 6 таңба', 'Не менее 6 символов')}</span></label>
       <label className="check"><input type="checkbox" name="consent" required />{L(<span><Link to="/oferta" target="_blank">Оферта</Link> шарттарымен келісемін және дербес деректерімді <Link to="/privacy" target="_blank">құпиялылық саясатына</Link> сәйкес өңдеуге келісім беремін.</span>,
         <span>Принимаю условия <Link to="/oferta" target="_blank">оферты</Link> и даю согласие на обработку персональных данных в соответствии с <Link to="/privacy" target="_blank">политикой конфиденциальности</Link>.</span>)}</label>
       <Note>{msg}</Note>
-      <button className="btn btn--lg btn--primary btn--block" type="submit" disabled={busy}>{L('Тіркелу', 'Зарегистрироваться')}</button>
+      <button className="btn btn--lg btn--primary btn--block" type="submit" disabled={busy}>{busy ? L('Тіркеліп жатыр…', 'Регистрируем…') : L('Тіркелу', 'Зарегистрироваться')}</button>
     </form>
   );
 }
