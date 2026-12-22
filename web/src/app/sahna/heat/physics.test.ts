@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLS, convect, plateStep, stepRod, tipWord, type Grip } from './heat';
+import { COLS, convect, plateStep, stepRod, tipWord, type Grip } from './physics';
 
 const tip = (g: Grip, n = 6000) => { const t = new Float32Array(COLS); for (let i = 0; i < n; i++) stepRod(t, g, 1); expect(Math.max(...t)).toBeLessThanOrEqual(1); return t[COLS - 1]; };
 describe('сахна физикасы', () => {

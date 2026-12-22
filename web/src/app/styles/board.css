@@ -245,3 +245,8 @@
   .bd-pager .bd-ib { width: 40px; height: 44px; border-radius: 14px; } .bd-pager > span { min-width: 52px; font-size: 14px; }
   .bd-pen { min-height: 48px; } .bd-pen .bd-ib { width: 44px; height: 40px; }
 }
+/* «Тірі сахна» тақтада: фон қараңғы, сондықтан шеткі көрсеткілер ақ */
+.sx-wait { position: absolute; inset: 0; background: #050a1a; }
+.bd-stepname { font-size: 13px; font-weight: 500; opacity: 0.8; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.bd--scene .bd-stage:hover .bd-nav, .bd--scene .bd-nav:focus-visible { color: rgba(255, 255, 255, 0.55); } .bd--scene .bd-nav:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.act--scene { background: #0b1836; color: #fff; } .act--scene:hover { background: #142650; } .act--scene svg { color: #ffb25c; }

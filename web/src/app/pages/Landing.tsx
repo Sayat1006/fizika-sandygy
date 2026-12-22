@@ -6,6 +6,7 @@ import { findRow, range, rowNow, separateSum, usePrices, type PriceRow } from '.
 import LessonDemo from '../ui/LessonDemo';
 import HeroBoard from '../ui/HeroBoard';
 import Showcase from '../ui/Showcase';
+import LiveScene from '../ui/LiveScene';
 import Course from '../ui/Course';
 import { IcBoard, IcKmzh, IcSend } from '../ui/icons';
 import { publicReviews, type Review } from '../lib/reviews';
@@ -143,6 +144,7 @@ export default function Landing() {
           {t.stats.map(([n, l]) => <div key={l}><b className="tabular">{n}</b><span>{l}</span></div>)}
         </section>
 
+        <LiveScene lang={lang} />
         <Showcase lang={lang} />
 
         {reviews.length > 0 && (

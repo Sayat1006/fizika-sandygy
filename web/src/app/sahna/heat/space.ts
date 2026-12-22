@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { plateStep } from './heat';
-import { Dots, NOISE, heatColor, mesh, rnd, wave } from './gfx';
+import { plateStep } from './physics';
+import type { Fx, V3 } from '../engine';
+import { Dots, NOISE, heatColor, mesh, rnd, wave } from '../gfx';
 
 /* Ғарыш: Күн, Жер, арасындағы вакуум. Арақашықтық пен өлшемдер шартты (көрсету үшін жақындатылған). */
 const SUN = new THREE.Vector3(-8.6, 0.9, -5), EARTH = new THREE.Vector3(4.4, -0.3, 0), ER = 1.75;
@@ -30,10 +31,10 @@ export function buildSpace() {
   for (const P of [PB, PW]) for (let i = 0; i < 3; i++) { const e = P.clone().add(new THREE.Vector3(-0.4, (i - 1) * 0.54, 0.05)), a = new THREE.Vector3(-6, e.y * 0.75 + 0.3, 1.4); const r = wave(a, e, '#ffc05a', 0.028, 0.13, 0.85); plates.add(r.m); pr.push({ r, back: false }); if (P === PW) { const q = wave(e, new THREE.Vector3(-3.4, e.y - 1.9 - i * 0.15, 4.4), '#ffe2ae', 0.022, 0.11, 0.8); plates.add(q.m); pr.push({ r: q, back: true }); } }
   let tb = 0, tw = 0, on = false, el = 0; const c = new THREE.Color();
   return {
-    group: g, dots: [stars],
+    group: g, dots: [stars], bg: '#02030a', ambient: ['#5870a8', 0.35] as [string, number], door: [[2, 6, 34], [-2, 0, 0]] as [V3, V3],
     anchors: { sun: SUN.clone().add(new THREE.Vector3(0, -0.2, 3.3)), vacuum: new THREE.Vector3(-0.9, 1.7, 0), earth: EARTH.clone().add(new THREE.Vector3(0.2, ER + 0.1, 0)), black: PB.clone().add(new THREE.Vector3(1.05, 0, 0.4)), white: PW.clone().add(new THREE.Vector3(1.05, 0, 0.4)) } as Record<string, THREE.Vector3>,
     heatPlates(v: boolean) { on = v; el = 0; if (!v) tb = tw = 0; }, temps: () => [tb, tw] as const,
-    update(t: number, dt: number, f: { rays: number; plates: number }, cam: THREE.Camera) {
+    update(t: number, dt: number, f: Fx, cam: THREE.Camera) {
       u.t.value = t; halo.quaternion.copy(cam.quaternion); earth.rotation.y = t * 0.035; earth.scale.setScalar(Math.max(0.001, 1 - f.plates));
       rays.forEach((r, i) => { r.u.t.value = t + i * 0.7; r.u.k.value = f.rays; r.m.visible = f.rays > 0.01; });
       plates.visible = f.plates > 0.01; if (on) { el += dt; tb = plateStep(tb, 0.92, dt); tw = plateStep(tw, 0.2, dt); }

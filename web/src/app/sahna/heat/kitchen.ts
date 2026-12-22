@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { COLS, METAL_COLS, convect, stepRod, type Grip } from './heat';
-import { Dots, NOISE, Streaks, box, canvasTex, glass, heatColor, lathe, mesh, rnd, std, wood } from './gfx';
+import { COLS, METAL_COLS, convect, stepRod, type Grip } from './physics';
+import type { Fx, V3 } from '../engine';
+import { Dots, NOISE, Streaks, box, canvasTex, glass, heatColor, lathe, mesh, rnd, std, wood } from '../gfx';
 
 /* Түнгі ас үй. Өлшем бірлігі шамамен 15 см; үстел беті y = 0. */
 export const K = new THREE.Vector3(2.3, 0.42, 0.2);   // шәйнектің түбі
@@ -113,18 +114,18 @@ export function buildKitchen() {
   let fl = 0.6, part: '' | 'vac' | 'silver' | 'cork' = '';
   const tmp = new THREE.Vector3();
   return {
-    group: g, dots: [dye, steam], rod: rod1,
+    group: g, dots: [dye, steam], bg: '#050a1a', env: 0.22, shadows: 'once' as const, minY: -4.6, door: [[-4.9, 3.3, -5], [-9.5, 8.4, -26]] as [V3, V3], // терезеден шығып, айға қарай
     anchors: {
       handle: tmp.clone().set(K.x - 1.2, K.y + 2.5, K.z), waterTop: new THREE.Vector3(K.x - 0.6, K.y + 0.8, K.z + 0.9), flame: new THREE.Vector3(K.x + 0.75, 0.32, K.z + 0.7),
       metal: new THREE.Vector3(K.x - 0.78, K.y + TOP + 0.16, K.z), palm: new THREE.Vector3(K.x - 0.08, K.y + TOP + 0.16, K.z),
       up: new THREE.Vector3(K.x, K.y + 1.05, K.z), down: new THREE.Vector3(K.x + 0.98, K.y + 0.75, K.z),
       radiator: new THREE.Vector3(RAD_X, -1.4, -2.3), vac: new THREE.Vector3(THERMOS.x + 0.66, 1.0, THERMOS.z + 0.2), silver: new THREE.Vector3(THERMOS.x + 0.5, 1.9, THERMOS.z + 0.25), cork: new THREE.Vector3(THERMOS.x + 0.2, 2.95, THERMOS.z + 0.35),
     } as Record<string, THREE.Vector3>,
-    setFlame(v: number) { fl = v; }, setGrip(k: Grip) { gripKind = k; rod1.fill(0); }, resetRod() { rod1.fill(0); }, tip: () => rod1[COLS - 1],
+    setFlame(v: number) { fl = v; }, flame: () => fl, grip: () => gripKind, setGrip(k: Grip) { gripKind = k; rod1.fill(0); }, resetRod() { rod1.fill(0); }, tip: () => rod1[COLS - 1],
     dropDye() { dyeOn = 1; dp.forEach((p) => { p.r = 0.45 + rnd() * 0.12; p.y = 0.02 + rnd() * 0.05; p.a = rnd() * 0.7 + 1.2; p.b = 0.6 + rnd() * 0.4; }); }, clearDye() { dyeOn = 0; },
     setRadiator(up: boolean) { radUp = up; ap.forEach((p) => { p.t *= 0.5; }); }, setPart(p: typeof part) { part = p; },
     /** f — қай көрініс: бөлшек, ағын, ауа қаншалықты көрінеді (0…1) */
-    update(t: number, dt: number, f: { micro: number; flow: number; air: number; part: number }) {
+    update(t: number, dt: number, f: Fx) {
       flameU.t.value = t; flameU.f.value = fl; fire.intensity = (1.5 + fl * 4) * (0.93 + 0.07 * Math.sin(t * 17));
       // бөлшектер
       micro = f.micro; fadeSteel.opacity = 1 - micro * 0.72; gripM.opacity = 1 - micro * 0.76; fadeSteel.depthWrite = gripM.depthWrite = micro < 0.4; atoms.visible = micro > 0.02;

@@ -14,6 +14,7 @@ import BoardView, { type BoardData } from './board/BoardView';
 import LivePanel from './board/LivePanel';
 import AiChat from './cabinet/AiChat';
 import { L } from '../lib/i18n';
+import { hasWebgl, sceneOf } from '../sahna/scenes';
 
 /* Тақта (сайтта): сабақтың деректерін API-дан жүктеп, BoardView-ға береді. */
 export default function Board() {
@@ -61,7 +62,7 @@ export default function Board() {
       const deck = dk?.slides?.length ? dk : null;
       if (deck) p.pres = deck.slides.map((_, k) => `deck:${k}`);
       const exp = labOf({ ...l, v: V })?.exp;
-      setData({ lesson: { grade, disp: l.disp, topic: l.topic }, pages: p, deck, stages: plan.stages || [], path: plan.path || [], videos: vids, lab: exp ? `/lab/experiments/${exp}?embed=1` : null });
+      setData({ lesson: { grade, disp: l.disp, topic: l.topic }, pages: p, deck, stages: plan.stages || [], path: plan.path || [], videos: vids, lab: exp ? `/lab/experiments/${exp}?embed=1` : null, scene: hasWebgl() ? sceneOf(V, N) : null, sceneFirst: qs.get('scene') === '1' });
       setAiLesson({ v: V, n: N, topic: l.topic, bolim: l.bolim });
       document.title = `${l.topic} · ${L('Тақта', 'Доска')}`;
       setLoading(false);

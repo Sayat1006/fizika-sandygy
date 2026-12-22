@@ -15,7 +15,7 @@ const Admin = lazy(() => import('./pages/Admin'));
 const Join = lazy(() => import('./pages/Join'));
 const Remote = lazy(() => import('./pages/Remote'));
 const Homework = lazy(() => import('./pages/Homework'));
-const Sahna = lazy(() => import('./pages/sahna/Sahna')); // сынақ: «тірі сахна», ешбір мәзірде жоқ, тек сілтемемен
+const Sahna = lazy(() => import('./pages/Sahna')); // «тірі сахна»: ашық үлгі
 const School = lazy(() => import('./pages/School'));
 
 const titles = (): Record<string, string> => ({ '/': 'Сабақтас', '/app': L('Кабинет · Сабақтас', 'Кабинет · Сабақтас'), '/samples': L('Тегін үлгілер · Сабақтас', 'Бесплатные образцы · Сабақтас'), '/admin': L('Әкімші · Сабақтас', 'Админ · Сабақтас') });
@@ -68,7 +68,7 @@ export default function App() {
           <Suspense fallback={null}>
             <Routes>
               <Route path="/" element={<Landing />} />
-              <Route path="/sahna" element={<Sahna />} />
+              <Route path="/sahna/:id?" element={<Sahna />} />
               <Route path="/app" element={<Cabinet />} />
               <Route path="/board" element={<Board />} />
               <Route path="/samples" element={<Samples />} />

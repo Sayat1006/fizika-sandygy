@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Deck, { THEMES, type Theme } from '../../deck/Deck';
 import { stepsOf, type DeckData } from '../../deck/types';
 import type { PathStage, Stage } from '../../lib/data';
@@ -11,12 +11,13 @@ import { L } from '../../lib/i18n';
 import { useLesson, type SiteTools } from './useLesson';
 import { GameCard, HomeCard, PathBar, StageBtn, PathPanel, RemotePair, Show, StartCard, Summary } from './Lesson';
 import type { ReportData } from '../../lib/lesson';
+import type { SceneInfo } from '../../sahna/scenes';
 
 /* Тақта: интерактивті панельге арналған толық экранды сабақ режимі.
    Слайд / жұмыс парағы / ақ тақта / 3D тәжірибе, қалам қабаты, сабақ кезеңдері мен уақыт, кездейсоқ оқушы, таймер.
    Деректер сырттан келеді: сайтта — pages/Board.tsx (API), флешкада — src/portable (data.js). */
 
-type Src = 'pres' | 'ws' | 'board' | 'lab' | 'video';
+type Src = 'scene' | 'pres' | 'ws' | 'board' | 'lab' | 'video';
 type Tool = 'hand' | 'pen' | 'hl' | 'erase';
 interface Stroke { t: Tool; c: string; w: number; p: [number, number][] }
 
@@ -31,6 +32,9 @@ export interface BoardData {
   lab: string | null;
   /** «Сабақ жолы»: ҚМЖ кезеңдері */
   path?: PathStage[];
+  /** «Тірі сахна»: осы сабақтың 3D сахнасы (бар болса және құрылғы көтерсе) */
+  scene?: SceneInfo | null;
+  /** тақта бірден сахнадан ашылсын */ sceneFirst?: boolean;
 }
 export interface LiveProps { open: boolean; onClose: () => void; deck: DeckData | null; at: number; onNames: (n: string[]) => void; big: boolean; setBig: (b: boolean) => void }
 
@@ -43,11 +47,11 @@ const THEME_RU: Record<string, string> = { a: 'Белый лист', b: 'Ноч�
 const themeName = (id: string) => L(THEMES.find((x) => x.id === id)!.name, THEME_RU[id]);
 
 export default function BoardView({ data, back, livePanel, banner, aiTool, site }: { data: BoardData; back: ReactNode; livePanel?: (p: LiveProps) => ReactNode; banner?: ReactNode; aiTool?: ReactNode; site?: SiteTools }) {
-  const { lesson, pages, deck, stages, videos, lab } = data, grade = lesson.grade;
-  const [src, setSrc] = useState<Src>(pages.pres.length ? 'pres' : 'board');
+  const { lesson, pages, deck, stages, videos, lab, scene } = data, grade = lesson.grade, SceneView = scene?.View;
+  const [src, setSrc] = useState<Src>(scene && data.sceneFirst ? 'scene' : pages.pres.length ? 'pres' : 'board');
 
   const [vidAt, setVidAt] = useState(0);
-  const [idx, setIdx] = useState({ pres: 0, ws: 0 });
+  const [idx, setIdx] = useState({ pres: 0, ws: 0, scene: 0 });
   const [tool, setToolS] = useState<Tool>('hand');
   const [color, setColor] = useState('#111111');
   const [notes, setNotes] = useState(false);
@@ -64,8 +68,9 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
 
   /* ───────── беттер ───────── */
   const paged = src === 'pres' || src === 'ws';
+  const onScene = src === 'scene' && !!scene, total = src === 'scene' ? scene?.steps.length || 0 : paged ? pages[src].length : 0;
   const list = paged ? pages[src] : [];
-  const i = paged ? idx[src] : 0;
+  const i = paged || onScene ? idx[src] : 0;
   const onDeck = src === 'pres' && !!deck;
   /* ───────── сабақ режимі ───────── */
   const ls = useLesson(site ? `${site.v}:${site.n}` : `usb:${grade}:${lesson.disp}`, deck, data.path, idx.pres, site);
@@ -86,6 +91,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
     const { src: s, i: at, step: st, deck: dk } = live.current;
     const L_ = lessonRef.current;
     if (L_.show) return d > 0 ? L_.advance() : L_.back();
+    if (s === 'scene') return setIdx((x) => ({ ...x, scene: Math.max(0, Math.min((scene?.steps.length || 1) - 1, x.scene + d)) }));
     if (s !== 'pres' && s !== 'ws') return;
     if (s === 'pres' && dk) {
       // анимациялы презентация: алдымен слайдтағы қадамдар, сосын келесі слайд
@@ -95,7 +101,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
       return;
     }
     setIdx((x) => ({ ...x, [s]: Math.max(0, Math.min(pages[s].length - 1, x[s] + d)) }));
-  }, [pages]);
+  }, [pages, scene]);
 
   /* ───────── қалам қабаты ───────── */
   const stageRef = useRef<HTMLElement>(null), cvRef = useRef<HTMLCanvasElement>(null), imgRef = useRef<HTMLImageElement>(null), deckRef = useRef<HTMLDivElement>(null);
@@ -231,7 +237,8 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
 
   /* ───────── сабақ режимінің әрекеттері ───────── */
   const slideTo = (k: number) => { if (!deck) return; const n = Math.max(0, Math.min(deck.slides.length - 1, k)); skips.current.delete(n); setSrc('pres'); setIdx((x) => ({ ...x, pres: n })); setStep(0); };
-  const slideQ = onDeck ? fromSlide(deck!.slides[i]).filter((x) => x.kind === 'choice' && x.correct) : [];
+  const qSlide = onDeck ? deck!.slides[i] : onScene && scene!.ask?.[i] !== undefined ? deck?.slides[scene!.ask[i]] : undefined;
+  const slideQ = qSlide ? fromSlide(qSlide).filter((x) => x.kind === 'choice' && x.correct) : [];
   const skip = ls.run && onDeck ? skippable(deck, ls.way, i, skips.current) : null;
   const askSlide = () => { if (slideQ.length) { setPathOpen(false); setLiveOpen(false); ls.openShow('slide', slideQ); } };
   const finish = async () => {
@@ -258,7 +265,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
   cmdRef.current = (c) => {
     wake();
     if (c.c === 'go') { setDark(false); go(c.d); }
-    else if (c.c === 'to') { if (ls.show) ls.closeShow(); slideTo(c.i); }
+    else if (c.c === 'to') { if (ls.show) ls.closeShow(); if (onScene) setIdx((x) => ({ ...x, scene: Math.max(0, Math.min(total - 1, c.i)) })); else slideTo(c.i); }
     else if (c.c === 'dark') setDark((x) => !x);
     else if (c.c === 'timer') setTimerCmd({ s: c.s, k: Date.now() });
     else if (c.c === 'ask') askSlide();
@@ -269,8 +276,9 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
   useEffect(() => { if (remote) remote.handler.current = (c) => cmdRef.current(c); }, [remote]);
   const sl = deck?.slides[idx.pres], way = ls.way[ls.stage], q = ls.q;
   const rs = remote?.on ? {
-    topic: lesson.topic, grade, i: idx.pres, n: deck?.slides.length || pages.pres.length, step, max: maxStep,
-    title: slideName(sl), next: slideName(deck?.slides[idx.pres + 1]), notes: (sl as { notes?: string } | undefined)?.notes || '', answer: slideAnswer(sl),
+    topic: lesson.topic, grade, ...(onScene
+      ? { i, n: total, step: 0, max: 0, title: L(...scene!.steps[i]), next: scene!.steps[i + 1] ? L(...scene!.steps[i + 1]) : '', notes: '', answer: slideAnswer(qSlide) }
+      : { i: idx.pres, n: deck?.slides.length || pages.pres.length, step, max: maxStep, title: slideName(sl), next: slideName(deck?.slides[idx.pres + 1]), notes: (sl as { notes?: string } | undefined)?.notes || '', answer: slideAnswer(sl) }),
     canAsk: slideQ.length > 0 && !ls.show, dark, run: !!ls.run,
     stage: way ? { name: way.s, k: ls.stage, of: ls.way.length, left: Math.ceil(ls.left), late: ls.late, notes: way.d } : null,
     show: q ? { id: q.id, text: q.text.replace(/\*\*/g, ''), options: q.options || [], correct: q.correct || '', reveal: ls.show!.reveal, at: ls.show!.at, of: ls.show!.qs.length, got: Object.keys(ls.cards[q.id] || {}).map(Number), answered: ls.got.length, total: ls.people.length } : null,
@@ -281,11 +289,11 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
   const showBars = awake || pinned;
 
   const srcBtn = (s: Src, label: string, d: string, show = true) => show && (
-    <button type="button" aria-pressed={src === s} className="bd-tb" onClick={() => { if (s !== src) { setSrc(s); if (s === 'board') setToolS('pen'); else if (s === 'lab' || src === 'board') setToolS('hand'); } }}>{S(d)}<span>{label}</span></button>
+    <button type="button" aria-pressed={src === s} className="bd-tb" onClick={() => { if (s !== src) { setSrc(s); if (s === 'board') setToolS('pen'); else if (s === 'lab' || src === 'board') setToolS('hand'); if (s === 'scene' && color === '#111111') setColor('#FFFFFF'); if (s !== 'scene' && color === '#FFFFFF') setColor('#111111'); } }}>{S(d)}<span>{label}</span></button>
   );
 
   return (
-    <div className={`bd${showBars ? '' : ' bd--idle'}${tool !== 'hand' ? ' bd--pen' : ''}`} style={{ ['--bz' as string]: zoom }} onPointerMove={(e) => { if (e.pointerType === 'mouse') wake(); }}>
+    <div className={`bd${onScene ? ' bd--scene' : ''}${showBars ? '' : ' bd--idle'}${tool !== 'hand' ? ' bd--pen' : ''}`} style={{ ['--bz' as string]: zoom }} onPointerMove={(e) => { if (e.pointerType === 'mouse') wake(); }}>
       {dark && <button type="button" className="bd-black" onClick={() => setDark(false)} aria-label={L('Экранды қайтару (B)', 'Вернуть экран (B)')} />}
       {banner}
       <header className="bd-top">
@@ -312,6 +320,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
 
       <main className="bd-stage" ref={stageRef} onPointerDown={stDown} onPointerUp={stUp}>
         <div className={`bd-view${src === 'board' ? ' bd-view--white' : ''}`}>
+          {onScene && SceneView && <Suspense fallback={<div className="sx-wait" />}><SceneView i={i} onI={(k) => setIdx((x) => ({ ...x, scene: k }))} embedded /></Suspense>}
           {onDeck && <Deck data={deck!} index={i} step={step} theme={theme} stageRef={deckRef} />}
           {paged && !onDeck && list[i] && <img ref={imgRef} src={list[i]} alt={`${src === 'pres' ? L('Слайд', 'Слайд') : L('Бет', 'Стр.')} ${i + 1}`} draggable={false} onLoad={redraw} />}
           {src === 'video' && videos[vidAt] && <video key={videos[vidAt].src} className="bd-video" src={videos[vidAt].src} poster={videos[vidAt].poster || undefined} autoPlay loop muted playsInline controls disablePictureInPicture aria-label={videos[vidAt].title} />}
@@ -319,9 +328,9 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
           {src === 'lab' && lab && <iframe src={lab} title={L('3D тәжірибе', '3D-опыт')} allow="fullscreen" />}
         </div>
         <canvas ref={cvRef} className={`bd-ink${tool === 'hand' ? ' bd-ink--off' : ''}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
-        {paged && <>
+        {(paged || onScene) && <>
           <button className="bd-nav bd-nav--prev" type="button" aria-label={L('Алдыңғы', 'Назад')} disabled={i === 0 && (!onDeck || step === 0)} onClick={() => go(-1)}><IcChevronL /></button>
-          <button className="bd-nav bd-nav--next" type="button" aria-label={L('Келесі', 'Вперёд')} disabled={i >= list.length - 1 && (!onDeck || step >= maxStep)} onClick={() => go(1)}><IcChevronR /></button>
+          <button className="bd-nav bd-nav--next" type="button" aria-label={L('Келесі', 'Вперёд')} disabled={i >= total - 1 && (!onDeck || step >= maxStep)} onClick={() => go(1)}><IcChevronR /></button>
         </>}
         <button type="button" className="bd-wake" onClick={wake} aria-label={L('Басқару панельдерін көрсету', 'Показать панели управления')} tabIndex={showBars ? -1 : 0}><i /><i /><i /></button>
         <aside className={`bd-notes${notes ? ' bd-notes--open' : ''}`} aria-label={L('Сабақ сценарийі', 'Сценарий урока')} aria-hidden={!notes} inert={!notes}>
@@ -342,17 +351,18 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
 
       <div className="bd-tools">
         <div className="bd-grp bd-src" role="group" aria-label={L('Не көрсету', 'Что показать')}>
+          {srcBtn('scene', L('Тірі сахна', 'Живая сцена'), 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5', !!scene)}
           {srcBtn('pres', L('Слайд', 'Слайды'), 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 16v4M8 20h8', pages.pres.length > 0)}
           {srcBtn('ws', L('Парақ', 'Лист'), 'M9 4h6v3H9zM6 6h12v15H6zM9 13l2 2 4-4', pages.ws.length > 0)}
           {srcBtn('board', L('Ақ тақта', 'Белая доска'), 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 14l3-4 3 3 4-5')}
           {srcBtn('video', 'Видео', 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM10 9l5 3-5 3z', videos.length > 0)}
           {srcBtn('lab', L('3D тәжірибе', '3D-опыт'), 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3', !!lab)}
         </div>
-        {paged && (
+        {(paged || onScene) && (
           <div className="bd-grp bd-pager" role="group" aria-label={L('Беттер', 'Страницы')}>
             <button className="bd-ib" type="button" aria-label={L('Артқа', 'Назад')} disabled={i === 0 && (!onDeck || step === 0)} onClick={() => go(-1)}><IcChevronL /></button>
-            <span className="tabular"><b>{i + 1} / {list.length}</b>{onDeck && maxStep > 0 && <span className="bd-steps" aria-hidden>{Array.from({ length: maxStep }, (_, k) => <i key={k} className={k < step ? 'on' : ''} />)}</span>}</span>
-            <button className="bd-ib" type="button" aria-label={L('Алға', 'Далее')} disabled={i >= list.length - 1 && (!onDeck || step >= maxStep)} onClick={() => go(1)}><IcChevronR /></button>
+            <span className="tabular"><b>{i + 1} / {total}</b>{onScene && <small className="bd-stepname">{L(...scene!.steps[i])}</small>}{onDeck && maxStep > 0 && <span className="bd-steps" aria-hidden>{Array.from({ length: maxStep }, (_, k) => <i key={k} className={k < step ? 'on' : ''} />)}</span>}</span>
+            <button className="bd-ib" type="button" aria-label={L('Алға', 'Далее')} disabled={i >= total - 1 && (!onDeck || step >= maxStep)} onClick={() => go(1)}><IcChevronR /></button>
           </div>
         )}
         <div className="bd-grp bd-kit" role="group" aria-label={L('Сынып құралдары', 'Инструменты класса')}>
@@ -366,7 +376,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
         </div>
         {tool !== 'hand' && (
           <div className="bd-penrow"><div className="bd-grp bd-pen" role="group" aria-label={L('Қалам', 'Перо')}>
-            {PENS.map(([c, nk, nr]) => { const n = L(`${nk} қалам`, `${nr} перо`); return (
+            {PENS.map((p) => (onScene && p[0] === '#111111' ? ['#FFFFFF', 'Ақ', 'Белое'] as const : p)).map(([c, nk, nr]) => { const n = L(`${nk} қалам`, `${nr} перо`); return (
               <button key={c} className="bd-ib bd-col" type="button" aria-pressed={tool === 'pen' && color === c} onClick={() => setTool('pen', c)} aria-label={n}><span className="bd-dot" style={{ background: c }} /></button>
             ); })}
             <button className="bd-ib" type="button" aria-pressed={tool === 'hl'} onClick={() => setTool('hl')} aria-label={L('Маркер', 'Маркер')} title={L('Маркер', 'Маркер')}>
