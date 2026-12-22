@@ -8,6 +8,7 @@ import LessonActions from './LessonActions';
 import { Thumb } from '../../ui/Fam';
 import { famOfLesson, famName } from '../../lib/topic';
 import YearBar from './YearBar';
+import ElCard from '../../el/ElCard';
 import { L } from '../../lib/i18n';
 
 const DOW = ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'];
@@ -67,6 +68,7 @@ export default function Lessons({ lessons, onView, onLock, onClasses, sel, onSel
       </div>
 
       {vs.map((v) => <YearBar key={v} label={vs.length > 1 ? VARIANT[v].short : ''} lessons={lessons.filter((l) => l.v === v)} today={w.today} />)}
+      {vs.length > 0 && <ElCard v={vs[0]} />}
 
       {!vs.length ? (
         <div className="empty">{L('Бұл бағыттың материалдары әзірленуде.', 'Материалы этого направления готовятся.')} <button className="link" type="button" onClick={onClasses}>{L('Сыныптарым', 'Мои классы')}</button></div>

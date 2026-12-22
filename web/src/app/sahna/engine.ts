@@ -62,7 +62,7 @@ export class Engine<A> {
     else { const o = v(this.worlds[this.world].door!), i = v(this.worlds[s.w].door!); this.legs = [{ w: this.world, a: cur, b: o, d: 1.9 }, { w: s.w, a: i, b, d: 2.5 }]; }
   }
   bind(name: string, el: HTMLElement) { this.labels.set(name, el); return () => { if (this.labels.get(name) === el) this.labels.delete(name); }; }
-  start() { this.last = performance.now(); const loop = (n: number) => { this.raf = requestAnimationFrame(loop); const raw = (n - this.last) / 1000; this.last = n; if (document.hidden) return; this.adapt(raw); this.frame(Math.min(0.1, raw)); }; this.raf = requestAnimationFrame(loop); }
+  start() { this.last = performance.now(); const loop = (n: number) => { this.raf = requestAnimationFrame(loop); const raw = Math.max(0, (n - this.last) / 1000); /* ауыр сахнадан кейін бірінші кадрдың уақыты start()-тан ерте болуы мүмкін */ this.last = n; if (document.hidden) return; this.adapt(raw); this.frame(Math.min(0.1, raw)); }; this.raf = requestAnimationFrame(loop); }
   /** Әлсіз тақта: деңгейлер quality.ts-те */
   private adapt(dt: number) {
     if (this.pace.feed(dt)) { remember(this.pace.lv); this.level(); this.size2(); }

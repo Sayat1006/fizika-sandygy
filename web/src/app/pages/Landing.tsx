@@ -6,6 +6,7 @@ import { findRow, range, rowNow, separateSum, usePrices, type PriceRow } from '.
 import LessonDemo from '../ui/LessonDemo';
 import HeroBoard from '../ui/HeroBoard';
 import Showcase from '../ui/Showcase';
+import ElCard from '../el/ElCard';
 import LiveScene from '../ui/LiveScene';
 import Course from '../ui/Course';
 import { IcBoard, IcKmzh, IcSend } from '../ui/icons';
@@ -144,6 +145,7 @@ export default function Landing() {
           {t.stats.map(([n, l]) => <div key={l}><b className="tabular">{n}</b><span>{l}</span></div>)}
         </section>
 
+        <section className="container" style={{ marginBlock: 'clamp(28px, 4vw, 56px)' }}><ElCard big /></section>
         <LiveScene lang={lang} />
         <Showcase lang={lang} />
 

@@ -1,0 +1,8 @@
+.elc { position: relative; display: block; overflow: hidden; border-radius: 20px; color: #fff; text-decoration: none; background: #2a2440; isolation: isolate; }
+.elc img { display: block; width: 100%; height: clamp(150px, 17vw, 190px); object-fit: cover; object-position: 50% 78%; transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); } .elc:hover img { transform: scale(1.03); }
+.elc::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18, 14, 42, 0.86), rgba(18, 14, 42, 0.5) 42%, transparent 72%); }
+.elc__t { position: absolute; z-index: 1; inset: 0 auto 0 0; display: grid; align-content: center; justify-items: start; gap: 5px; padding: 0 22px; max-width: 420px; font-size: 16px; line-height: 1.4; } .elc__t b { font: 700 24px/1.1 var(--font-display); letter-spacing: -0.02em; }
+.elc__t em { margin-top: 8px; padding: 9px 18px; border-radius: 99px; background: #ffc258; color: #2a1600; font-style: normal; font-weight: 600; font-size: 15px; } .elc:hover em { background: #ffd382; }
+.elc--big { border-radius: 28px; } .elc--big img { height: auto; aspect-ratio: 5 / 2; object-position: 50% 50%; } .elc--big .elc__t { padding: 0 clamp(22px, 4vw, 56px); max-width: 540px; font-size: clamp(16px, 1.5vw, 20px); } .elc--big b { font-size: clamp(30px, 4vw, 52px); } .elc--big em { font-size: 17px; padding: 12px 24px; margin-top: 14px; }
+@media (max-width: 760px) { .elc--big img { aspect-ratio: 4 / 5; object-position: 42% 50%; } .elc--big::after { background: linear-gradient(0deg, rgba(18, 14, 42, 0.92), rgba(18, 14, 42, 0.55) 40%, transparent 68%); } .elc--big .elc__t { inset: auto 0 0; padding-bottom: 24px; } }
+@media (prefers-reduced-motion: reduce) { .elc img { transition: none; } }
