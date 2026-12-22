@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '../lib/account';
-import { labOf } from '../lib/config';
-import { lessonDeck, lessonPlan, loadLessons, viewPages } from '../lib/data';
+import { labOf, week } from '../lib/config';
+import { lessonDeck, lessonPlan, loadLessons, sb, viewPages } from '../lib/data';
 import { quizOf, type SlideQ } from '../lib/live';
 import { useRoom } from '../lib/room';
 import { useRemoteHost } from '../lib/remote';
@@ -69,7 +69,12 @@ export default function Board() {
       setAiLesson({ v: V, n: N, topic: l.topic, bolim: l.bolim });
       document.title = `${l.topic} · ${L('Тақта', 'Доска')}`;
       setLoading(false);
-      try { localStorage.setItem('fs-board-opened', '1'); } catch { /* */ }
+      try {
+        localStorage.setItem('fs-board-opened', '1');
+        // әкімші есебіне: тақта ашылды (бір сабақ — күніне бір жазба)
+        const k = `${session.user.id}|${week().today}|${V}|${N}`;
+        if (navigator.onLine && localStorage.getItem('fs-bo') !== k) { localStorage.setItem('fs-bo', k); void sb.from('board_opens').insert({ v: V, n: N }).then(() => {}, () => {}); }
+      } catch { /* */ }
       try { await (navigator as Navigator & { wakeLock?: { request: (t: string) => Promise<unknown> } }).wakeLock?.request('screen'); } catch { /* тақтаның экраны сөніп қалмасын */ }
     })().catch(() => { if (!off) navigator.onLine ? fail(L('Қате орын алды', 'Произошла ошибка'), L('Бетті жаңартып көріңіз.', 'Попробуйте обновить страницу.')) : fail(L('Интернет жоқ', 'Нет интернета'), L('Бұл сабақ құрылғыға сақталмаған. Интернет бар кезде кабинетте сабақтың «Офлайнға сақтау» батырмасын басыңыз.', 'Этот урок не сохранён на устройстве. Когда будет интернет, нажмите в кабинете «Сохранить офлайн».')); });
     return () => { off = true; };

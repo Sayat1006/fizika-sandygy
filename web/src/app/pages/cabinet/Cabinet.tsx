@@ -9,6 +9,8 @@ import Lessons, { ses } from './Lessons';
 import { useMode } from '../../lib/mode';
 import ClassMode from './ClassMode';
 import NextLesson from './NextLesson';
+import { applyDays } from '../../lib/days';
+import FirstRun from './FirstRun';
 import { nextDay, gradeOf } from '../../lib/next';
 import { ReviewAsk, TgAsk } from './Asks';
 import LessonPane, { morph, useWide } from './LessonPane';
@@ -49,7 +51,8 @@ type SheetId = 'subscribe' | 'classes' | 'tg' | 'profile' | 'review' | 'chat' | 
 function Teacher() {
   const { profile, subs, free } = useAccount();
   const toast = useToast();
-  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [ktzh, setLessons] = useState<Lesson[]>([]);
+  const lessons = useMemo(() => applyDays(ktzh, profile?.days), [ktzh, profile?.days]); // күндері мұғалімнің кестесімен
   const [sheet, setSheet] = useState<SheetId>(null);
   const [preset, setPreset] = useState<number | null>(null);
   const [viewing, setViewing] = useState<Lesson | null>(null);
@@ -70,12 +73,19 @@ function Teacher() {
 
   const day = useMemo(() => nextDay(lessons, (profile?.variants || []).filter((v) => ready.has(v)), week().today), [lessons, ready, profile?.variants]);
 
-  // Сыныптар бекітілмеген болса, бір рет ұсынамыз
+  // Алғашқы кіру экраны: сыныптар бекітілмеген болса (осы кіргенде «кейін» десе, қайта сұрамаймыз)
+  const [later, setLater] = useState(() => { try { return !!sessionStorage.getItem('fs-cls-asked'); } catch { return false; } });
+  const skip = () => { setLater(true); try { sessionStorage.setItem('fs-cls-asked', '1'); } catch { /* */ } };
+
+  // Алғашқы файлы жүктелген сәтте бір рет: «ертеңгісін Telegram-ға жіберейік пе?»
   useEffect(() => {
-    if (!profile || profile.classes_set) return;
-    let asked = false; try { asked = !!sessionStorage.getItem('fs-cls-asked'); sessionStorage.setItem('fs-cls-asked', '1'); } catch { /* */ }
-    if (!asked) { const t = setTimeout(() => setSheet('classes'), 900); return () => clearTimeout(t); }
-  }, [profile?.classes_set]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!profile || profile.tg_chat_id) return;
+    const f = () => {
+      try { if (localStorage.getItem('fs-tg-offered')) return; localStorage.setItem('fs-tg-offered', '1'); } catch { return; }
+      setTimeout(() => { setViewing(null); setSheet((x) => x || 'tg'); }, 1500);
+    };
+    window.addEventListener('fs-downloaded', f); return () => window.removeEventListener('fs-downloaded', f);
+  }, [profile?.id, profile?.tg_chat_id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!profile) return <Skeleton />;
   const today = week().today;
@@ -87,12 +97,13 @@ function Teacher() {
   const lock = (g: number) => { setViewing(null); setPreset(g); setSheet('subscribe'); toast(L('Материалдар жазылыммен ашылады', 'Материалы доступны по подписке')); };
   const open = (id: SheetId) => { setPreset(null); setSheet(id); };
 
+  if (!profile.classes_set && !later) return <div className="cab"><FirstRun name={name} ready={ready} onDone={skip} /></div>;
   if (mode === 'class') return (
     <div className="cab cab--class">
       <ClassMode lessons={lessons} onLock={lock} />
       <SubscribeSheet open={sheet === 'subscribe'} onClose={() => setSheet(null)} preset={preset} />
       <ClassesSheet open={sheet === 'classes'} onClose={() => setSheet(null)} ready={ready} />
-      <TelegramSheet open={sheet === 'tg'} onClose={() => setSheet(null)} />
+      <TelegramSheet open={sheet === 'tg'} onClose={() => setSheet(null)} onClasses={() => open('classes')} />
       <ProfileSheet open={sheet === 'profile'} onClose={() => setSheet(null)} />
       <ReviewSheet open={sheet === 'review'} onClose={() => setSheet(null)} />
       <ChatSheet open={sheet === 'chat'} onClose={() => setSheet(null)} />
@@ -113,7 +124,7 @@ function Teacher() {
         )}
       </header>
 
-      <NextLesson day={day} onLock={lock} onPick={(l) => { ses.set(gradeOf(l)); setPicked(gradeOf(l)); if (wide) select(l); }} />
+      <NextLesson day={day} onLock={lock} onDays={Object.keys(profile.days || {}).length ? undefined : () => open('classes')} onPick={(l) => { ses.set(gradeOf(l)); setPicked(gradeOf(l)); if (wide) select(l); }} />
 
       <Lessons key={picked} lessons={lessons} first={day[0] ? gradeOf(day[0]) : 0} onView={view} onLock={lock} onClasses={() => open('classes')} sel={wide && sel ? `${sel.v}|${sel.n}` : null} onSelect={wide ? select : undefined} />
 
@@ -129,7 +140,7 @@ function Teacher() {
       <ViewerSheet lesson={viewing} onClose={() => setViewing(null)} onLock={lock} />
       <SubscribeSheet open={sheet === 'subscribe'} onClose={() => setSheet(null)} preset={preset} />
       <ClassesSheet open={sheet === 'classes'} onClose={() => setSheet(null)} ready={ready} />
-      <TelegramSheet open={sheet === 'tg'} onClose={() => setSheet(null)} />
+      <TelegramSheet open={sheet === 'tg'} onClose={() => setSheet(null)} onClasses={() => open('classes')} />
       <ProfileSheet open={sheet === 'profile'} onClose={() => setSheet(null)} />
       <ReviewSheet open={sheet === 'review'} onClose={() => setSheet(null)} />
       <ChatSheet open={sheet === 'chat'} onClose={() => setSheet(null)} />

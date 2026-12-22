@@ -43,7 +43,7 @@ export function DownloadAct({ l, kind, big }: { l: Lesson; kind: Kind; big?: boo
   const run = async () => {
     setState('busy');
     try {
-      const left = await downloadFile(l.v, l.n, kind); markGot(key); setState('done'); setTimeout(() => setState('idle'), 2200);
+      const left = await downloadFile(l.v, l.n, kind); markGot(key); window.dispatchEvent(new Event('fs-downloaded')); setState('done'); setTimeout(() => setState('idle'), 2200);
       if (left !== null) toast(left > 0 ? L(`Тегін кезең: тағы ${left} файл жүктеуге болады`, `Бесплатный период: можно скачать ещё ${left} файл(ов)`) : L('Тегін кезеңдегі соңғы файл жүктелді', 'Скачан последний файл бесплатного периода'));
     }
     catch (e) { toast((e as Error).message); setState('idle'); }

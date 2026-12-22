@@ -132,6 +132,8 @@ function Dashboard() {
   const [subFor, setSubFor] = useState<Profile | null>(null);
   const [B, setB] = useState<Record<string, Block>>({});
   const [onlySus, setOnlySus] = useState(false);
+  const [use, setUse] = useState<{ active: number; returned: number; board: number; days_set: number; telegram: number } | null>(null);
+  useEffect(() => { let off = false; void sb.rpc('admin_usage', { p_days: days }).then(({ data }) => { if (!off) setUse(data); }); return () => { off = true; }; }, [days]);
 
   const load = useCallback(async () => {
     try {
@@ -261,6 +263,9 @@ function Dashboard() {
         <div className="funnel">
           {funnel.map(([t, n]) => <div key={t} className="fr"><span>{t}</span><div className="fr__bar"><i style={{ width: `${Math.round(n / max * 100)}%` }} /></div><b className="tabular">{n}</b></div>)}
           <div className="fr fr--money"><span>Түскен ақша</span><b className="tabular">{money(appr.reduce((a, x) => a + x.amount, 0))}</b></div>
+          {use && <div className="usage">
+            {([['сайтты қолданған', use.active], ['қайта келген', use.returned], ['тақтаны ашқан', use.board], ['күндерін белгілеген', use.days_set], ['Telegram қосқан', use.telegram]] as const).map(([t, n]) => <div key={t}><b className="tabular">{n}</b><span>{t}</span></div>)}
+          </div>}
           <p className="hint">ҚМЖ жүктеу саны: {dl.filter((x) => x.kind === 'kmzh').length}, слайд мен парақ: {dl.filter((x) => x.kind !== 'kmzh').length}.</p>
         </div>
       </section>

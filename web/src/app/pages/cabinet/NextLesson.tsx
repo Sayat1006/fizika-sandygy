@@ -14,7 +14,7 @@ const DOW_RU = ['понедельник', 'вторник', 'среда', 'че�
 const dowOf = (d: string) => L(DOW, DOW_RU)[((Date.parse(d) / 864e5 + 3) % 7 + 7) % 7];
 
 /** Кабинеттің басы: бүгінгі (не келесі) сабақ. Бір негізгі батырма және сол сабақтың файлдары. */
-export default function NextLesson({ day, onLock, onPick }: { day: Lesson[]; onLock: (g: number) => void; onPick?: (l: Lesson) => void }) {
+export default function NextLesson({ day, onLock, onPick, onDays }: { day: Lesson[]; onLock: (g: number) => void; /** сабақ күндері әлі белгіленбеген */ onDays?: () => void; onPick?: (l: Lesson) => void }) {
   const { subOf } = useAccount();
   const [at, setAt] = useState('');
   if (!day.length) return null;
@@ -39,6 +39,7 @@ export default function NextLesson({ day, onLock, onPick }: { day: Lesson[]; onL
         <span>{L('Жүктеу:', 'Скачать:')}</span>
         {kinds.map((k) => ok ? <DownloadAct key={keyOf(l) + k} l={l} kind={k} /> : <button key={k} className="act act--lock" type="button" onClick={() => onLock(g)}><IcLock />{KIND_LABEL[k]}</button>)}
       </div>
+      {onDays && <p className="nx__days">{L('Күні ҚТЖ бойынша тұр.', 'Дата указана по КТП.')} <button className="link" type="button" onClick={onDays}>{L('Өз күндерімді белгілеу', 'Отметить свои дни')}</button></p>}
     </section>
   );
 }

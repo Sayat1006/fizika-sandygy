@@ -7,7 +7,9 @@
 // 7) {type:'trial_end'}: тегін сынақтың соңғы күні мұғалімге еске салу (pg_cron, күн сайын).
 // 8) {type:'msg', id}: кабинеттегі хат алмасу — мұғалімнің хаты әкімшілерге, әкімшінің жауабы мұғалімге.
 // 6) /start p<өтінім>: мұғалім Kaspi чегін ботқа жібереді → әкімшіге «Растау / Бас тарту» батырмаларымен келеді.
+// 9) {type:'tomorrow'}: күн сайын 19:00-де ертеңгі сабақтар (сабақ күндерін белгілеген мұғалімге); «ҚМЖ алу» файлды чатқа салады.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { applyDays } from './days.ts';
 
 let TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
 const SITE = Deno.env.get('SITE_URL') ?? 'https://sabaqtas-kz.vercel.app';
@@ -65,8 +67,9 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...CORS } });
 
 async function onCallback(q: any) {
-  const [act, id] = String(q.data ?? '').split(':');
+  const [act, id, num] = String(q.data ?? '').split(':');
   const answer = (text: string) => tg('answerCallbackQuery', { callback_query_id: q.id, text });
+  if (act === 'k') return onKmzh(q, id, Number(num));
   if (!['ok', 'no'].includes(act) || !id) return answer('Белгісіз әрекет');
   const { data: adm } = await db.from('profiles').select('full_name').eq('tg_chat_id', q.from.id).eq('is_admin', true).maybeSingle();
   if (!adm) return answer('Тек әкімші раста алады');
@@ -83,6 +86,42 @@ async function onCallback(q: any) {
   }
   if (error) return answer(/not pending/.test(error.message) ? 'Бұл өтінім бұрын қаралған' : 'Қате: ' + error.message);
   return answer(act === 'ok' ? 'Расталды. Мұғалімге хабар кетті.' : 'Бас тартылды');
+}
+
+/** Мұғалімнің атынан сайттың өз жүктеу жолы: жазылым, шек, аты-жөні — бәрі сайттағыдай. */
+async function kmzhFile(uid: string, v: string, n: number): Promise<{ blob: Blob; name: string } | { error: string }> {
+  const { data: u } = await db.auth.admin.getUserById(uid);
+  if (!u?.user?.email) return { error: 'Аккаунт табылмады.' };
+  const { data: link } = await db.auth.admin.generateLink({ type: 'magiclink', email: u.user.email });
+  const own = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: s } = await own.auth.verifyOtp({ type: 'magiclink', token_hash: link?.properties?.hashed_token ?? '' });
+  if (!s?.session) return { error: 'Файлды алу мүмкін болмады. Кабинеттен жүктеп көріңіз.' };
+  try {
+    const r = await fetch(`${SITE}/api/download?v=${encodeURIComponent(v)}&n=${n}&kind=kmzh`, { headers: { Authorization: 'Bearer ' + s.session.access_token } });
+    if (!r.ok) return { error: (await r.json().catch(() => null))?.error ?? 'Файлды алу мүмкін болмады.' };
+    const m = /filename\*=UTF-8''([^;]+)/.exec(r.headers.get('content-disposition') ?? '');
+    const blob = await r.blob();
+    // бұл жүктеудің IP-і — сервердікі: көп аккаунтты тексеруге араласпауы керек
+    const { data: row } = await db.from('downloads').select('id').eq('user_id', uid).eq('variant', v).eq('n', n).eq('kind', 'kmzh').order('id', { ascending: false }).limit(1).maybeSingle();
+    if (row) await db.from('downloads').update({ ip: null }).eq('id', row.id);
+    return { blob, name: m ? decodeURIComponent(m[1]) : `ҚМЖ ${v} №${n}.docx` };
+  } finally {
+    await own.auth.signOut({ scope: 'local' });
+  }
+}
+async function onKmzh(q: any, v: string, n: number) {
+  const chat = q.from.id as number;
+  const answer = (text: string) => tg('answerCallbackQuery', { callback_query_id: q.id, text });
+  if (!/^[0-9a-z-]{1,12}$/.test(v ?? '') || !(n > 0)) return answer('Белгісіз әрекет');
+  const { data: p } = await db.from('profiles').select('id').eq('tg_chat_id', chat).maybeSingle();
+  if (!p) return answer('Алдымен кабинеттен Telegram-ды қосыңыз.');
+  await answer('ҚМЖ дайындалып жатыр…');
+  const f = await kmzhFile(p.id, v, n);
+  if ('error' in f) return send(chat, esc(f.error), { text: 'Кабинетті ашу', url: SITE + '/app' });
+  const form = new FormData();
+  form.append('chat_id', String(chat)); form.append('document', f.blob, f.name);
+  const r = await (await fetch(`https://api.telegram.org/bot${TOKEN}/sendDocument`, { method: 'POST', body: form })).json();
+  if (!r.ok) return send(chat, 'Файлды жіберу мүмкін болмады. Кабинеттен жүктеп көріңіз.', { text: 'Кабинетті ашу', url: SITE + '/app' });
 }
 
 async function onPayStart(chat: number, hex: string) {
@@ -122,13 +161,16 @@ async function onUpdate(u: any) {
   const [cmd, arg] = m.text.trim().split(/\s+/, 2);
   if (cmd === '/start' && arg && /^p[0-9a-f]{32}$/.test(arg)) return onPayStart(chat, arg.slice(1));
   if (cmd === '/start' && arg && /^[0-9a-f]{12,40}$/.test(arg)) {
-    const { data: p } = await db.from('profiles').select('id,full_name,is_admin').eq('tg_code', arg).maybeSingle();
+    const { data: p } = await db.from('profiles').select('id,full_name,is_admin,days').eq('tg_code', arg).maybeSingle();
     if (!p) return send(chat, 'Сілтеменің мерзімі өткен. Кабинеттегі «Telegram-ды қосу» батырмасын қайта басыңыз.', { text: 'Кабинетті ашу', url: SITE + '/app' });
     await db.from('profiles').update({ tg_chat_id: null }).eq('tg_chat_id', chat);
     await db.from('profiles').update({ tg_chat_id: chat, tg_code: null }).eq('id', p.id);
     return send(chat, p.is_admin
       ? `Сәлеметсіз бе, ${esc(p.full_name)}! Әкімші хабарламалары қосылды: жаңа өтінім түскенде осы жерге хабар келеді.`
-      : `Сәлеметсіз бе, ${esc(p.full_name)}! Telegram қосылды. Дүйсенбі сайын осы аптаның сабақтары туралы хабар аласыз. Ажырату үшін /stop деп жазыңыз.`);
+      : `Сәлеметсіз бе, ${esc(p.full_name)}! Telegram қосылды. ` + (Object.keys(p.days ?? {}).length
+        ? 'Сабағыңыздың алдындағы кеші, сағат 19:00-де, ертеңгі сабақты осында жіберемін: ҚМЖ файлы мен тақта сілтемесі.'
+        : 'Кабинетте сабақ күндеріңізді белгілесеңіз, ертеңгі сабақты алдын ала кешке жіберіп отырамын. Әзірге дүйсенбі сайын аптаның сабақтары келеді.') + ' Ажырату үшін /stop деп жазыңыз.',
+      p.is_admin ? undefined : { text: 'Кабинетті ашу', url: SITE + '/app' });
   }
   if (cmd === '/stop') {
     await db.from('profiles').update({ tg_chat_id: null }).eq('tg_chat_id', chat);
@@ -173,10 +215,11 @@ async function onWeekly() {
   const byUser = new Map<string, any[]>();
   for (const s of subs ?? []) byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s]);
   if (!byUser.size) return { sent: 0 };
-  const { data: people } = await db.from('profiles').select('id,full_name,tg_chat_id,variants').in('id', [...byUser.keys()]).not('tg_chat_id', 'is', null);
+  const { data: people } = await db.from('profiles').select('id,full_name,tg_chat_id,variants,days').in('id', [...byUser.keys()]).not('tg_chat_id', 'is', null);
   const DIR: Record<string, string> = { zhmb: 'ЖМБ', kgb: 'ҚГБ' };
   let sent = 0;
   for (const p of people ?? []) {
+    if (Object.keys(p.days ?? {}).length) continue; // бұларға әр сабақтың алдында кешке келеді
     const ss = byUser.get(p.id)!.sort((a, b) => a.grade - b.grade);
     const paid = ss.filter((s) => !s.trial);
     const use = paid.length ? paid : ss;
@@ -199,6 +242,42 @@ async function onWeekly() {
     await new Promise((r) => setTimeout(r, 60));
   }
   await db.from('tg_weekly_log').update({ sent }).eq('week', w.from);
+  return { sent };
+}
+
+/** Ертеңгі сабақтар: сабақ күндерін белгілеген, рұқсаты (жазылым, сынақ не тегін кезең) бар мұғалімге */
+async function onTomorrow() {
+  const now = new Date(Date.now() + 5 * 3600 * 1000), h = now.getUTCHours();
+  if (h < 18 || h > 21) return { skipped: 'evening only' }; // басқа уақытта шақырылса, мұғалімді мазаламайды
+  const day = new Date(now.getTime() + 864e5).toISOString().slice(0, 10);
+  const lessons: any[] = await (await fetch(SITE + '/lessons.json')).json();
+  const { error: dup } = await db.from('tg_daily_log').insert({ day });
+  if (dup) return { skipped: 'already sent' };
+  const [{ data: people }, { data: subs }, { data: free }, { data: blocked }] = await Promise.all([
+    db.from('profiles').select('id,tg_chat_id,variants,days').not('tg_chat_id', 'is', null).neq('days', '{}'),
+    db.from('subscriptions').select('user_id,grade').gte('paid_until', day),
+    db.from('free_periods').select('grades').eq('active', true).lte('starts', day).gte('ends', day),
+    db.from('blocked_users').select('user_id'),
+  ]);
+  const open = new Set((subs ?? []).map((s) => `${s.user_id}|${s.grade}`)), all = new Set((free ?? []).flatMap((f) => f.grades as number[]));
+  const stop = new Set((blocked ?? []).map((b) => b.user_id));
+  let sent = 0;
+  for (const p of people ?? []) {
+    if (stop.has(p.id)) continue;
+    const mine = lessons.filter((l) => (p.variants ?? []).includes(l.v) && p.days?.[l.v]?.length);
+    const ls = applyDays(mine, p.days).filter((l) => l.date === day && (all.has(parseInt(l.v)) || open.has(`${p.id}|${parseInt(l.v)}`))).sort((a, b) => parseInt(a.v) - parseInt(b.v) || a.n - b.n);
+    if (!ls.length) continue;
+    const text = `📚 <b>Ертеңгі ${ls.length > 1 ? 'сабақтар' : 'сабақ'}</b> · ${dm(day)}\n\n` + ls.map((l) => `<b>${parseInt(l.v)}-сынып, №${esc(l.disp)}</b>\n${esc(l.topic)}`).join('\n\n');
+    const tag = (l: any) => (ls.length > 1 ? ` ${parseInt(l.v)}-сынып №${l.disp}` : '');
+    const rows = ls.map((l) => [
+      ...(l.kmzh ? [{ text: ls.length > 1 ? `📄 ҚМЖ${tag(l)}` : '📄 ҚМЖ алу', callback_data: `k:${l.v}:${l.n}` }] : []),
+      { text: ls.length > 1 ? '▶ Тақта' : '▶ Тақтада ашу', url: `${SITE}/board?v=${encodeURIComponent(l.v)}&n=${l.n}` },
+    ]);
+    const r = await send(p.tg_chat_id, text, { inline_keyboard: rows });
+    if (r?.ok) sent++;
+    await new Promise((x) => setTimeout(x, 60));
+  }
+  await db.from('tg_daily_log').update({ sent }).eq('day', day);
   return { sent };
 }
 
@@ -264,6 +343,7 @@ Deno.serve(async (req) => {
     if (b?.type === 'request' && typeof b.id === 'string') return json(await onRequest(b.id));
     if (b?.type === 'decided' && typeof b.id === 'string') return json(await onDecided(b.id));
     if (b?.type === 'weekly') return json(await onWeekly());
+    if (b?.type === 'tomorrow') return json(await onTomorrow());
     if (b?.type === 'trial_end') return json(await onTrialEnd());
     if (b?.type === 'msg' && typeof b.id === 'string') return json(await onMsg(b.id));
     return json({ error: 'unknown' }, 400);

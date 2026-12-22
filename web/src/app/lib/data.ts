@@ -7,7 +7,7 @@ export const sb = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
 /* ───────── дерекқор жолдары ───────── */
 export interface Profile {
   id: string; full_name: string; phone: string; school: string; email?: string;
-  is_admin?: boolean; classes_set?: boolean; variants?: string[] | null; tg_chat_id?: number | null; created_at?: string;
+  is_admin?: boolean; classes_set?: boolean; variants?: string[] | null; /** сабақ күндері: нұсқа → 1 (дүйсенбі) … 6 */ days?: Record<string, number[]>; tg_chat_id?: number | null; created_at?: string;
 }
 export interface Sub { user_id?: string; grade: number; paid_until: string; trial: boolean; /** әкімші ашқан тегін кезең арқылы */ free?: boolean }
 /** Әкімші барлық мұғалімге ашатын тегін кезең */

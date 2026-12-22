@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
+import ClassPicker, { useClassPicker } from './ClassPicker';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useAccount } from '../../lib/account';
-import { CONFIG, GRADES, VARIANT, VARIANTS, week } from '../../lib/config';
+import { CONFIG, GRADES, VARIANT, week } from '../../lib/config';
 import { findRow, priceOf, range, rowNow, separateSum, usePrices } from '../../lib/pricing';
 import { KIND_LABEL, kkOnly, dm, dmy, money, sb, tgPayLink, viewPages, type Kind, type Lesson, type ViewPages } from '../../lib/data';
 import { IcLock } from '../../ui/icons';
@@ -221,72 +222,31 @@ export function SubscribeSheet({ open, onClose, preset }: { open: boolean; onClo
 
 /* ───────── Менің сыныптарым: 7–9 бір нұсқа; 10–11 бағыт пен сағат ───────── */
 export function ClassesSheet({ open, onClose, ready }: { open: boolean; onClose: () => void; ready: Set<string> }) {
-  const { profile, session, patchProfile } = useAccount();
-  const [draft, setDraft] = useState<Set<string>>(new Set());
-  const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
-  const toast = useToast();
-  useEffect(() => { if (open) { setDraft(new Set(profile?.variants || [])); setErr(''); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const on = (g: number) => [...draft].some((v) => v === String(g) || v.startsWith(g + '-'));
-  const toggleGrade = (g: number, val: boolean) => {
-    const d = new Set(draft);
-    if (g < 10) { if (val) d.add(String(g)); else d.delete(String(g)); }
-    else if (val) { const pick = VARIANTS.find((x) => x.grade === g && ready.has(x.id)); d.add(pick ? pick.id : `${g}-zhmb-2`); }
-    else [...d].filter((x) => x.startsWith(g + '-')).forEach((x) => d.delete(x));
-    setDraft(d); setErr('');
-  };
-  const save = async () => {
-    const order = VARIANTS.map((x) => x.id), vs = [...draft].sort((a, b) => order.indexOf(a) - order.indexOf(b));
-    if (!vs.length) return setErr(L('Кемінде бір сыныпты таңдаңыз.', 'Выберите хотя бы один класс.'));
-    setBusy(true);
-    const { error } = await sb.from('profiles').update({ variants: vs, classes_set: true }).eq('id', session!.user.id);
-    setBusy(false);
-    if (error) return setErr(L('Сақтау мүмкін болмады: ', 'Не удалось сохранить: ') + error.message);
-    patchProfile({ variants: vs, classes_set: true }); toast(L('Сақталды', 'Сохранено')); onClose();
-  };
+  const p = useClassPicker(false, onClose);
+  useEffect(() => { if (open) p.reset(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Sheet open={open} onClose={onClose} title={L('Менің сыныптарым', 'Мои классы')} foot={<button className="btn btn--lg btn--primary btn--block" type="button" onClick={save} disabled={busy}>{L('Бекіту', 'Сохранить')}</button>}>
+    <Sheet open={open} onClose={onClose} title={L('Менің сыныптарым', 'Мои классы')} foot={<button className="btn btn--lg btn--primary btn--block" type="button" onClick={p.save} disabled={p.busy}>{L('Сақтау', 'Сохранить')}</button>}>
       <div className="sheet__body">
-        <p className="t-muted" style={{ marginBottom: 16 }}>{L('Сабақ беретін сыныптарыңызды белгілеңіз. Кабинет пен Telegram хабарламаларында тек солардың сабақтары шығады.', 'Отметьте классы, в которых вы ведёте уроки. В кабинете и в уведомлениях Telegram будут только их уроки.')}</p>
-        <div className="classes">
-          {GRADES.map((g) => {
-            const sel = [...draft].filter((v) => v.startsWith(g + '-')).map((v) => VARIANT[v]?.short).filter(Boolean);
-            return (
-              <div key={g} className={`cls${on(g) ? ' cls--on' : ''}`}>
-                <label className="cls__head">
-                  <span className="cls__n">{g}</span>
-                  <span className="cls__t"><b>{L(`${g}-сынып`, `${g} класс`)}</b><small>{g < 10 ? L('Аптасына 2 сағат', '2 часа в неделю') : sel.length ? sel.join(', ') : L('Бағыт пен сағатты таңдаңыз', 'Выберите направление и часы')}</small></span>
-                  <input type="checkbox" className="switch" checked={on(g)} onChange={(e) => toggleGrade(g, e.target.checked)} />
-                </label>
-                {g >= 10 && on(g) && (
-                  <div className="cls__opts">
-                    {(['zhmb', 'kgb'] as const).map((d) => (
-                      <div key={d} className="cls__row">
-                        <span>{d === 'zhmb' ? L('ЖМБ', 'ЕМН') : L('ҚГБ', 'ОГН')}</span>
-                        {[1, 2, 3].map((h) => {
-                          const id = `${g}-${d}-${h}`;
-                          return (
-                            <label key={id} className="pill-check"><input type="checkbox" checked={draft.has(id)} onChange={(e) => { const x = new Set(draft); if (e.target.checked) x.add(id); else x.delete(id); setDraft(x); }} />
-                              <span>{h} {L('сағ.', 'ч.')}{ready.has(id) ? '' : <small> {L('жақында', 'скоро')}</small>}</span></label>
-                          );
-                        })}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        <Note>{err}</Note>
+        <p className="t-muted" style={{ marginBottom: 16 }}>{L('Сабақ күндерін белгілесеңіз, кабинет пен Telegram сіздің кестеңізге сай болады.', 'Отметьте дни уроков, и кабинет с Telegram будут работать по вашему расписанию.')}</p>
+        <ClassPicker p={p} ready={ready} />
+        <Note>{p.err}</Note>
       </div>
     </Sheet>
   );
 }
 
 /* ───────── Telegram ───────── */
-export function TelegramSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { profile, patchProfile } = useAccount();
+export function TelegramSheet({ open, onClose, onClasses }: { open: boolean; onClose: () => void; onClasses: () => void }) {
+  const { profile, patchProfile, reload } = useAccount();
+  const [wait, setWait] = useState(false);
+  const on = !!profile?.tg_chat_id, days = !!Object.keys(profile?.days || {}).length;
+  // Telegram-нан қайта оралғанда қосылғанын өзі біледі
+  useEffect(() => {
+    if (!wait || on) return;
+    const f = () => { if (!document.hidden) void reload(); };
+    document.addEventListener('visibilitychange', f); window.addEventListener('focus', f);
+    return () => { document.removeEventListener('visibilitychange', f); window.removeEventListener('focus', f); };
+  }, [wait, on, reload]);
   const toast = useToast();
   const link = async () => {
     const w = window.open('', '_blank');
@@ -294,7 +254,7 @@ export function TelegramSheet({ open, onClose }: { open: boolean; onClose: () =>
     if (error) { w?.close(); return toast(L('Қате: ', 'Ошибка: ') + error.message); }
     const url = `https://t.me/${CONFIG.telegramBot}?start=${code}`;
     if (w) w.location.href = url; else location.href = url;
-    toast(L('Telegram-да «Start» батырмасын басыңыз, содан соң осы бетті жаңартыңыз.', 'Нажмите «Start» в Telegram, затем обновите эту страницу.'));
+    setWait(true); toast(L('Telegram-да «Start» батырмасын басып, осы бетке оралыңыз.', 'Нажмите «Start» в Telegram и вернитесь на эту страницу.'));
   };
   const unlink = async () => {
     const { error } = await sb.rpc('tg_unlink');
@@ -302,10 +262,14 @@ export function TelegramSheet({ open, onClose }: { open: boolean; onClose: () =>
     patchProfile({ tg_chat_id: null }); toast(L('Telegram ажыратылды', 'Telegram отключён'));
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Telegram">
+    <Sheet open={open} onClose={onClose} title={L('Ертеңгі сабақ Telegram-да', 'Завтрашний урок в Telegram')}>
       <div className="sheet__body form">
-        <p className="t-muted">{profile?.tg_chat_id ? L('Қосылған. Дүйсенбі сайын осы аптаның сабақтары туралы хабарлама келеді.', 'Подключено. Каждый понедельник приходит уведомление об уроках недели.') : L('Telegram-ды қоссаңыз, дүйсенбі сайын осы аптаның сабақтары туралы хабарлама аласыз. Төлем расталғанда да хабар келеді.', 'Подключите Telegram — каждый понедельник будете получать уведомление об уроках недели. Также придёт сообщение, когда оплата подтвердится.')}</p>
-        {profile?.tg_chat_id ? <button className="btn btn--outline" type="button" onClick={unlink}>{L('Ажырату', 'Отключить')}</button> : <button className="btn btn--lg btn--primary" type="button" onClick={link}>{L('Telegram-ды қосу', 'Подключить Telegram')}</button>}
+        <p className="t-muted">{L('Сабағыңыздың алдындағы кеші, сағат 19:00-де, хабарлама келеді:', 'Накануне урока, в 19:00, придёт сообщение:')}</p>
+        <div className="tgm" aria-hidden><b>{L('Ертеңгі сабақ', 'Завтрашний урок')}</b><span>{L('8-сынып, №37', '8 класс, №37')}<br />{L('Ом заңы', 'Закон Ома')}</span><i>{L('ҚМЖ алу', 'Получить КСП')}</i><i>{L('Тақтада ашу', 'Открыть на доске')}</i></div>
+        {!on && <button className="btn btn--lg btn--primary" type="button" onClick={link}>{L('Telegram-ды қосу', 'Подключить Telegram')}</button>}
+        {on && !days && <><p>{L('Telegram қосылды. Енді сабақ күндеріңізді белгілеңіз.', 'Telegram подключён. Осталось отметить дни уроков.')}</p><button className="btn btn--lg btn--primary" type="button" onClick={onClasses}>{L('Сабақ күндерін белгілеу', 'Отметить дни уроков')}</button></>}
+        {on && days && <p>{L('Қосылған.', 'Подключено.')}</p>}
+        {on && <button className="link" type="button" onClick={unlink}>{L('Ажырату', 'Отключить')}</button>}
       </div>
     </Sheet>
   );
