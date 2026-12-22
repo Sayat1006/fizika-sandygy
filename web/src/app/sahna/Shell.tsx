@@ -8,10 +8,10 @@ import './sahna.css';
 
 /* Сахнаның қабы: 3D кенеп, камера, қадамдар. Мазмұны әр сабақтың өз файлында (heat/, archi/, ohm/).
    Бөлек бет ретінде де (/sahna), тақтаның ішінде де (embedded) жұмыс істейді. */
-export interface Step<A> { cam: string; View: ComponentType<{ api: A; next: () => void }> }
+export interface Step<A> { cam: string; View: ComponentType<{ api: A; next: () => void; lesson?: SceneProps['lesson'] }> }
 const Ctx = createContext<Engine<unknown> | null>(null);
 
-export default function Shell<A>({ make, steps, names, i, onI, embedded }: SceneProps & { make: () => Stage<A>; steps: Step<A>[]; names: [string, string][] }) {
+export default function Shell<A>({ make, steps, names, i, onI, embedded, lesson }: SceneProps & { make: () => Stage<A>; steps: Step<A>[]; names: [string, string][] }) {
   const host = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), veil = useRef<HTMLDivElement>(null);
   const [e, setE] = useState<Engine<A> | null>(null), [bad, setBad] = useState(false);
   const n = Math.min(steps.length - 1, Math.max(0, i)), S = steps[n], first = useRef(true);
@@ -41,7 +41,7 @@ export default function Shell<A>({ make, steps, names, i, onI, embedded }: Scene
     <div className={`sx sx--${S.cam}${embedded ? ' sx--in' : ''}`} ref={host}>
       <canvas ref={cv} aria-hidden /><div className="sx-veil" ref={veil} /><div className="sx-shade" />
       {!embedded && <header className="sx-top"><Link to="/" aria-label={L('Сабақтас — басты бет', 'Сабақтас — главная')}><Mark /><span>Сабақтас</span></Link><button type="button" onClick={full}>{L('Толық экран', 'Полный экран')}</button></header>}
-      {e && <Ctx.Provider value={e as Engine<unknown>}><S.View key={n} api={e.api} next={() => onI(Math.min(steps.length - 1, n + 1))} /></Ctx.Provider>}
+      {e && <Ctx.Provider value={e as Engine<unknown>}><S.View key={n} api={e.api} lesson={lesson} next={() => onI(Math.min(steps.length - 1, n + 1))} /></Ctx.Provider>}
       {!embedded && <nav className="sx-nav" aria-label={L('Сабақ қадамдары', 'Шаги урока')}>
         <button type="button" onClick={() => onI(n - 1)} disabled={n === 0} aria-label={L('Алдыңғы қадам', 'Предыдущий шаг')}><IcChevronL /></button>
         <ol>{names.map((s, k) => <li key={s[0]}><button type="button" aria-current={k === n ? 'step' : undefined} className={k < n ? 'done' : ''} onClick={() => onI(k)}><i /><span>{L(...s)}</span></button></li>)}</ol>
@@ -74,3 +74,9 @@ export function Answer({ title, q, a, onOpen }: { title: string; q: ReactNode; a
   const [open, setOpen] = useState(false);
   return <Say><h1>{title}</h1><p>{q}</p>{open ? <p className="sx-res">{a}</p> : <Btn onClick={() => { setOpen(true); onOpen?.(); }}>{L('Жауапты көрсету', 'Показать ответ')}</Btn>}</Say>;
 }
+/** Әр кадрда жаңаратын сан */
+export function Num({ get }: { get: () => string }) { const r = useRef<HTMLElement>(null); useFrame(() => { const s = get(); if (r.current && r.current.textContent !== s) r.current.textContent = s; }); return <b className="sx-num" ref={r}>{get()}</b>; }
+export const fx1 = (x: number, n = 1) => x.toFixed(n).replace('.', ',');
+/** Сабаққа қарай өзгеретін екі нәрсе: бірінші қадамдағы тақырып жолы мен үй тапсырмасы */
+export function Sub({ of }: { of?: SceneProps['lesson'] }) { return of ? <p>{L(...of.sub)}</p> : null; }
+export const HomeOf = ({ of }: { of?: SceneProps['lesson'] }) => (of ? <Home items={of.home.map((x) => L(...x)) as [string, string, string]} /> : null);
