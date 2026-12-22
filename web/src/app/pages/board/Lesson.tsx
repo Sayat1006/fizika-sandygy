@@ -15,17 +15,30 @@ const clean = (s: string) => s.replace(/\*\*/g, '');
 export const pollsOf = (deck: DeckData | null): SlideQ[] => (deck?.slides || []).filter((s) => s.t === 'poll').flatMap((s) => fromSlide(s));
 
 /* ───────── жоғарғы жіңішке жолақ + қалған уақыт ───────── */
-export function PathBar({ c, onOpen, raised }: { c: LessonCtl; onOpen: () => void; raised: boolean }) {
+const stageLeft = (c: LessonCtl) => (c.min >= c.run!.dur ? L('Уақыт бітті', 'Время вышло') : c.left > 0 ? mins(c.left) : L(`${c.late} мин кеш`, `на ${c.late} мин позже`));
+
+/** Жоғарғы жолақтағы батырма: қазіргі кезең мен қалған уақыт, басса — сабақ жолы ашылады */
+export function StageBtn({ c, open, onClick }: { c: LessonCtl; open: boolean; onClick: () => void }) {
+  const w = c.way[c.stage];
+  return (
+    <button type="button" className={`ls-stage${c.late ? ' ls-stage--late' : ''}`} aria-expanded={open} onClick={onClick} title={L('Сабақ жолы', 'Ход урока')}>
+      {w ? <><b>{w.s}</b><span className="tabular">{stageLeft(c)}</span></> : <b>{L('Сабақ жолы', 'Ход урока')}</b>}
+    </button>
+  );
+}
+
+/** Панельдер жасырынғанда ғана: төменгі бұрыштағы шағын белгі */
+export function PathBar({ c, onOpen, hidden }: { c: LessonCtl; onOpen: () => void; hidden: boolean }) {
   if (!c.run || !c.way.length) return null;
-  const all = c.run.dur, w = c.way[c.stage];
+  const w = c.way[c.stage];
   return (
     <>
       <div className="ls-bar" aria-hidden>
         {c.way.map((x, i) => <span key={i} className={i === c.stage ? 'on' : ''} style={{ flexGrow: Math.max(0.5, x.to - x.from) }}><i style={{ width: `${Math.max(0, Math.min(1, (c.min - x.from) / (x.to - x.from))) * 100}%` }} /></span>)}
       </div>
-      <button type="button" className={`ls-chip${c.late ? ' ls-chip--late' : ''}${raised ? ' ls-chip--up' : ''}`} onClick={onOpen} aria-label={L('Сабақ жолы', 'Ход урока')}>
-        <b>{w.s}</b><span className="tabular">{c.min >= all ? L('Уақыт бітті', 'Время вышло') : c.left > 0 ? mins(c.left) : L(`${c.late} мин кеш`, `на ${c.late} мин позже`)}</span>
-      </button>
+      {!hidden && <button type="button" className={`ls-chip${c.late ? ' ls-chip--late' : ''}`} onClick={onOpen} aria-label={L('Сабақ жолы', 'Ход урока')}>
+        <b>{w.s}</b><span className="tabular">{stageLeft(c)}</span>
+      </button>}
     </>
   );
 }

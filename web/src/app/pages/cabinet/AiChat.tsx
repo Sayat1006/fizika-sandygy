@@ -114,7 +114,7 @@ export default function AiChat({ uid, lesson, variant = 'cabinet' }: { uid: stri
   const reset = () => { stop.current?.abort(); setMsgs([]); setQ(''); input.current?.focus(); };
 
   const trigger = variant === 'board'
-    ? <button type="button" className="bd-ib bd-ai" aria-pressed={open} onClick={() => setOpen(!open)} aria-controls="aic" aria-label={L('Сабақтас ЖИ', 'Сабақтас ИИ')} title={L('Сабақтас ЖИ', 'Сабақтас ИИ')}><IcAi /></button>
+    ? <button type="button" className="bd-tb bd-ai" aria-pressed={open} onClick={() => setOpen(!open)} aria-controls="aic" aria-label={L('Сабақтас ЖИ', 'Сабақтас ИИ')} title={L('Сабақтас ЖИ', 'Сабақтас ИИ')}><IcAi /><span>{L('ЖИ', 'ИИ')}</span></button>
     : <button type="button" className={`aic-fab${open ? ' is-open' : ''}${away ? ' is-away' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="aic" aria-label={open ? L('ЖИ-көмекшіні жабу', 'Закрыть ИИ-помощника') : L('ЖИ-көмекшіні ашу', 'Открыть ИИ-помощника')} title={L('Сабақтас ЖИ', 'Сабақтас ИИ')}><IcAi /></button>;
 
   return (

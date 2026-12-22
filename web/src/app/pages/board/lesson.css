@@ -3,13 +3,16 @@
 .ls-bar span { flex: 1 1 0; background: rgba(120, 128, 145, 0.35); overflow: hidden; }
 .ls-bar i { display: block; height: 100%; background: #8e8e93; transition: width 1s linear; }
 .ls-bar .on i { background: #0a84ff; }
-.ls-chip { position: absolute; z-index: 4; left: 14px; bottom: 14px; display: inline-flex; gap: 8px; align-items: baseline; min-height: 36px; padding: 7px 14px; border: 0; border-radius: 99px; background: rgba(0, 0, 0, 0.55); color: #fff; font: 500 14px var(--font); cursor: pointer; transition: bottom 0.35s var(--out); }
+.ls-chip { position: absolute; z-index: 4; left: 14px; bottom: 14px; display: inline-flex; gap: 8px; align-items: baseline; min-height: 36px; padding: 7px 14px; border: 0; border-radius: 99px; background: rgba(0, 0, 0, 0.55); color: #fff; font: 500 14px var(--font); cursor: pointer; }
 .ls-chip b { font-weight: 600; }
-.ls-chip--up { bottom: 90px; }
 .ls-chip--late { background: #b25000; }
-.bd-top .ls-open { min-height: 44px; padding: 0 18px; font-size: 15px; white-space: nowrap; }
+.bd-top .ls-open { min-height: 60px; padding: 0 26px; border-radius: 20px; background: #0a62c4; color: #fff; font-size: 17px; white-space: nowrap; }
+.ls-stage { display: grid; align-content: center; justify-items: start; min-height: 60px; min-width: 150px; padding: 0 20px; border: 0; border-radius: 20px; background: var(--dock); color: var(--ink); font-family: var(--font); text-align: left; cursor: pointer; }
+.ls-stage b { font-size: 16px; font-weight: 600; line-height: 1.25; white-space: nowrap; } .ls-stage span { color: #7cc0ff; font-size: 15px; font-weight: 600; }
+.ls-stage[aria-expanded="true"] { box-shadow: inset 0 0 0 2px #0a84ff; }
+.ls-stage--late { background: #8a3f00; } .ls-stage--late span { color: #ffd9a8; }
 
-.ls-path { position: absolute; z-index: 6; top: 12px; left: 12px; bottom: 12px; width: min(420px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 14px; overflow: auto; padding: 18px 20px; border-radius: 18px; background: rgba(28, 28, 30, 0.97); color: var(--ink); transform: translateX(calc(-100% - 24px)); visibility: hidden; transition: transform 0.45s var(--out), visibility 0s 0.45s; }
+.ls-path { position: absolute; z-index: 6; top: 12px; left: 12px; bottom: 12px; width: min(420px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 14px; overflow: auto; padding: 18px 20px; border-radius: 18px; --chrome-3: #3f3f43; background: var(--chrome-2); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); color: var(--ink); transform: translateX(calc(-100% - 24px)); visibility: hidden; transition: transform 0.45s var(--out), visibility 0s 0.45s; }
 .ls-path--open { transform: none; visibility: visible; transition: transform 0.45s var(--out); }
 .ls-time { display: flex; align-items: baseline; gap: 8px; color: var(--ink-2); font-size: 16px; }
 .ls-time b { font: 700 44px/1 var(--font-display); color: var(--ink); }
@@ -20,7 +23,7 @@
 .ls-tip button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #ff9f0a; color: #1a1000; font: 600 15px var(--font); cursor: pointer; }
 .ls-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ls-stages li { display: grid; gap: 6px; padding: 6px; border-radius: 14px; }
-.ls-stages li.on { background: var(--chrome-2); box-shadow: inset 0 0 0 1px var(--chrome-3); }
+.ls-stages li.on { background: #28282b; box-shadow: inset 0 0 0 1px #3a3a3d; }
 .ls-stages li > button:first-child { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 4px 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; cursor: pointer; }
 .ls-stages li > button:first-child:disabled { cursor: default; }
 .ls-stages i { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--chrome-3); font: 600 14px var(--font); font-style: normal; }
@@ -74,6 +77,8 @@
 .ls-teams > div { flex: 1 1 0; max-width: 380px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border-radius: 18px; background: #fff; box-shadow: inset 0 -6px 0 var(--tc), 0 0 0 2px #d9e0eb; } .ls-teams .top { box-shadow: inset 0 -6px 0 var(--tc), 0 0 0 4px var(--tc); }
 .ls-teams span { text-align: center; } .ls-teams small { display: block; font-size: 16px; color: #56627a; } .ls-teams b { font: 700 clamp(26px, 4.4vh, 50px)/1 var(--font-display); }
 .ls-teams button { width: 48px; height: 48px; border: 0; border-radius: 14px; background: #eef2f7; color: #14213a; font: 600 26px var(--font); cursor: pointer; }
-.ls-ask { position: absolute; z-index: 4; left: 50%; bottom: 14px; transform: translateX(-50%); min-height: 52px; padding: 0 26px; border: 0; border-radius: 99px; background: #0a62c4; color: #fff; font: 600 18px var(--font); cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); transition: bottom 0.35s var(--out); } .ls-ask--up { bottom: 90px; }
+.ls-ask { position: absolute; z-index: 4; left: 50%; bottom: 14px; transform: translateX(-50%); min-height: 52px; padding: 0 26px; border: 0; border-radius: 99px; background: #0a62c4; color: #fff; font: 600 18px var(--font); cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); transition: bottom 0.35s var(--out); } .ls-ask--up { bottom: calc(var(--dock-h) * var(--bz, 1) + 12px); } .bd--pen .ls-ask--up { bottom: calc((var(--dock-h) + 68px) * var(--bz, 1) + 12px); }
+.ls-go, .ls-card .bd-pill:not(.bd-pill--ghost) { background: #0a62c4; color: #fff; }
 @media (max-width: 760px) { .ls-opts { grid-template-columns: 1fr; } .ls-opt { min-height: 60px; } .ls-card { padding: 20px 18px; } .ls-teams { flex-wrap: wrap; } .ls-teams > div { flex-basis: 40%; } }
 @media (prefers-reduced-motion: reduce) { .ls-path, .ls-chip, .ls-ask, .ls-opt > i { transition: none; } .ls-full, .ls-show { animation: none; } }
+@media (max-width: 760px) { .bd-top .ls-open { min-height: 52px; padding: 0 18px; font-size: 16px; } .ls-stage { min-height: 52px; min-width: 0; padding: 0 14px; } .ls-stage b { font-size: 15px; max-width: 38vw; overflow: hidden; text-overflow: ellipsis; } .ls-stage span { font-size: 14px; } .ls-card .ls-btns .bd-pill { flex: 1; } }

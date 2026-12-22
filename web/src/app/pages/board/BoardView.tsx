@@ -6,10 +6,10 @@ import { fromSlide, quizOf } from '../../lib/question';
 import { skippable, slideAnswer, slideName } from '../../lib/lesson';
 import type { Cmd } from '../../lib/remote';
 import type { Video } from '../../lib/videos';
-import { IcChevronL, IcChevronR } from '../../ui/icons';
+import { IcChevronL, IcChevronR, IcClose } from '../../ui/icons';
 import { L } from '../../lib/i18n';
 import { useLesson, type SiteTools } from './useLesson';
-import { GameCard, HomeCard, PathBar, PathPanel, RemotePair, Show, StartCard, Summary } from './Lesson';
+import { GameCard, HomeCard, PathBar, StageBtn, PathPanel, RemotePair, Show, StartCard, Summary } from './Lesson';
 import type { ReportData } from '../../lib/lesson';
 
 /* Тақта: интерактивті панельге арналған толық экранды сабақ режимі.
@@ -281,17 +281,18 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
   const showBars = awake || pinned;
 
   const srcBtn = (s: Src, label: string, d: string, show = true) => show && (
-    <button type="button" aria-pressed={src === s} onClick={() => { if (s !== src) { setSrc(s); if (s === 'lab') setToolS('hand'); } }}>{S(d)}<span>{label}</span></button>
+    <button type="button" aria-pressed={src === s} className="bd-tb" onClick={() => { if (s !== src) { setSrc(s); if (s === 'board') setToolS('pen'); else if (s === 'lab' || src === 'board') setToolS('hand'); } }}>{S(d)}<span>{label}</span></button>
   );
 
   return (
-    <div className={`bd${showBars ? '' : ' bd--idle'}`} style={{ ['--bz' as string]: zoom }} onPointerMove={(e) => { if (e.pointerType === 'mouse') wake(); }}>
+    <div className={`bd${showBars ? '' : ' bd--idle'}${tool !== 'hand' ? ' bd--pen' : ''}`} style={{ ['--bz' as string]: zoom }} onPointerMove={(e) => { if (e.pointerType === 'mouse') wake(); }}>
       {dark && <button type="button" className="bd-black" onClick={() => setDark(false)} aria-label={L('Экранды қайтару (B)', 'Вернуть экран (B)')} />}
       {banner}
       <header className="bd-top">
-        {back}
-        <div className="bd-ttl"><small>{L(`${grade}-сынып`, `${grade} класс`)} · №{lesson.disp}</small><b>{lesson.topic}</b></div>
-        {(deck || ls.way.length > 0) && <button type="button" className={`bd-pill ls-open${ls.run ? ' bd-pill--ghost' : ''}`} onClick={() => (ls.run ? setPathOpen(!pathOpen) : setCard('start'))}>{ls.run ? L('Сабақ жолы', 'Ход урока') : L('Сабақты бастау', 'Начать урок')}</button>}
+        <div className="bd-ttl">{back}<span><small>{L(`${grade}-сынып`, `${grade} класс`)} · №{lesson.disp}</small><b>{lesson.topic}</b></span></div>
+        {ls.run ? <StageBtn c={ls} open={pathOpen} onClick={() => setPathOpen(!pathOpen)} />
+          : (deck || ls.way.length > 0) && <button type="button" className="bd-pill ls-open" onClick={() => setCard('start')}>{L('Сабақты бастау', 'Начать урок')}</button>}
+        <div className="bd-topr">
         <div className="bd-more">
           <button className="bd-ib" type="button" aria-haspopup="menu" aria-expanded={more} onClick={() => setMore(!more)} aria-label={L('Қосымша баптаулар', 'Дополнительные настройки')} title={L('Қосымша', 'Ещё')}>{S('M5 12h.01M12 12h.01M19 12h.01')}</button>
           {more && (
@@ -299,12 +300,14 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
               <div className="bd-more__row"><span>{L('Мәтін өлшемі', 'Размер текста')}</span>
                 <div className="bd-zoom"><button type="button" onClick={() => setZoom(zoom - 0.1)} disabled={zoom <= 1} aria-label={L('Кішірейту', 'Уменьшить')}>A−</button><b className="tabular">{Math.round(zoom * 100)}%</b><button type="button" onClick={() => setZoom(zoom + 0.1)} disabled={zoom >= 1.5} aria-label={L('Үлкейту', 'Увеличить')}>A+</button></div>
               </div>
+              {deck && src === 'pres' && <button type="button" role="menuitem" className="bd-more__item" onClick={cycleTheme}><span>{L('Слайд стилі', 'Стиль слайдов')}</span><em>{themeName(theme)}</em></button>}
               <button type="button" role="menuitem" className="bd-more__item" onClick={() => { setMore(false); setDark(true); }}><span>{L('Экранды қарайту', 'Затемнить экран')}</span><kbd>B</kbd></button>
               <p className="bd-more__hint">{L('Пульт: PageDown / PageUp — алға / артқа · F — толық экран', 'Пульт: PageDown / PageUp — вперёд / назад · F — полный экран')}</p>
             </div>
           )}
         </div>
         <button className="bd-ib" type="button" aria-pressed={fs} onClick={toggleFs} aria-label={L('Толық экран', 'Полный экран')} title={L('Толық экран (F)', 'Полный экран (F)')}>{S('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}</button>
+        </div>
       </header>
 
       <main className="bd-stage" ref={stageRef} onPointerDown={stDown} onPointerUp={stUp}>
@@ -319,10 +322,10 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
         {paged && <>
           <button className="bd-nav bd-nav--prev" type="button" aria-label={L('Алдыңғы', 'Назад')} disabled={i === 0 && (!onDeck || step === 0)} onClick={() => go(-1)}><IcChevronL /></button>
           <button className="bd-nav bd-nav--next" type="button" aria-label={L('Келесі', 'Вперёд')} disabled={i >= list.length - 1 && (!onDeck || step >= maxStep)} onClick={() => go(1)}><IcChevronR /></button>
-          <div className="bd-pno">{i + 1} / {list.length}{onDeck && maxStep > 0 && <span className="bd-steps">{Array.from({ length: maxStep }, (_, k) => <i key={k} className={k < step ? 'on' : ''} />)}</span>}</div>
         </>}
         <button type="button" className="bd-wake" onClick={wake} aria-label={L('Басқару панельдерін көрсету', 'Показать панели управления')} tabIndex={showBars ? -1 : 0}><i /><i /><i /></button>
-        <aside className={`bd-notes${notes ? ' bd-notes--open' : ''}`} aria-label={L('Сабақ сценарийі', 'Сценарий урока')}>
+        <aside className={`bd-notes${notes ? ' bd-notes--open' : ''}`} aria-label={L('Сабақ сценарийі', 'Сценарий урока')} aria-hidden={!notes} inert={!notes}>
+          <div className="bd-live__head"><b>{L('Мұғалім жазбасы', 'Заметки учителя')}</b><button className="bd-x" type="button" onClick={() => setNotes(false)} aria-label={L('Жабу', 'Закрыть')}><IcClose /></button></div>
           {onDeck && deck && (deck.slides[i] as { notes?: string }).notes && <><h3>{L('Осы слайдқа', 'К этому слайду')}</h3><p>{(deck.slides[i] as { notes?: string }).notes}</p></>}
           {stages.length ? stages.map((st, k) => (
             <div key={k}>
@@ -332,7 +335,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
           )) : <p>{L('Бұл сабақтың сценарийі жоқ.', 'Сценария этого урока нет.')}</p>}
         </aside>
         {livePanel?.({ open: liveOpen, onClose: () => setLiveOpen(false), deck: onDeck ? deck : null, at: i, onNames: setNames, big: joinBig, setBig: setJoinBig })}
-        <PathBar c={ls} raised={showBars} onOpen={() => { setPathOpen(true); setNotes(false); setLiveOpen(false); }} />
+        <PathBar c={ls} hidden={showBars} onOpen={() => { setPathOpen(true); setNotes(false); setLiveOpen(false); }} />
         <PathPanel open={pathOpen} onClose={() => setPathOpen(false)} c={ls} deck={deck} slide={idx.pres} site={site} skip={skip} onSkip={(k) => { skips.current.add(k); setSkipN((x) => x + 1); }} onSlide={(k) => { slideTo(k); }} onAct={act} />
         {ls.run && ls.run.mode !== 'hand' && slideQ.length > 0 && !ls.show && !pathOpen && <button type="button" className={`ls-ask${showBars ? ' ls-ask--up' : ''}`} onClick={askSlide}>{L('Сыныптан жауап алу', 'Собрать ответы класса')}</button>}
       </main>
@@ -345,27 +348,37 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
           {srcBtn('video', 'Видео', 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM10 9l5 3-5 3z', videos.length > 0)}
           {srcBtn('lab', L('3D тәжірибе', '3D-опыт'), 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3', !!lab)}
         </div>
-        <div className="bd-grp bd-pen" role="group" aria-label={L('Қалам', 'Перо')}>
-          <button className="bd-ib" type="button" aria-pressed={tool === 'hand'} onClick={() => setTool('hand')} aria-label={L('Басқару (сызбау)', 'Управление (без рисования)')}>{S('M5 3l14 8-6 2-3 6z')}</button>
-          {PENS.map(([c, nk, nr]) => { const n = L(`${nk} қалам`, `${nr} перо`); return (
-            <button key={c} className="bd-ib bd-col" type="button" aria-pressed={tool === 'pen' && color === c} onClick={() => setTool('pen', c)} aria-label={n}><span className="bd-dot" style={{ background: c }} /></button>
-          ); })}
-          <button className="bd-ib" type="button" aria-pressed={tool === 'hl'} onClick={() => setTool('hl')} aria-label={L('Маркер', 'Маркер')}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 4l5 5-9 9H6v-5z" /><path d="M4 21h16" stroke="#FFD60A" strokeWidth="3" /></svg>
-          </button>
-          <button className="bd-ib" type="button" aria-pressed={tool === 'erase'} onClick={() => setTool('erase')} aria-label={L('Өшіргіш', 'Ластик')}>{S('M16 3l5 5-11 11H5l-2-2zM9 21h12')}</button>
-          <button className="bd-ib" type="button" onClick={undo} aria-label={L('Болдырмау', 'Отменить')}>{S('M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3')}</button>
-          <button className="bd-ib" type="button" onClick={clear} aria-label={L('Бетті тазалау', 'Очистить')}>{S('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3')}</button>
-        </div>
-        <div className="bd-grp" role="group" aria-label={L('Сынып құралдары', 'Инструменты класса')}>
-          {deck && src === 'pres' && <button className="bd-ib bd-theme" type="button" onClick={cycleTheme} aria-label={`${L('Слайд стилі', 'Стиль слайдов')}: ${themeName(theme)}`} title={themeName(theme)}><b>{theme.toUpperCase()}</b></button>}
-          {livePanel && <button className="bd-ib bd-ib--badge" type="button" aria-pressed={liveOpen} onClick={() => { setLiveOpen(!liveOpen); setNotes(false); }} aria-label={L('Сынып: оқушылардың телефоны', 'Класс: телефоны учеников')} title={L('Оқушылар телефоннан қосылады', 'Ученики подключаются с телефонов')}>
-            {S('M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2')}{names.length > 0 && <em>{names.length}</em>}</button>}
-          <button className="bd-ib" type="button" aria-pressed={notes} onClick={() => { setNotes(!notes); setLiveOpen(false); }} aria-label={L('Мұғалім жазбасы', 'Заметки учителя')}>{S('M5 4h14v16H5zM9 8h6M9 12h6M9 16h4')}</button>
-          <button className="bd-ib" type="button" onClick={() => setPop('pick')} aria-label={L('Кездейсоқ оқушы', 'Случайный ученик')}>{S('M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM8.5 8.5h.01M15.5 15.5h.01M12 12h.01')}</button>
+        {paged && (
+          <div className="bd-grp bd-pager" role="group" aria-label={L('Беттер', 'Страницы')}>
+            <button className="bd-ib" type="button" aria-label={L('Артқа', 'Назад')} disabled={i === 0 && (!onDeck || step === 0)} onClick={() => go(-1)}><IcChevronL /></button>
+            <span className="tabular"><b>{i + 1} / {list.length}</b>{onDeck && maxStep > 0 && <span className="bd-steps" aria-hidden>{Array.from({ length: maxStep }, (_, k) => <i key={k} className={k < step ? 'on' : ''} />)}</span>}</span>
+            <button className="bd-ib" type="button" aria-label={L('Алға', 'Далее')} disabled={i >= list.length - 1 && (!onDeck || step >= maxStep)} onClick={() => go(1)}><IcChevronR /></button>
+          </div>
+        )}
+        <div className="bd-grp bd-kit" role="group" aria-label={L('Сынып құралдары', 'Инструменты класса')}>
+          <button className="bd-tb" type="button" aria-pressed={tool !== 'hand'} onClick={() => setTool(tool === 'hand' ? 'pen' : 'hand')}>{S('M4 20l1-5L16 4l4 4L9 19z')}<span>{L('Қалам', 'Перо')}</span></button>
+          {livePanel && <button className="bd-tb bd-ib--badge" type="button" aria-pressed={liveOpen} onClick={() => { setLiveOpen(!liveOpen); setNotes(false); }} title={L('Оқушылар телефоннан қосылады', 'Ученики подключаются с телефонов')}>
+            {S('M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2')}<span>{L('Сынып', 'Класс')}</span>{names.length > 0 && <em>{names.length}</em>}</button>}
+          <button className="bd-tb" type="button" onClick={() => setPop('pick')} title={L('Кездейсоқ оқушы', 'Случайный ученик')}>{S('M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM8.5 8.5h.01M15.5 15.5h.01M12 12h.01')}<span>{L('Оқушы', 'Ученик')}</span></button>
+          <button className="bd-tb" type="button" onClick={() => setPop('timer')}>{S('M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2.5M9 2h6')}<span>Таймер</span></button>
+          <button className="bd-tb" type="button" aria-pressed={notes} onClick={() => { setNotes(!notes); setLiveOpen(false); }} title={L('Мұғалім жазбасы', 'Заметки учителя')}>{S('M5 4h14v16H5zM9 8h6M9 12h6M9 16h4')}<span>{L('Жазба', 'Заметки')}</span></button>
           {aiTool}
-          <button className="bd-ib" type="button" onClick={() => setPop('timer')} aria-label={L('Таймер', 'Таймер')}>{S('M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2.5M9 2h6')}</button>
         </div>
+        {tool !== 'hand' && (
+          <div className="bd-penrow"><div className="bd-grp bd-pen" role="group" aria-label={L('Қалам', 'Перо')}>
+            {PENS.map(([c, nk, nr]) => { const n = L(`${nk} қалам`, `${nr} перо`); return (
+              <button key={c} className="bd-ib bd-col" type="button" aria-pressed={tool === 'pen' && color === c} onClick={() => setTool('pen', c)} aria-label={n}><span className="bd-dot" style={{ background: c }} /></button>
+            ); })}
+            <button className="bd-ib" type="button" aria-pressed={tool === 'hl'} onClick={() => setTool('hl')} aria-label={L('Маркер', 'Маркер')} title={L('Маркер', 'Маркер')}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 4l5 5-9 9H6v-5z" /><path d="M4 21h16" stroke="#FFD60A" strokeWidth="3" /></svg>
+            </button>
+            <button className="bd-ib" type="button" aria-pressed={tool === 'erase'} onClick={() => setTool('erase')} aria-label={L('Өшіргіш', 'Ластик')} title={L('Өшіргіш', 'Ластик')}>{S('M16 3l5 5-11 11H5l-2-2zM9 21h12')}</button>
+            <i className="bd-sep" aria-hidden />
+            <button className="bd-ib" type="button" onClick={undo} aria-label={L('Болдырмау', 'Отменить')} title={L('Болдырмау', 'Отменить')}>{S('M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3')}</button>
+            <button className="bd-ib" type="button" onClick={clear} aria-label={L('Бетті тазалау', 'Очистить')} title={L('Бетті тазалау', 'Очистить')}>{S('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3')}</button>
+            <button className="bd-ib" type="button" onClick={() => setTool('hand')} aria-label={L('Қаламды қою', 'Убрать перо')} title={L('Қаламды қою', 'Убрать перо')}><IcClose /></button>
+          </div></div>
+        )}
       </div>
 
       <Picker open={pop === 'pick'} onClose={() => setPop(null)} grade={grade} names={names} />

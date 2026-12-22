@@ -31,7 +31,7 @@ export default function LivePanel({ open, onClose, deck, at, onNames, room, big,
         {!s ? (
           <div className="bd-live__intro">
             <p>{L('Оқушылар телефоннан қосылып, сұрақтарға жауап береді. Тіркелу керек емес — тақтадағы кодты енгізсе болғаны.', 'Ученики подключаются с телефонов и отвечают на вопросы. Регистрация не нужна — достаточно ввести код с доски.')}</p>
-            <button className="bd-pill" type="button" onClick={start} disabled={busy}>{L('Сабақты бастау', 'Начать урок')}</button>
+            <button className="bd-pill" type="button" onClick={start} disabled={busy}>{L('Телефондарды қосу', 'Подключить телефоны')}</button>
             {err && <p className="bd-live__err">{err}</p>}
           </div>
         ) : <>
@@ -59,7 +59,7 @@ export default function LivePanel({ open, onClose, deck, at, onNames, room, big,
               <div className="bd-live__quick">{QUICK.map((x) => <button key={x.label} type="button" onClick={() => put({ ...x.make(), open: true, reveal: false })}>{x.label}</button>)}</div>
             </div>}
           {err && <p className="bd-live__err">{err}</p>}
-          <button type="button" className="bd-link bd-live__end" onClick={stop}>{L('Сабақты аяқтау', 'Завершить урок')}</button>
+          <button type="button" className="bd-link bd-live__end" onClick={stop}>{L('Телефондарды ажырату', 'Отключить телефоны')}</button>
         </>}
       </aside>
       {wall && s && (
