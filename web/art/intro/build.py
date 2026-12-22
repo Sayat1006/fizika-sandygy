@@ -1,0 +1,42 @@
+import json,math
+d=json.load(open('d.json')); cx,cy,R=640,0,128
+rays=''.join(f'M{R*math.cos(a):.1f} {R*math.sin(a):.1f}L{(R+29)*math.cos(a):.1f} {(R+29)*math.sin(a):.1f}' for a in [i*math.pi/18 for i in range(36)])
+arc=''
+for ang in(45,135):
+    a=math.radians(ang); nx,ny,dx,dy=-math.sin(a),math.cos(a),math.cos(a),math.sin(a)
+    for o in(-20,0,20):
+        h=math.sqrt(R*R-o*o); arc+=f'M{dx*h+nx*o:.1f} {dy*h+ny*o:.1f}Q{nx*o*1.9:.1f} {ny*o*1.9:.1f} {-dx*h+nx*o:.1f} {-dy*h+ny*o:.1f}'
+yurt='''<g id="i-y"><ellipse cy="43" rx="120" ry="9" fill="#2b2038" opacity=".35"/><path d="M-72 42V0Q-64-12-21-44Q0-54 21-44Q64-12 72 0V42Q0 50-72 42Z" fill="url(#iy)"/><path d="M-72 0Q0 8 72 0V11Q0 19-72 11Z" fill="#b83a2a"/><path d="M-72 5Q0 13 72 5" stroke="#ffd98a" stroke-width="2.4" stroke-dasharray="5 5" fill="none"/><path d="M-23-43Q0-54 23-43L16-37Q0-43-16-37Z" fill="#b83a2a"/><path d="M-46-28L-30 6M46-28L30 6" stroke="#c9826a" stroke-width="2" opacity=".6"/><path d="M-15 46V9Q0 11 15 9V46Z" fill="#7d2a20"/><path id="i-d" d="M-11 46V13Q0 15 11 13V46Z" fill="#ffd56b"/></g>'''
+svg=f'''<svg id="i-l" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ik" x2="0" y2="1"><stop stop-color="#27407f"/><stop offset=".26" stop-color="#8a5aa0"/><stop offset=".47" stop-color="#f0835f"/><stop offset=".68" stop-color="#ffd684"/></linearGradient><linearGradient id="in" x2="0" y2="1"><stop stop-color="#0b1233"/><stop offset=".55" stop-color="#2c2a63"/><stop offset=".75" stop-color="#6d4377"/></linearGradient><radialGradient id="ig"><stop offset=".2" stop-color="#fff3c4"/><stop offset=".5" stop-color="#ffdc8c" stop-opacity=".5"/><stop offset="1" stop-color="#ffc36b" stop-opacity="0"/></radialGradient><radialGradient id="is"><stop stop-color="#fffef4"/><stop offset=".7" stop-color="#ffeaa0"/><stop offset="1" stop-color="#ffcf4f"/></radialGradient><linearGradient id="i1" x2="0" y2="1"><stop stop-color="#d98a94"/><stop offset=".6" stop-color="#a8648c"/></linearGradient><linearGradient id="i2" x2="0" y2="1"><stop stop-color="#7d4d84"/><stop offset="1" stop-color="#5b3c74"/></linearGradient><linearGradient id="i3" x2="0" y2="1"><stop stop-color="#c98a4b"/><stop offset=".5" stop-color="#75503f"/></linearGradient><linearGradient id="i4" x2="0" y2="1"><stop stop-color="#7c5836"/><stop offset=".6" stop-color="#33263a"/></linearGradient><linearGradient id="iy"><stop stop-color="#fff6e3"/><stop offset=".55" stop-color="#f3dcc0"/><stop offset="1" stop-color="#b48a8c"/></linearGradient><linearGradient id="im" x2="0" y2="1"><stop stop-color="#ffd9a0" stop-opacity="0"/><stop offset=".6" stop-color="#ffd9a0" stop-opacity=".5"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></linearGradient></defs>
+<rect x="-60" width="1400" height="760" fill="url(#ik)"/><g id="i-n"><rect x="-60" width="1400" height="760" fill="url(#in)"/><path d="{d['stars']}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".8"/></g>
+<g id="i-s"><circle r="430" fill="url(#ig)"/><circle r="{R}" fill="url(#is)"/><g id="i-r" fill="none" stroke="#8c2f22" stroke-linecap="round"><circle r="{R}" stroke-width="14"/><path d="{rays}" stroke-width="6.5"/><path d="{arc}" stroke-width="6"/></g></g>
+<g id="i-b" fill="none" stroke="#5a2b44" stroke-width="3" stroke-linecap="round"><path/><path/><path/><path/><path/></g>
+<g id="i-m1"><path d="{d['m1']}" fill="url(#i1)"/><path d="{d['s1']}" fill="#74467e" opacity=".5"/></g><rect x="-60" y="420" width="1400" height="190" fill="url(#im)"/><g id="i-m2"><path d="{d['m2']}" fill="url(#i2)"/><path d="{d['s2']}" fill="#3d2a5c" opacity=".45"/></g><rect x="-60" y="500" width="1400" height="130" fill="url(#im)" opacity=".6"/>
+<g id="i-h1"><path d="{d['h1']}" fill="url(#i3)"/>{yurt}</g><g id="i-h2"><path d="{d['h2']}" fill="url(#i4)"/><path d="{d['grass']}" fill="none" stroke="#33263a" stroke-width="3" stroke-linecap="round"/></g></svg>'''
+js='''
+var L=%s,W='САБАҚТАС',T=3500,el=document.getElementById('intro'),cv=el.querySelector('canvas'),g=cv.getContext('2d'),$=function(i){return document.getElementById(i)},P={},img=new Image(),imgOk=false;
+img.onload=function(){imgOk=true};img.src=IMG;for(var k in L)P[k]=new Path2D(L[k].d);
+var cl=function(x){return x<0?0:x>1?1:x},pr=function(a,b,t){return cl((t-a)/(b-a))},io=function(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},out=function(x){return 1-Math.pow(1-x,3)},back=function(x){var c=1.25;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+var w,h,D,cells,S,K=1,birds=[[250,215,12],[300,180,8],[352,232,7],[905,170,9],[950,196,7]];
+function size(){w=innerWidth;h=innerHeight;D=Math.min(2,devicePixelRatio||1);cv.width=w*D;cv.height=h*D;var port=w/h<1.05,rows=port?['САБАҚ','ТАС']:[W],tr=-18,ws=rows.map(function(r){return r.split('').reduce(function(s,c){return s+L[c].w+tr},0)-tr});
+S=Math.min(w*(port?.86:.84)/Math.max.apply(0,ws),h*(port?.2:.5)/728,port?1:.42);K=port?.62:1;cells=[];var gap=S*(port?960:0),top=h/2-(port?gap/2:0)+S*340-(port?10:h*.02);
+rows.forEach(function(r,j){var x=w/2-ws[j]*S/2;r.split('').forEach(function(c){cells.push({c:c,x:x,y:top+j*gap});x+=(L[c].w+tr)*S})});
+$('i-y').setAttribute('transform',port?'translate(722 572) scale(.68)':'translate(965 552) scale(1.12)');el.querySelector('.i-t').style.top=(top+(rows.length-1)*gap+S*156+(port?26:22))+'px'}
+function frame(t,x){ /* t — мс, x — шығу (0..1) */
+var s=t/1000,day=pr(.05,1.25,s),sun=out(pr(0,1.7,s)),z=io(pr(1.2,2.15,s));
+$('i-n').style.opacity=1-day;$('i-s').setAttribute('transform','translate(640 '+(560-(K<1?250:275)*sun)+') scale('+K+')');$('i-r').setAttribute('transform','rotate('+(-38+38*out(pr(0,2.3,s)))+')');
+var c=1-out(pr(0,2,s));$('i-m1').setAttribute('transform','translate(0 '+c*26+')');$('i-m2').setAttribute('transform','translate(0 '+c*48+')');$('i-h1').setAttribute('transform','translate(0 '+c*80+')');$('i-h2').setAttribute('transform','translate(0 '+c*130+')');
+$('i-l').style.visibility=s>3.1&&imgOk?'hidden':'visible';$('i-d').style.opacity=.75+.25*Math.sin(s*9);
+[].forEach.call($('i-b').children,function(p,i){var b=birds[i],r=b[2],f=Math.sin(s*11+i*1.7)*r*.75,X=b[0]+s*46,Y=b[1]-s*13;p.setAttribute('d','M'+X+' '+(Y-f)+'q'+r*.6+' '+(-r*.35)+' '+r+' '+f+'q'+r*.4+' '+(-f-r*.35)+' '+r+' '+(-f))});
+g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);if(z<=0)return;
+var q=cells[cells.length>4?4:0],ox=q.x+S*122,oy=q.y-S*330,mx=w/2+(ox-w/2)*z,my=h*.4+(oy-h*.4)*z,big=Math.max(w,h)/(S*150)*2.6,sc=Math.exp(Math.log(big)*(1-z));
+g.setTransform(D,0,0,D,0,0);g.fillStyle=BG;g.globalAlpha=1-cl(((x||0)-.45)/.55);g.fillRect(0,0,w,h);g.globalAlpha=1;
+function place(i,e){var a=cells[i];g.setTransform(D*sc*S,0,0,D*sc*S,D*(mx+(a.x-ox)*sc),D*(my+(a.y-oy)*sc-(e||0)))}
+if(!x){g.globalCompositeOperation='destination-out';cells.forEach(function(a,i){place(i);g.fill(P[a.c])});g.globalCompositeOperation='source-over'}
+if(imgOk)cells.forEach(function(a,i){var e=back(pr(2.02+i*.075,2.5+i*.075,s));if(pr(2.02+i*.075,2.5+i*.075,s)<=0)return;var u=x?cl(x*2.9-i*.09):0;g.save();g.globalAlpha=1-u;place(i,u*46);g.clip(P[a.c]);var l=L[a.c],ch=1080,cw=ch*.75,k=1.02+.1*(1-out(pr(2+i*.075,3.9,s)));if(cw<l.w+40){cw=l.w+40;ch=cw/.75}var X=l.w/2-cw*k/2+Math.sin(s*1.1+i)*10,Y=-300-ch*k/2+(1-e)*980;if(a.c==='Қ')Y+=70;g.fillStyle='#16305c';g.fillRect(X,Y+20,cw*k,ch*k);g.drawImage(img,i*260+1,0,258,347,X,Y,cw*k,ch*k);g.restore()});
+var tg=el.querySelector('.i-t'),o=out(pr(2.75,3.2,s));tg.style.opacity=o*(1-(x||0)*2);tg.style.transform='translateY('+(1-o)*10+'px)'}
+''' % json.dumps(d['L'],ensure_ascii=False,separators=(',',':'))
+css='''#intro{position:fixed;inset:0;z-index:2147483000;overflow:hidden;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}#intro>svg,#intro>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#intro .i-t{position:absolute;left:0;right:0;text-align:center;font:500 clamp(15px,1.7vw,22px)/1.3 -apple-system,BlinkMacSystemFont,'Inter','Segoe UI',system-ui,sans-serif;color:#6e6e73;opacity:0}'''
+json.dump(dict(css=css,svg=svg,js=js),open('parts.json','w'),ensure_ascii=False)
+open('p.html','w').write(f'<!doctype html><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>body{{margin:0;background:#fff}}{css}</style><div id="intro">{svg}<canvas></canvas><div class="i-t">Физика · 7–11-сынып</div></div><script>var IMG="intro.webp",BG="#fff";{js};size();</script>')
+print(len(svg)+len(js)+len(css))
