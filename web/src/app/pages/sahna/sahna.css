@@ -1,0 +1,56 @@
+/* «Тірі сахна»: бүкіл экран — көрініс, мәтін соның үстінде. Түндік бет, сондықтан жүйенің ашық/қараңғы режиміне тәуелсіз. */
+.sx { --hot: #ffb25c; position: fixed; inset: 0; overflow: hidden; background: #050a1a; color: #fff; font-family: var(--font); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.sx canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sx-veil { position: absolute; inset: 0; background: #02030a; opacity: 0; pointer-events: none; }
+.sx-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(4, 8, 22, 0.86), rgba(4, 8, 22, 0.6) 30%, transparent 56%), linear-gradient(0deg, rgba(4, 8, 22, 0.8), transparent 22%), linear-gradient(180deg, rgba(4, 8, 22, 0.6), transparent 14%); transition: opacity 1s; }
+.sx--no { display: grid; align-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; }
+.sx-top { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: clamp(14px, 2vw, 28px) clamp(16px, 3vw, 48px); }
+.sx-top a { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 600; font-size: 17px; } .sx-top svg { width: 26px; height: 26px; }
+.sx-top button { border: 0; background: none; color: rgba(255, 255, 255, 0.8); font: 500 16px var(--font); min-height: 44px; cursor: pointer; } .sx-top button:hover { color: #fff; }
+.sx-text { position: absolute; left: clamp(16px, 3vw, 48px); top: 50%; transform: translateY(-54%); width: min(38vw, 680px); display: grid; gap: clamp(14px, 1.7vw, 28px); }
+.sx-text > * { animation: sx-in 0.9s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; } .sx-text > * + * { animation-delay: 0.65s; } .sx-text > * + * + * { animation-delay: 0.8s; }
+@keyframes sx-in { from { opacity: 0; transform: translateY(18px); } }
+.sx-text h1 { font: 700 clamp(30px, 3.7vw, 76px)/1.06 var(--font-display); letter-spacing: -0.028em; text-wrap: balance; margin: 0; }
+.sx-text h1.sx-big { font-size: clamp(36px, 4.7vw, 96px); line-height: 1.02; }
+.sx-text p { margin: 0; font-size: clamp(18px, 1.65vw, 34px); line-height: 1.42; color: rgba(255, 255, 255, 0.88); text-wrap: pretty; }
+.sx-text .sx-res { color: var(--hot); font-weight: 600; }
+.sx-seg { display: flex; flex-wrap: wrap; gap: 10px; } .sx-row { display: flex; }
+.sx-seg button, .sx-btn { min-height: clamp(50px, 4vw, 76px); padding: 0 clamp(20px, 1.9vw, 38px); border: 2px solid rgba(255, 255, 255, 0.42); border-radius: 99px; background: rgba(8, 14, 34, 0.5); color: #fff; font: 600 clamp(17px, 1.4vw, 28px) var(--font); cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.sx-seg button:hover, .sx-btn:hover { border-color: #fff; } .sx-seg button[aria-pressed="true"] { background: #fff; color: #0a1230; border-color: #fff; }
+.sx-btn { background: var(--hot); border-color: var(--hot); color: #2a1200; }
+.sx :focus-visible { outline: 3px solid var(--hot); outline-offset: 3px; }
+.sx-flame { display: flex; align-items: center; gap: 18px; font-size: clamp(17px, 1.4vw, 28px); font-weight: 600; }
+.sx-flame input { appearance: none; flex: 1; max-width: 360px; height: 48px; background: none; cursor: pointer; }
+.sx-flame input::-webkit-slider-runnable-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, #4d8dff, #ffb25c var(--v), rgba(255, 255, 255, 0.25) var(--v)); }
+.sx-flame input::-moz-range-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, #4d8dff, #ffb25c var(--v), rgba(255, 255, 255, 0.25) var(--v)); }
+.sx-flame input::-webkit-slider-thumb { appearance: none; width: 34px; height: 34px; margin-top: -12px; border-radius: 50%; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5); } .sx-flame input::-moz-range-thumb { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; }
+.sx-home { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; font-size: clamp(18px, 1.65vw, 34px); line-height: 1.35; } .sx-home li { display: grid; grid-template-columns: 1.6em 1fr; } .sx-home b { color: var(--hot); }
+.sx--sun .sx-text { top: clamp(70px, 11vh, 130px); transform: none; width: min(62vw, 1100px); } .sx--sun .sx-shade { background: linear-gradient(180deg, rgba(2, 3, 10, 0.75), transparent 42%), linear-gradient(0deg, rgba(4, 8, 22, 0.8), transparent 22%); }
+.sx--thermos .sx-shade { background: linear-gradient(90deg, rgba(4, 8, 22, 0.95) 24%, rgba(4, 8, 22, 0.72) 42%, transparent 60%), linear-gradient(0deg, rgba(4, 8, 22, 0.8), transparent 22%); }
+/* сахнадағы белгілер */
+.sx-pins { position: absolute; inset: 0; pointer-events: none; }
+.sx-pin { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity 0.4s; }
+.sx-pin > div { position: absolute; left: 0; bottom: 34px; transform: translateX(-50%); white-space: nowrap; font-size: clamp(16px, 1.3vw, 26px); font-weight: 600; text-align: center; text-shadow: 0 1px 12px #02040c, 0 0 3px #02040c; }
+.sx-pin::before { content: ''; position: absolute; left: -1px; bottom: 4px; width: 2px; height: 26px; background: rgba(255, 255, 255, 0.75); }
+.sx-pin b, .sx-pin small { display: block; } .sx-pin small { font-weight: 500; font-size: 0.82em; opacity: 0.85; }
+.sx-pin--tip b { font-size: 1.2em; } .sx-pin--tip b[data-w="cold"] { color: #8fc0ff; } .sx-pin--tip b[data-w="warm"] { color: #ffcf8a; } .sx-pin--tip b[data-w="hot"] { color: #ff8560; }
+.sx-pin--soft::before { display: none; } .sx-pin--soft > div { bottom: 0; }
+.sx-pin--side > div { left: 44px; bottom: auto; top: 0; transform: translateY(-50%); text-align: left; } .sx-pin--side::before { width: 36px; height: 2px; left: 2px; bottom: 0; }
+.sx-pin--btn button { pointer-events: auto; min-height: 52px; padding: 0 24px; border-radius: 99px; border: 2px solid #fff; background: rgba(8, 14, 34, 0.72); color: #fff; font: 600 clamp(17px, 1.35vw, 27px) var(--font); cursor: pointer; } .sx-pin--btn button.on { background: var(--hot); border-color: var(--hot); color: #2a1200; } .sx-pin--btn b { display: inline; }
+.sx-bar { display: flex; align-items: center; gap: 14px; } .sx-bar i { width: 18px; height: clamp(84px, 9vw, 150px); border-radius: 9px; background: rgba(255, 255, 255, 0.2); overflow: hidden; display: block; } .sx-bar em { display: block; height: 100%; background: linear-gradient(0deg, #ffb25c, #ff4a1c); transform-origin: bottom; transform: scaleY(0.03); }
+/* қадамдар */
+.sx-nav { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 14px; padding: 10px clamp(16px, 3vw, 48px) clamp(12px, 1.6vw, 26px); }
+.sx-nav > button { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.45); background: rgba(8, 14, 34, 0.5); color: #fff; display: grid; place-items: center; cursor: pointer; } .sx-nav > button svg { width: 26px; height: 26px; } .sx-nav > button:disabled { opacity: 0.3; cursor: default; } .sx-nav > .sx-next { background: #fff; color: #0a1230; border-color: #fff; }
+.sx-nav ol { flex: 1; min-width: 0; display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; } .sx-nav li { flex: 1 1 auto; min-width: 0; }
+.sx-nav li button { width: 100%; min-height: 52px; padding: 0; border: 0; background: none; color: rgba(255, 255, 255, 0.72); font: 500 clamp(13px, 0.95vw, 18px)/1.2 var(--font); text-align: left; cursor: pointer; display: grid; align-content: center; gap: 7px; } .sx-nav li i { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.28); } .sx-nav li .done i { background: rgba(255, 255, 255, 0.72); } .sx-nav li [aria-current] { color: #fff; font-weight: 600; } .sx-nav li [aria-current] i { background: var(--hot); } .sx-nav li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1080px) { .sx-nav li span { display: none; } }
+@media (max-aspect-ratio: 95/100) {
+  .sx-shade { background: linear-gradient(0deg, rgba(4, 8, 22, 0.94) 22%, rgba(4, 8, 22, 0.78) 44%, transparent 64%); }
+  .sx-text { top: auto; bottom: 92px; transform: none; width: auto; right: 16px; gap: 12px; } .sx-text h1, .sx-text h1.sx-big { font-size: clamp(27px, 7.4vw, 56px); } .sx-text p, .sx-home { font-size: clamp(16px, 4.2vw, 26px); }
+  .sx--sun .sx-text { top: auto; width: auto; } .sx--sun .sx-shade, .sx--thermos .sx-shade { background: linear-gradient(0deg, rgba(4, 8, 22, 0.94) 22%, rgba(4, 8, 22, 0.78) 44%, transparent 64%); }
+  .sx-nav > button { width: 48px; height: 48px; } .sx-pin > div { font-size: 14px; } .sx-pin--btn button { min-height: 44px; padding: 0 16px; font-size: 15px; } .sx-seg button, .sx-btn { min-height: 46px; padding: 0 18px; font-size: 16px; }
+  .sx-pin--wide { display: none; }
+  .sx-pin small { white-space: normal; width: 150px; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { .sx-pin > div { font-size: 13px; } .sx-text { width: 42vw; gap: 9px; transform: translateY(-56%); } .sx-text h1, .sx-text h1.sx-big { font-size: 25px; } .sx-text p, .sx-home { font-size: 15px; } .sx-seg button, .sx-btn { min-height: 40px; font-size: 15px; padding: 0 14px; } .sx-nav > button { width: 42px; height: 42px; } .sx-flame input { height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .sx-text > * { animation: none; } }

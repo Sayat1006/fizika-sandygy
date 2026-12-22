@@ -64,7 +64,7 @@
   var el = document.getElementById('intro'), css = document.getElementById('intro-css');
   function drop() { if (el && el.parentNode) el.parentNode.removeChild(el); if (css && css.parentNode) css.parentNode.removeChild(css); }
   var path = location.pathname.replace(/\/+$/, '') || '/';
-  if (!el || !el.animate || /^\/(board|admin|s|r|h)(\/|$)/.test(path)) { drop(); return; }
+  if (!el || !el.animate || /^\/(board|admin|s|r|h|sahna)(\/|$)/.test(path)) { drop(); return; }
 
   var ru = false;
   try { var q = new URLSearchParams(location.search).get('lang'); ru = q ? q === 'ru' : localStorage.getItem('fs-lang') === 'ru'; } catch (e) { /* */ }
