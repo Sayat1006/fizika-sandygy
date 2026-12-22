@@ -125,7 +125,7 @@ button.group__row:hover { background: color-mix(in srgb, var(--fg) 4%, transpare
 .sheet--wide { width: min(920px, 100%); height: 94dvh; max-height: 94dvh; }
 .sheet__head { display: flex; align-items: flex-start; gap: 12px; padding: 22px 22px 12px; }
 .sheet__head h2 { flex: 1; font-size: 22px; font-weight: 700; }
-.sheet__body { padding: 4px 22px 24px; overflow-y: auto; overscroll-behavior: contain; }
+.sheet__body { padding: 4px 22px 24px; overflow-y: auto; overscroll-behavior: contain; grid-auto-rows: max-content; } /* тор қатарлары қысылып, .group ішіндегі жолдар қиылмасын */
 .sheet__foot { flex: none; display: flex; gap: 10px; align-items: center; padding: 12px 22px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 @media (max-width: 600px) {
   .sheet { margin: auto 0 0; width: 100%; max-width: 100%; border-radius: var(--r-xl) var(--r-xl) 0 0; max-height: 92dvh; }

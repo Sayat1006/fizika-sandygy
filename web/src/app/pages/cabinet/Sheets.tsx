@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useAccount } from '../../lib/account';
 import { CONFIG, GRADES, VARIANT, week } from '../../lib/config';
 import { findRow, priceOf, range, rowNow, separateSum, usePrices } from '../../lib/pricing';
-import { KIND_LABEL, kkOnly, dm, dmy, money, sb, tgPayLink, viewPages, type Kind, type Lesson, type ViewPages } from '../../lib/data';
+import { authError, KIND_LABEL, kkOnly, dm, dmy, money, sb, tgPayLink, viewPages, type Kind, type Lesson, type ViewPages } from '../../lib/data';
 import { IcLock } from '../../ui/icons';
 import { Note, PageImg, Segmented, Sheet, useToast } from '../../ui/kit';
 import { DownloadAct } from './LessonActions';
@@ -100,7 +100,7 @@ export function SubscribeSheet({ open, onClose, preset }: { open: boolean; onClo
     setBusy(true); setErr('');
     const code = applied ? applied.code : null;
     const { data: id, error } = await sb.rpc('request_subscription', { p_grades: grades, p_plan: plan, p_promo: code });
-    if (error) { setBusy(false); return setErr(L('Өтінімді жіберу мүмкін болмады: ', 'Не удалось отправить заявку: ') + error.message); }
+    if (error) { setBusy(false); return setErr(L('Өтінім жіберілмеді. ', 'Заявка не отправлена. ') + authError(error)); }
     // сома — дерекқор есептеген мән
     const { data: row } = await sb.from('payment_requests').select('amount').eq('id', String(id)).maybeSingle();
     setBusy(false);
@@ -197,7 +197,7 @@ export function SubscribeSheet({ open, onClose, preset }: { open: boolean; onClo
             <div className="sum"><span>{L('Барлығы', 'Итого')}{bundleOn && <small className="t-small" style={{ display: 'block', color: 'var(--ok, #17a05d)' }}>{L('бес сынып бірге', 'все пять классов')}: {L(`${money(separateSum(prices, plan) - (bundle.now || 0))} үнем`, `экономия ${money(separateSum(prices, plan) - (bundle.now || 0))}`)}</small>}</span>
               <b className="tabular">{applied ? <><s className="t-muted" style={{ fontSize: '.6em', marginRight: 8 }}>{money(total)}</s>{money(applied.amount)}</> : money(total)}</b></div>
             <Note>{err}</Note>
-            <button className="btn btn--lg btn--primary btn--block" type="submit" disabled={!picked.size || busy}>{L('Өтінім жіберу', 'Отправить заявку')}</button>
+            <button className="btn btn--lg btn--primary btn--block" type="submit" disabled={!picked.size || busy}>{!picked.size ? L('Алдымен сыныпты таңдаңыз', 'Сначала выберите класс') : busy ? L('Жіберіліп жатыр…', 'Отправляем…') : L('Өтінім жіберу', 'Отправить заявку')}</button>
           </form>
         )}
 
