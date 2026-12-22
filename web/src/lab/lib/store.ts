@@ -103,6 +103,15 @@ export const useApp = create<AppState>()(
   ),
 );
 
+// Тіл сайтпен ортақ («fs-lang»; ?lang=ru|kk сілтемесі де ауыстырады)
+export const SITE_LANG = 'fs-lang';
+try {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'ru' || q === 'kk') localStorage.setItem(SITE_LANG, q);
+  const s = localStorage.getItem(SITE_LANG), cur = useApp.getState().lang;
+  if ((s === 'ru' || s === 'kk') && s !== cur && (cur !== 'en' || q)) useApp.setState({ lang: s });
+} catch { /* localStorage жоқ */ }
+
 export const rowId = uid;
 
 // ───────────── Зертхананың уақытша күйі (сақталмайды) ─────────────

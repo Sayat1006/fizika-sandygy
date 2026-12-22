@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { tr } from './tr';
 
 const MONTHS = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
 
@@ -10,6 +11,6 @@ export function dateKk(iso: string): string {
 
 /** «F_серп», «ρ_с» түріндегі жазуды төменгі индекспен шығарады. */
 export function sub(text: string): ReactNode {
-  const parts = text.split(/_([\p{L}\p{N}]+)/u);
+  const parts = tr(text).split(/_([\p{L}\p{N}]+)/u);
   return parts.map((p, i) => (i % 2 ? <sub key={i}>{p}</sub> : p));
 }

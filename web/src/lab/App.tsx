@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useT } from './lib/i18n';
-import { useApp, type Lang } from './lib/store';
+import { SITE_LANG, useApp, type Lang } from './lib/store';
 import Home from './pages/Home';
 import { LabDetail, Labs } from './pages/Labs';
 import Topics from './pages/Topics';
@@ -30,6 +30,12 @@ export function Shell() {
   const setTheme = useApp((s) => s.setTheme);
   const setLang = useApp((s) => s.setLang);
   const { pathname } = useLocation();
+  const switchLang = (l: Lang) => {
+    setLang(l);
+    try { if (l !== 'en') localStorage.setItem(SITE_LANG, l); } catch { /* */ }
+    // мазмұн аудармасы бет ашылғанда орнатылады (өлшеулер сақталып тұр)
+    if (l === 'ru' || lang === 'ru') location.reload();
+  };
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -59,7 +65,7 @@ export function Shell() {
         </nav>
         <div className="tools">
           <a className="back" href="/" title="Сабақтас сайтына оралу">← Сабақтас</a>
-          <select aria-label="Тіл / Язык / Language" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+          <select aria-label="Тіл / Язык / Language" value={lang} onChange={(e) => switchLang(e.target.value as Lang)}>
             <option value="kk">ҚАЗ</option>
             <option value="ru">РУС</option>
             <option value="en">ENG</option>

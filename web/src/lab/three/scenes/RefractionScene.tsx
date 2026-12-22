@@ -1,3 +1,4 @@
+import { tr } from '../../lib/tr';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -33,7 +34,7 @@ function diskTexture() {
   g.setLineDash([]); g.lineWidth = 3; g.strokeStyle = '#1b1d23';
   g.beginPath(); g.moveTo(o - r, o); g.lineTo(o + r, o); g.stroke();
   g.font = '700 30px Inter, system-ui, sans-serif'; g.fillStyle = '#4263EB';
-  g.fillText('ауа', o - r * 0.55, o - 40); g.fillText('шыны', o - r * 0.55, o + 44);
+  g.fillText(tr('ауа'), o - r * 0.55, o - 40); g.fillText(tr('шыны'), o - r * 0.55, o + 44);
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 

@@ -1,3 +1,4 @@
+import { tr } from '../../lib/tr';
 import { useMemo } from 'react';
 import type { ExperimentDef } from '../../data/types';
 import { fmt } from '../../engines/physics/uncertainty';
@@ -60,7 +61,7 @@ export default function DataTable({ def, session, compact, readOnly }: { def: Ex
 
 export function toCsv(def: ExperimentDef, session: Session): string {
   const a = analyze(def, session.rows);
-  const head = ['№', ...def.columns.map((c) => `${c.label}${c.unit ? `, ${c.unit}` : ''}`)].join(';');
+  const head = ['№', ...def.columns.map((c) => `${tr(c.label)}${c.unit ? `, ${c.unit}` : ''}`)].join(';');
   const lines = a.rows.map((r, i) => [i + 1, ...def.columns.map((c) => fmt(r.all[c.key] * (c.scale ?? 1), c.digits))].join(';'));
   return '﻿' + [head, ...lines].join('\n');
 }

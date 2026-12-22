@@ -1,3 +1,4 @@
+import { tr } from '../../lib/tr';
 import type { ExperimentDef } from '../../data/types';
 import { fmt, formatSig } from '../../engines/physics/uncertainty';
 import { dateKk, sub } from '../../lib/format';
@@ -61,7 +62,7 @@ export default function Report({ def, session, a, sc, onFinish }: { def: Experim
         </section>
         <section>
           <h3>Құрал-жабдықтар</h3>
-          <p>{def.equipment.join(', ')}.</p>
+          <p>{def.equipment.map(tr).join(', ')}.</p>
         </section>
         <section>
           <h3>Қысқаша теория</h3>

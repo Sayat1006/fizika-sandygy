@@ -1,3 +1,4 @@
+import { tr } from '../../lib/tr';
 import { useEffect, useMemo, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getExperiment } from '../../data/experiments';
@@ -231,7 +232,7 @@ export default function ExperimentPage() {
           </p>
           <h1>{def.title}</h1>
         </div>
-        <button className="btn ghost" onClick={() => { if (confirm('Барлық өлшеулер мен жауаптар өшіріледі. Жалғастырасыз ба?')) resetSession(def.id); }}>
+        <button className="btn ghost" onClick={() => { if (confirm(tr('Барлық өлшеулер мен жауаптар өшіріледі. Жалғастырасыз ба?'))) resetSession(def.id); }}>
           Жұмысты басынан бастау
         </button>
       </header>
