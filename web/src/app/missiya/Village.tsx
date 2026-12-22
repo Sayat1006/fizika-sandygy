@@ -4,7 +4,7 @@ import Shell, { Answer, Btn, Home, Pin, Say, fx1, useEngine, type Step } from '.
 import type { SceneProps } from '../sahna/scenes';
 import { SQ, STREETS, run } from './ohm';
 import { play } from './sound';
-import { make, type Api } from './village';
+import { make, type Api } from './aul';
 import './missiya.css';
 
 /* Миссия-сабақ, 8-сынып №37 «Ом заңы»: сынып түнгі ауылға жарық береді. Жауаптың дұрысын мұғалім емес, шамның өзі көрсетеді. */
