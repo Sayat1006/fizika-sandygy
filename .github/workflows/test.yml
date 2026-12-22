@@ -16,6 +16,7 @@ jobs:
             api
             tests
             web
+            materials/decks
       - uses: actions/setup-node@v4
         with:
           node-version: 22
