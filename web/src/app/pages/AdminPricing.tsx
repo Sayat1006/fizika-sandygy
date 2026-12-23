@@ -43,8 +43,8 @@ export function AdminPrices() {
 
   return (
     <section className="adm__sec">
-      <div className="adm__row"><h2 className="t-headline">Бағалар</h2><button className="btn btn--sm btn--primary" type="button" disabled={busy || !rows} onClick={() => void save()}>Сақтау</button></div>
-      <p className="hint">Баға ₸-мен. «Жеңілдік бағасы» толтырылса, сайтта ескі баға сызылып, жаңасы көрсетіледі; «дейін» күні өткен соң негізгі баға өзі қайтады (бос — мерзімсіз).
+      <div className="adm__row"><h2 className="t-headline">Бір сыныптың бағасы, ₸</h2><button className="btn btn--sm btn--primary" type="button" disabled={busy || !rows} onClick={() => void save()}>Сақтау</button></div>
+      <p className="hint">«Жеңілдік бағасы» толтырылса, сайтта ескі баға сызылып, жаңасы көрсетіледі; «дейін» күні өткен соң негізгі баға өзі қайтады (бос — мерзімсіз).
         «Барлық сынып бірге» — мұғалім бес сыныпты бірге таңдағанда (бос қалса, сыныптар жеке есептеледі).</p>
       {!rows ? <div className="skel" style={{ height: 160 }} /> : PLANS.map(([p, pn]) => (
         <div key={p} className="tbl" style={{ marginTop: 12 }}><table className="adm__prices">
@@ -106,8 +106,8 @@ export function AdminPromos() {
 
   return (
     <section className="adm__sec">
-      <h2 className="t-headline">Промокодтар</h2>
       <p className="hint">Мұғалім жазылым терезесінде кодты енгізеді, сома бірден азаяды. «Қолданылды» — төлемі расталған өтінімдер саны.</p>
+      <details className="adm__new"><summary className="btn btn--primary">Жаңа промокод</summary>
       <form className="adm__promo" onSubmit={add}>
         <input className="input input--sm" name="code" placeholder="КОД (мыс. MUGALIM10)" maxLength={32} style={{ textTransform: 'uppercase' }} required />
         <select className="input input--sm" value={kind} onChange={(e) => setKind(e.target.value as 'pct' | 'sum')} aria-label="Түрі">
@@ -119,9 +119,9 @@ export function AdminPromos() {
         <label className="adm__promo-d"><span>дейін</span><input className="input input--sm" name="until" type="date" min={today} /></label>
         <input className="input input--sm" name="note" placeholder="Ескертпе (кімге, не үшін)" />
         <button className="btn btn--sm btn--primary" type="submit">Қосу</button>
-      </form>
+      </form></details>
       {!list ? <div className="skel" style={{ height: 80 }} /> : list.length ? (
-        <div className="tbl"><table>
+        <div className="tbl tbl--c"><table>
           <thead><tr><th>Код</th><th>Мөлшері</th><th>Жазылым</th><th>Қолданылды</th><th>Дейін</th><th>Күйі</th><th /></tr></thead>
           <tbody>{list.map((p) => { const [c, t] = state(p); return (
             <tr key={p.code}>

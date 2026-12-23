@@ -62,18 +62,6 @@
 .adm__acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .adm__chips { display: flex; gap: 4px; flex-wrap: wrap; }
 .adm__bot { padding: var(--s-5); display: grid; gap: var(--s-3); max-width: 640px; }
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-3); }
-.kpi { padding: var(--s-5); border-radius: var(--r-l); background: var(--bg-2); display: grid; gap: 2px; }
-.kpi b { font: 700 34px/1.1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.kpi span { color: var(--fg-2); font-size: 14px; }
-@media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
-.funnel { display: grid; gap: 10px; padding: var(--s-5); border-radius: var(--r-l); background: var(--bg-2); }
-.fr { display: grid; grid-template-columns: minmax(140px, 220px) 1fr 56px; align-items: center; gap: 14px; font-size: 15px; }
-.fr b { text-align: right; }
-.fr__bar { height: 10px; border-radius: var(--r-full); background: var(--bg-3); overflow: hidden; }
-.fr__bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width var(--d-3) var(--out); }
-.fr--money { grid-template-columns: 1fr auto; padding-top: 10px; border-top: 1px solid var(--line); }
-.fr--money b { font: 700 22px var(--font-display); }
 .tbl { overflow-x: auto; border-radius: var(--r-l); background: var(--bg-2); }
 .tbl table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tbl th { text-align: left; font-weight: 600; font-size: 12px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.04em; padding: 12px 14px; white-space: nowrap; }
@@ -135,7 +123,6 @@
 .viewbar__r { display: inline-flex; align-items: center; gap: 14px; }
 .viewbar__r .btn small { opacity: .75; font-weight: 500; margin-left: 4px; }
 
-@media (min-width: 1100px) { .container.adm { max-width: 1280px; } }
 
 /* ═══════════ Басты бет (клиент тарту) ═══════════ */
 .landing main { overflow-x: clip; }
@@ -312,3 +299,40 @@
 .join__race > div { display: grid; grid-template-columns: 88px 1fr 34px; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; font-size: 16px; } .join__race .me { background: var(--bg-2); font-weight: 700; } .join__race b { text-align: right; }
 .join__race i { height: 12px; border-radius: 99px; overflow: hidden; background: var(--bg-3); } .join__race em { display: block; height: 100%; border-radius: inherit; transition: width 0.8s var(--out); }
 @media (prefers-reduced-motion: reduce) { .join__main::before, .join__card, .join__res, .join__burst em { animation: none; } }
+
+/* ───────── Әкімші: бес бөлім ───────── */
+.adm__head { padding: var(--s-6) 0 var(--s-4); }
+.adm__tabs { position: sticky; top: var(--nav-h, 52px); z-index: 5; background: var(--bg); overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--s-4) * -1); padding: 8px var(--s-4) 0; }
+.adm__tabs::-webkit-scrollbar { display: none; }
+.adm__tabs .tabs { min-width: max-content; } .adm__tabs .tabs button { font-size: 17px; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; }
+.adm__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); padding-top: var(--s-5); } .adm__body > .adm__sec { margin-top: 0; } .adm__body > .adm__sec + .adm__sec { margin-top: var(--s-5); } .adm__body > .seg { justify-self: start; max-width: 100%; }
+.adm__sec { grid-template-columns: minmax(0, 1fr); }
+.adm__todo { display: flex; flex-wrap: wrap; gap: 10px; }
+.adm__todo button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 18px; border: 0; border-radius: var(--r-full); background: var(--warn-bg); color: var(--fg); font-size: 15px; font-weight: 500; } .adm__todo b { font-size: 20px; }
+.adm__pays { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: var(--s-3); }
+.adm__pay { display: grid; gap: 6px; align-content: space-between; padding: 18px; border-radius: var(--r-l); background: var(--bg-2); } .adm__pay p { margin: 0; overflow-wrap: anywhere; } .adm__pay .adm__acts { margin-top: 8px; }
+.adm__pay-t { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; } .adm__pay-t b:last-child { white-space: nowrap; }
+.adm__stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 14px; padding: var(--s-5); border-radius: var(--r-l); background: var(--bg-2); }
+.adm__stats div { display: grid; gap: 2px; } .adm__stats b { font: 700 26px/1.15 var(--font-display); letter-spacing: -0.02em; white-space: nowrap; } .adm__stats span { color: var(--fg-2); font-size: 14px; }
+.adm__bar { display: flex; gap: var(--s-3); flex-wrap: wrap; } .adm__bar .search { flex: 1 1 260px; }
+.adm__users .group__row::before { left: 16px; } .adm__users b { font-weight: 600; } .adm__users small { display: block; color: var(--fg-2); font-size: 13px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .adm__users .adm__why { color: var(--warn); white-space: normal; }
+.adm__cnt { min-width: 74px; text-align: right; color: var(--fg-2); font-size: 14px; white-space: nowrap; }
+.adm__next { justify-self: center; }
+.adm__alert { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--warn-bg); font-size: 14px; } .adm__alert--err { background: var(--err-bg); }
+.adm__more { border-radius: 12px; background: var(--bg-2); } .adm__more > summary { padding: 13px 14px; min-height: 48px; font-weight: 600; cursor: pointer; } .adm__more-b { display: grid; gap: 14px; padding: 2px 14px 16px; } .adm__more .chip:not(.is-on):not(.chip--warn) { background: var(--bg); } .adm__more .input { background: var(--bg); }
+.adm__ask { display: grid; gap: 10px; }
+.adm__dl { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 320px; overflow-y: auto; font-size: 14px; } .adm__dl li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; } .adm__dl li > span:first-child, .adm__dl small { color: var(--fg-2); } .adm__dl small { display: block; }
+.adm__new > summary { list-style: none; display: inline-flex; cursor: pointer; } .adm__new > summary::-webkit-details-marker { display: none; } .adm__new[open] > summary { background: var(--bg-2); color: var(--fg); margin-bottom: 14px; }
+@media (max-width: 620px) {
+  .adm__users .group__row { flex-wrap: wrap; gap: 6px 10px; } .adm__users .group__t { flex: 1 1 100%; } .adm__users .group__row::after { position: absolute; right: 18px; top: 24px; } .adm__users .group__t { padding-right: 22px; } .adm__cnt { margin-left: auto; }
+}
+.adm .group .btn:not(.btn--primary):not(.btn--danger), .adm__pay .btn:not(.btn--primary):not(.btn--danger), .adm .tbl .btn:not(.btn--primary):not(.btn--danger), .adm__more .btn:not(.btn--primary):not(.btn--danger), .adm__rvi .btn:not(.btn--primary):not(.btn--danger) { background: var(--bg); }
+.adm .group .btn--danger, .adm__pay .btn--danger { background: none; } .adm__users .chip:not([class*="chip--"]) { background: var(--bg); } .adm__bot .input { background: var(--bg); }
+.adm__prices td:first-child { white-space: nowrap; } .inbox__back { display: none; }
+@media (max-width: 800px) { .inbox__back { display: block; justify-self: start; } .inbox--open .inbox__list, .inbox:not(.inbox--open) .inbox__chat { display: none; } }
+@media (max-width: 620px) {
+  .adm__tabs .tabs { gap: 16px; } .adm__tabs .tabs button { font-size: 15px; gap: 4px; }
+  .annc__row { flex-wrap: wrap; } .annc__row .group__t { flex-basis: calc(100% - 60px); }
+  .tbl--c thead { display: none; } .tbl--c table, .tbl--c tbody { display: block; } .tbl--c tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px; } .tbl--c tr + tr { border-top: 1px solid var(--line); } .tbl--c td { padding: 0; border: 0; } .tbl--c td:first-child, .tbl--c td:last-child { flex: 1 1 100%; }
+}
+.adm__tabs .umenu__badge { margin: 0; }

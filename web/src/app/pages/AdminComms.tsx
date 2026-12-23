@@ -46,8 +46,8 @@ export function AdminNotices({ users }: { users: number }) {
 
   return (
     <section className="adm__sec">
-      <h2 className="t-headline">Хабарландырулар</h2>
       <p className="hint">Барлық мұғалімге кабинеттің басты бетінде бір рет шығады. Мерзімі өткен соң (немесе өшірсеңіз) жаңа кірген мұғалімдерге көрінбейді.</p>
+      <details className="adm__new"><summary className="btn btn--primary">Жаңа хабарландыру</summary>
       <div className="annc">
         <form className="form annc__form" onSubmit={submit}>
           <div className="annc__kinds" role="radiogroup" aria-label="Түрі">
@@ -72,13 +72,14 @@ export function AdminNotices({ users }: { users: number }) {
           <div className="annc__frame"><NoticeCard n={draft} onClose={() => {}} /></div>
         </div>
       </div>
+      </details>
 
       {list.length > 0 && (
         <div className="group annc__list">
           {list.map((n) => {
             const live = n.active && n.starts_at <= now && (!n.ends_at || n.ends_at > now);
             return (
-              <div key={n.id} className="group__row group__row--static">
+              <div key={n.id} className="group__row group__row--static annc__row">
                 <span className="annc__ic" aria-hidden>{NOTICE_KIND[n.kind].icon}</span>
                 <span className="group__t"><b>{n.title}</b><br /><span className="t-small">{dmy(n.created_at)}{n.ends_at ? ` → ${dmy(n.ends_at)}` : ''} · көрді: {reads[n.id] || 0} / {users}</span></span>
                 <span className={`chip chip--${live ? 'ok' : 'warn'}`}>{live ? 'Белсенді' : n.active ? 'Мерзімі өтті' : 'Тоқтатылған'}</span>
@@ -104,13 +105,11 @@ export function AdminInbox({ profiles }: { profiles: Profile[] }) {
     for (const x of msgs) { const t = m.get(x.user_id) || { uid: x.user_id, last: x, unread: 0 }; if (!x.from_admin && !x.read_at) t.unread++; m.set(x.user_id, t); }
     return [...m.values()].sort((a, b) => (b.unread > 0 ? 1 : 0) - (a.unread > 0 ? 1 : 0) || b.last.created_at.localeCompare(a.last.created_at));
   }, [msgs]);
-  const total = threads.reduce((s, t) => s + t.unread, 0);
   const p = sel ? pmap.get(sel) : undefined;
   return (
     <section className="adm__sec">
-      <h2 className="t-headline">Хаттар{total > 0 && <span className="umenu__badge" style={{ marginLeft: 10 }}>{total}</span>}</h2>
       {threads.length === 0 ? <div className="empty">Әзірге хат жоқ. Мұғалімдер кабинеттегі «Әкімшіге жазу» арқылы жаза алады.</div> : (
-        <div className="inbox">
+        <div className={`inbox${sel ? ' inbox--open' : ''}`}>
           <div className="inbox__list group">
             {threads.map((t) => { const u = pmap.get(t.uid); return (
               <button key={t.uid} type="button" className={`group__row inbox__row${sel === t.uid ? ' on' : ''}`} onClick={() => { setSel(t.uid); setTimeout(() => void load(), 600); }}>
@@ -122,9 +121,10 @@ export function AdminInbox({ profiles }: { profiles: Profile[] }) {
           </div>
           <div className="inbox__chat">
             {sel ? <>
+              <button className="link inbox__back" type="button" onClick={() => setSel(null)}>Барлық хат</button>
               <div className="inbox__head"><b>{p?.full_name || 'Мұғалім'}</b><span className="t-small">{[p?.phone, p?.school].filter(Boolean).join(' · ')}</span></div>
               <ChatView uid={sel} admin peer={p?.full_name} />
-            </> : <div className="empty">Сол жақтан хатты таңдаңыз</div>}
+            </> : <div className="empty">Хатты таңдаңыз</div>}
           </div>
         </div>
       )}

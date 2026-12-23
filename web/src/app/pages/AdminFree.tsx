@@ -66,9 +66,9 @@ export function AdminFree({ users }: { users: number }) {
 
   return (
     <section className="adm__sec">
-      <h2 className="t-headline">Тегін кезең</h2>
       <p className="hint">Барлық тіркелген мұғалімге ({users}) таңдалған мерзімге материалдар, тақта және ЖИ бірден ашылады. Өтінім керек емес, мұғалімдердің жазылымы өзгермейді: мерзім біткенде бәрі бұрынғы күйіне өзі қайтады. Ақылы жазылымы барларға әсері жоқ.</p>
       {live && <p className="adm__free-live"><span className="chip chip--ok">Қазір жүріп жатыр</span> {dmy(live.ends)} дейін · {live.grades.length === GRADES.length ? 'барлық сынып' : live.grades.join(', ') + '-сынып'}{live.max_files != null ? ` · ${live.max_files} файл` : ' · жүктеу шектеусіз'}</p>}
+      <details className="adm__new"><summary className="btn btn--primary">Жаңа тегін кезең ашу</summary>
       <div className="subm adm__free">
         <div className="subm__grades" role="group" aria-label="Сыныптар">
           {GRADES.map((g) => <button key={g} type="button" className={`chip subm__g${sel.includes(g) ? ' is-on' : ''}`} aria-pressed={sel.includes(g)} onClick={() => toggle(g)}>{g}-сынып</button>)}
@@ -87,9 +87,9 @@ export function AdminFree({ users }: { users: number }) {
         <button className="btn btn--primary" type="button" disabled={busy || !sel.length} onClick={() => void start()}>
           {busy ? 'Ашылуда…' : `Ашу: ${all ? 'барлық сынып' : sel.join(', ') + '-сынып'}, ${dmy(starts)}–${dmy(ends)}`}
         </button>
-      </div>
+      </div></details>
       {!list ? <div className="skel" style={{ height: 60 }} /> : list.length > 0 && (
-        <div className="tbl"><table>
+        <div className="tbl tbl--c"><table>
           <thead><tr><th>Мерзім</th><th>Сынып</th><th>Файл</th><th>Күйі</th><th /></tr></thead>
           <tbody>{list.map((f) => { const [c, t] = state(f); return (
             <tr key={f.id}>
