@@ -67,18 +67,18 @@ async function collect(l: Lesson): Promise<{ entries: Entry[] } | { error: strin
   fonts.forEach((f) => add('files/fonts/' + f.split('/').pop(), f));
   add('files/fonts.css', enc(fontsCss.replace(/url\(\/assets\/fonts\//g, 'url(fonts/')));
   add('files/board.js', '/usb/board.js'); add('files/board.css', '/usb/board.css');
-  add(OPEN(), enc(page(`${l.topic} · Сабақтас`, ['files/fonts.css', 'files/board.css'], ['files/data.js', 'files/board.js'])));
+  add(OPEN(), enc(page(`${l.topic} · SABAQTAS`, ['files/fonts.css', 'files/board.css'], ['files/data.js', 'files/board.js'])));
   if (exp) {
     add('files/lab.js', '/usb/lab.js'); add('files/lab.css', '/usb/lab.css');
-    add('files/lab.html', enc(page(L('3D тәжірибе · Сабақтас', '3D-опыт · Сабақтас'), ['fonts.css', 'lab.css'], ['lab.js'])));
+    add('files/lab.html', enc(page(L('3D тәжірибе · SABAQTAS', '3D-опыт · SABAQTAS'), ['fonts.css', 'lab.css'], ['lab.js'])));
   }
   add(L('Нұсқаулық.txt', 'Инструкция.txt'), enc(L([
-    `«Сабақтас» — ${l.grade}-сынып, №${l.disp}: ${l.topic}`, '',
+    `«SABAQTAS» — ${l.grade}-сынып, №${l.disp}: ${l.topic}`, '',
     'Тақтада ашу:', '1. Флешканы тақтаға (компьютерге) қосыңыз.', '2. Осы папкадағы «Сабақты ашу.html» файлын екі рет басыңыз (Chrome, Edge немесе Яндекс браузер).',
     '3. Интернет те, кабинетке кіру де керек емес.', '', 'Басқару: → / PageDown — келесі, ← / PageUp — алдыңғы, F — толық экран, B — экранды қарайту.',
     '«files» папкасын өшірмеңіз және жылжытпаңыз — сабақтың файлдары сонда.', '',
   ], [
-    `«Сабақтас» — ${l.grade} класс, №${l.disp}: ${l.topic}`, '',
+    `«SABAQTAS» — ${l.grade} класс, №${l.disp}: ${l.topic}`, '',
     'Как открыть на доске:', '1. Подключите флешку к доске (компьютеру).', '2. Дважды щёлкните файл «Открыть урок.html» в этой папке (Chrome, Edge или Яндекс Браузер).',
     '3. Интернет и вход в кабинет не нужны.', '', 'Управление: → / PageDown — вперёд, ← / PageUp — назад, F — полный экран, B — затемнить экран.',
     'Не удаляйте и не перемещайте папку «files» — в ней файлы урока.', '',

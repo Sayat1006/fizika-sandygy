@@ -186,7 +186,7 @@ function TeacherSheet({ user: u, subs, rows, L, block, sus, today, session, onCl
     toast(on ? 'Бұғатталды' : 'Бұғат алынды'); setAsk(false); await reload();
   };
   const ips = sus.ips(u.id), wa = waLink(u.phone);
-  const text = `Сәлеметсіз бе! Сабақтас кабинетіне кіру: ${CONFIG.siteUrl}/app\nEmail: ${u.email}\nЖаңа құпиясөз: ${pw}\nКіргеннен кейін құпиясөзді сақтап қойыңыз.`;
+  const text = `Сәлеметсіз бе! SABAQTAS кабинетіне кіру: ${CONFIG.siteUrl}/app\nEmail: ${u.email}\nЖаңа құпиясөз: ${pw}\nКіргеннен кейін құпиясөзді сақтап қойыңыз.`;
   return (
     <Sheet open onClose={onClose} title={u.full_name || u.email || 'Мұғалім'} sub={u.school}>
       <div className="sheet__body subm">

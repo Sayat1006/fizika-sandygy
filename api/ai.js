@@ -1,4 +1,4 @@
-// Сабақтас ЖИ: кабинеттегі жалпы чат-көмекші (Google Gemini немесе Anthropic Claude).
+// SABAQTAS ЖИ: кабинеттегі жалпы чат-көмекші (Google Gemini немесе Anthropic Claude).
 // Тек кабинетке кірген, кемінде бір сыныпқа жазылымы бар мұғалімге (тегін 3 күн де есептеледі).
 // Таңдалған сабақ (v, n, topic) берілсе, ол контекст ретінде қосылады.
 // Күнделікті шек: AI_DAILY (әдепкі 30) сұрау — supabase: ai_usage кестесі.
@@ -38,7 +38,7 @@ const RU = {
   'ЖИ-көмекші әлі қосылмаған. Әкімші API кілтін орнатуы керек.': 'ИИ-помощник ещё не подключён. Администратор должен добавить ключ API.',
   'Хабарламаңызды жазыңыз.': 'Напишите сообщение.',
   'Сессия аяқталды. Қайта кіріңіз.': 'Сессия истекла. Войдите снова.',
-  'Сабақтас ЖИ жазылыммен ашылады. Кабинеттен жазылымды рәсімдеңіз.': 'Сабақтас ИИ доступен по подписке. Оформите её в кабинете.',
+  'SABAQTAS ЖИ жазылыммен ашылады. Кабинеттен жазылымды рәсімдеңіз.': 'SABAQTAS ИИ доступен по подписке. Оформите её в кабинете.',
   [`Бүгінгі шек бітті (${DAILY} сұрау). Ертең қайта жалғастырыңыз.`]: `Дневной лимит исчерпан (${DAILY} запросов). Продолжите завтра.`,
   'ЖИ қазір бос емес. Бір минуттан соң қайталаңыз.': 'ИИ сейчас занят. Повторите через минуту.',
   'ЖИ жауап бере алмады. Кейінірек қайталап көріңіз.': 'ИИ не смог ответить. Попробуйте позже.',
@@ -157,7 +157,7 @@ module.exports = async (req, res) => {
       const f = await sb(`/rest/v1/free_periods?select=id&active=eq.true&starts=lte.${t}&ends=gte.${t}&limit=1`, token);
       subs = f.ok ? await f.json() : [];
     }
-    if (!subs.length) return fail(res, 402, 'Сабақтас ЖИ жазылыммен ашылады. Кабинеттен жазылымды рәсімдеңіз.');
+    if (!subs.length) return fail(res, 402, 'SABAQTAS ЖИ жазылыммен ашылады. Кабинеттен жазылымды рәсімдеңіз.');
 
     // күнделікті шек
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -175,7 +175,7 @@ module.exports = async (req, res) => {
     }
 
     const ru = b && b.lang === 'ru';
-    const system = `You are «Сабақтас ЖИ», a friendly, practical assistant for teachers inside the Sabaqtas website (sabaqtas-kz.vercel.app), a platform for physics teachers of grades 7–11 at Kazakh-medium schools in Kazakhstan (updated curriculum, criteria-based assessment: ҚМЖ, БЖБ, ТЖБ, дескрипторлар, А/В/С деңгейлі тапсырмалар).
+    const system = `You are «SABAQTAS ЖИ», a friendly, practical assistant for teachers inside the Sabaqtas website (sabaqtas-kz.vercel.app), a platform for physics teachers of grades 7–11 at Kazakh-medium schools in Kazakhstan (updated curriculum, criteria-based assessment: ҚМЖ, БЖБ, ТЖБ, дескрипторлар, А/В/С деңгейлі тапсырмалар).
 You help with anything a teacher needs: lesson planning, explanations of physics, problems and solutions, tests, assessment and descriptors, active-learning methods, experiments, messages to parents or colleagues, reports, and how to use the Sabaqtas site.
 About the site (answer how-to questions from this only, do not invent features): the cabinet has «Осы апта» (this week's lessons by the calendar plan) and «Тақырыптар» (all topics with search); each lesson has ҚМЖ (Word), a presentation, a worksheet (PDF) and sometimes БЖБ/ТЖБ (PDF with answers); «Тақтада ашу» opens an interactive board presentation; the board has one bar at the bottom: «Көрсету» (slides, mission, live scene, worksheet, white board, video, 3D), «Қалам», «Таймер», «Оқушы» (random student) and «Тағы» (notes, full screen, black screen, button size); «Тағы» → «Телефонмен жауап» lets students join from phones with a 6-digit code for quizzes; «Сабақты бастау» on the board starts the lesson path: stages with minutes from the ҚМЖ, a warm-up, a team contest and an exit test; answers come from student phones or from printed paper cards that the teacher scans with a phone camera; a QR on the board turns the teacher's phone into a remote (slides, private notes and answers); «Оқушыларым мен қорытындылар» holds class lists, printable cards, lesson reports and homework given by link; «Сабақ кестем» in the profile menu sets the grades and weekdays the teacher teaches, and with Telegram connected the next day's lesson arrives at 19:00; under a topic «Жүктеу» shows its files and «Тағы» the extra materials; the cabinet can download all files of the coming week in one archive, and the yearly plan (ҚТЖ) as Word; «3D тәжірибе» opens the virtual lab; «Флешкаға жазу» saves a lesson to a USB stick for offline use; subscription is per grade, with a free 3-day trial (longer free periods are shown in the cabinet when active); payment by Kaspi with the receipt confirmed via the Telegram bot.
 Language: reply in the language of the teacher's latest message (${ru ? 'Russian by default — the teacher uses the Russian version of the site (Russian-medium school: КСП, СОР, СОЧ)' : 'Kazakh by default'}; Russian if they write in Russian, Kazakh if they write in Kazakh). Use correct physics terminology of that language.

@@ -16,7 +16,7 @@ export default function Homework() {
   const [done, setDone] = useState<Done | null>(() => { try { return JSON.parse(localStorage.getItem('fs-hw-' + code) || 'null'); } catch { return null; } });
   const [err, setErr] = useState(''), [net, setNet] = useState(false), [busy, setBusy] = useState(false);
   const load = () => { setNet(false); hwGet(code).then(setH).catch(() => setNet(true)); };
-  useEffect(() => { document.title = L('Үй тапсырмасы · Сабақтас', 'Домашнее задание · Сабақтас'); load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { document.title = L('Үй тапсырмасы · SABAQTAS', 'Домашнее задание · SABAQTAS'); load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = (i: number, o: string) => { const n = { ...ans, [i]: o }; setAns(n); try { localStorage.setItem('fs-hw-draft-' + code, JSON.stringify(n)); } catch { /* */ } };
   const left = h ? h.questions.filter((_, i) => !ans[i]).length : 0;
   const submit = async (e: FormEvent) => {
@@ -34,7 +34,7 @@ export default function Homework() {
   };
   return (
     <div className="join">
-      <header className="join__top"><Mark /><span>Сабақтас</span><LangSwitch className="lswitch--join" /></header>
+      <header className="join__top"><Mark /><span>SABAQTAS</span><LangSwitch className="lswitch--join" /></header>
       <main className="join__main hw">
         {net ? <div className="join__card join__wait"><h2>{L('Интернет жоқ', 'Нет интернета')}</h2><button className="btn btn--primary" type="button" onClick={load}>{L('Қайталау', 'Повторить')}</button></div>
           : h === undefined ? <div className="join__card join__wait"><div className="join__spin" /></div>

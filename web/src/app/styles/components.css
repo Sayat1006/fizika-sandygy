@@ -23,7 +23,7 @@
 .nav__who { font-size: 13px; color: var(--fg-2); max-width: 30vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 600px) { .nav__who, .nav__hide-sm { display: none; } .nav__right { gap: var(--s-3); } }
 
-.brand { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); font: 600 16px var(--font-display); letter-spacing: -0.01em; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); font: 600 16px var(--font-display); letter-spacing: .015em; white-space: nowrap; }
 .brand:hover { text-decoration: none; }
 .brand svg { width: 22px; height: 22px; transition: transform var(--d-3) var(--out); }
 .brand:hover svg { transform: rotate(-8deg); }

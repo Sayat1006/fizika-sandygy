@@ -135,7 +135,7 @@ export async function lessonDeck(v: string, n: number): Promise<import('../deck/
   } catch { return null; }
 }
 
-/* ───────── Сабақтас ЖИ (api/ai.js) ───────── */
+/* ───────── SABAQTAS ЖИ (api/ai.js) ───────── */
 export interface AiMsg { role: 'user' | 'assistant'; content: string }
 /** ЖИ-ге контекст ретінде берілетін сабақ (кабинетте таңдалған немесе тақтада ашық) */
 export interface AiLesson { v: string; n: number; topic: string; bolim?: string }

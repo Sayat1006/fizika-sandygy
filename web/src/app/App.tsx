@@ -22,7 +22,7 @@ const Toqta = lazy(() => import('./pages/Toqta'));
 const El = lazy(() => import('./el/El'));
 const School = lazy(() => import('./pages/School'));
 
-const titles = (): Record<string, string> => ({ '/': 'Сабақтас', '/app': L('Кабинет · Сабақтас', 'Кабинет · Сабақтас'), '/samples': L('Тегін үлгілер · Сабақтас', 'Бесплатные образцы · Сабақтас'), '/admin': L('Әкімші · Сабақтас', 'Админ · Сабақтас') });
+const titles = (): Record<string, string> => ({ '/': 'SABAQTAS', '/app': L('Кабинет · SABAQTAS', 'Кабинет · SABAQTAS'), '/samples': L('Тегін үлгілер · SABAQTAS', 'Бесплатные образцы · SABAQTAS'), '/admin': L('Әкімші · SABAQTAS', 'Админ · SABAQTAS') });
 
 function Titles() {
   const { pathname } = useLocation();

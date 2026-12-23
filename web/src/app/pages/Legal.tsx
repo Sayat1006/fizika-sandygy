@@ -15,7 +15,7 @@ const TITLE = { oferta: ['Жария оферта', 'Публичная офер
 
 /** /oferta, /privacy */
 export default function Legal({ doc }: { doc: keyof typeof DOCS }) {
-  useEffect(() => { document.title = `${L(TITLE[doc][0], TITLE[doc][1])} · Сабақтас`; scrollTo(0, 0); }, [doc]);
+  useEffect(() => { document.title = `${L(TITLE[doc][0], TITLE[doc][1])} · SABAQTAS`; scrollTo(0, 0); }, [doc]);
   return (
     <div className="shell">
       <Nav />

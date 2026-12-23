@@ -40,7 +40,7 @@ export function AdminFree({ users }: { users: number }) {
     if (error) { setBusy(false); return toast('Ашылмады: ' + error.message); }
     if (notice) {
       const cls = all ? 'барлық сыныптың' : sel.join(', ') + '-сыныптың';
-      const body = `${dmy(starts)}–${dmy(ends)} аралығында ${cls} ҚМЖ, презентация, жұмыс парағы, интерактивті тақта және Сабақтас ЖИ тегін ашық.` +
+      const body = `${dmy(starts)}–${dmy(ends)} аралығында ${cls} ҚМЖ, презентация, жұмыс парағы, интерактивті тақта және SABAQTAS ЖИ тегін ашық.` +
         (lim != null ? ` Осы кезеңде ${lim} файл жүктеуге болады.` : '') + (note.trim() ? ` ${note.trim()}` : '');
       const r = await sb.from('announcements').insert({ kind: 'sale', title: 'Тегін кезең басталды!', body,
         starts_at: new Date(starts + 'T00:00:00+05:00').toISOString(), ends_at: new Date(ends + 'T23:59:59+05:00').toISOString(), active: true });

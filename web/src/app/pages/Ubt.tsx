@@ -13,7 +13,7 @@ export default function Ubt() {
   const [sp, set] = useSearchParams();
   const t = +(sp.get('t') || 0), v = +(sp.get('v') || 0), c = (sp.get('c') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const go = (o?: Record<string, string>) => { set(o || {}); scrollTo(0, 0); };
-  useEffect(() => { document.title = L('ҰБТ физика · Сабақтас', 'ЕНТ физика · Сабақтас'); }, []);
+  useEffect(() => { document.title = L('ҰБТ физика · SABAQTAS', 'ЕНТ физика · SABAQTAS'); }, []);
   if (c) return <Task key={c} code={c} onTopic={(n) => go({ t: String(n) })} onHome={() => go()} />;
   if (t >= 1 && t <= TOPICS.length) return <Practice key={t} t={t} onHome={() => go()} />;
   if (v >= 1 && v <= 20) { const short = sp.get('q') === '1'; return <Exam key={`${v}${short}`} v={v} short={short} onTopic={(n) => go({ t: String(n) })} onHome={() => go()} />; }

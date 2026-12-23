@@ -11,11 +11,11 @@ export default function Join() {
   const [code, setCode] = useState(() => (new URLSearchParams(location.search).get('c') || '').replace(/\D/g, '').slice(0, 6));
   const [me, setMe] = useState<Me | null>(() => (code.length === 6 ? loadMe(code) : null));
   const [title, setTitle] = useState('');
-  useEffect(() => { document.title = L('Сабаққа қосылу · Сабақтас', 'Подключиться к уроку · Сабақтас'); }, []);
+  useEffect(() => { document.title = L('Сабаққа қосылу · SABAQTAS', 'Подключиться к уроку · SABAQTAS'); }, []);
   const leave = useCallback(() => { forgetMe(code); setMe(null); }, [code]);
   return (
     <div className="join">
-      <header className="join__top"><Mark /><span>Сабақтас</span>{me ? <b>{me.name}</b> : <LangSwitch className="lswitch--join" />}</header>
+      <header className="join__top"><Mark /><span>SABAQTAS</span>{me ? <b>{me.name}</b> : <LangSwitch className="lswitch--join" />}</header>
       <main className="join__main">
         {me ? <Room code={code} me={me} title={title} onLeave={leave} />
           : <Enter code={code} setCode={setCode} onJoined={(m, t) => { saveMe(code, m); setMe(m); setTitle(t); }} />}

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-// Пішіндер мен морф шейдері «Сабақтас» басты бетімен ортақ — бір файлдан алынады.
+// Пішіндер мен морф шейдері «SABAQTAS» басты бетімен ортақ — бір файлдан алынады.
 import '../../shared/morph.js';
 
 interface Morph {

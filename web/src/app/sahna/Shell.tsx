@@ -40,7 +40,7 @@ export default function Shell<A>({ make, steps, names, i, onI, embedded, lesson 
   return (
     <div className={`sx sx--${S.cam}${embedded ? ' sx--in' : ''}`} ref={host}>
       <canvas ref={cv} aria-hidden /><div className="sx-veil" ref={veil} /><div className="sx-shade" />
-      {!embedded && <header className="sx-top"><Link to="/" aria-label={L('Сабақтас — басты бет', 'Сабақтас — главная')}><Mark /><span>Сабақтас</span></Link><button type="button" onClick={full}>{L('Толық экран', 'Полный экран')}</button></header>}
+      {!embedded && <header className="sx-top"><Link to="/" aria-label={L('SABAQTAS — басты бет', 'SABAQTAS — главная')}><Mark /><span>SABAQTAS</span></Link><button type="button" onClick={full}>{L('Толық экран', 'Полный экран')}</button></header>}
       {e && <Ctx.Provider value={e as Engine<unknown>}><S.View key={n} api={e.api} lesson={lesson} next={() => onI(Math.min(steps.length - 1, n + 1))} /></Ctx.Provider>}
       {poor && <p className="sx-poor" role="status">{embedded ? L('Бұл тақтада сахна баяу жүреді. Төменгі панельден «Слайд» таңдауға болады.', 'На этой доске сцена идёт медленно. Внизу можно выбрать «Слайды».') : L('Бұл құрылғыда сахна баяу жүреді.', 'На этом устройстве сцена идёт медленно.')}<button type="button" onClick={() => setPoor(false)}>{L('Жабу', 'Закрыть')}</button></p>}
       {!embedded && <nav className="sx-nav" aria-label={L('Сабақ қадамдары', 'Шаги урока')}>

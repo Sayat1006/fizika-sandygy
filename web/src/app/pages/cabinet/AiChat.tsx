@@ -39,7 +39,7 @@ const clean = (s: string) => s.replace(/\*\*/g, '').replace(/^#+\s*/gm, '');
 const load = (k: string): AiMsg[] => { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a.slice(-MAX_KEEP) : []; } catch { return []; } };
 const fileName = (q: string) => `${L('ЖИ', 'ИИ')} — ${q.replace(/[\\/:*?"<>|\n\r]+/g, ' ').trim().slice(0, 50) || L('жауап', 'ответ')}.docx`;
 
-/** Сабақтас ЖИ: жанынан ашылатын чат.
+/** SABAQTAS ЖИ: жанынан ашылатын чат.
  *  cabinet — оң жақ төменгі бұрыштағы дөңгелек батырма; board — тақтаның құралдар жолағындағы батырма.
  *  Жауап ағынмен (әріп-әріппен) шығады; әр жауапты көшіруге немесе Word файл етіп жүктеуге болады.
  *  Әңгіме осы құрылғыда сақталады (localStorage, мұғалім бойынша). */
@@ -108,22 +108,22 @@ export default function AiChat({ uid, lesson, variant = 'cabinet' }: { uid: stri
   };
   const copy = async (t: string) => { try { await navigator.clipboard.writeText(t); toast(L('Көшірілді', 'Скопировано')); } catch { toast(L('Көшіру мүмкін болмады', 'Не удалось скопировать')); } };
   const word = async (i: number) => {
-    const ask = [...msgs.slice(0, i)].reverse().find((m) => m.role === 'user')?.content || L('Сабақтас ЖИ', 'Сабақтас ИИ');
+    const ask = [...msgs.slice(0, i)].reverse().find((m) => m.role === 'user')?.content || L('SABAQTAS ЖИ', 'SABAQTAS ИИ');
     try { saveBlob(await makeDocx(ask, msgs[i].content), fileName(ask)); toast(L('Word файлы жүктелді', 'Файл Word скачан')); } catch { toast(L('Файл жасалмады', 'Не удалось создать файл')); }
   };
   const reset = () => { stop.current?.abort(); setMsgs([]); setQ(''); input.current?.focus(); };
 
   const trigger = variant === 'board'
-    ? <button type="button" className="bd-tb bd-ai" aria-pressed={open} onClick={() => setOpen(!open)} aria-controls="aic" aria-label={L('Сабақтас ЖИ', 'Сабақтас ИИ')} title={L('Сабақтас ЖИ', 'Сабақтас ИИ')}><IcAi /><span>{L('ЖИ', 'ИИ')}</span></button>
-    : <button type="button" className={`aic-fab${open ? ' is-open' : ''}${away ? ' is-away' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="aic" aria-label={open ? L('ЖИ-көмекшіні жабу', 'Закрыть ИИ-помощника') : L('ЖИ-көмекшіні ашу', 'Открыть ИИ-помощника')} title={L('Сабақтас ЖИ', 'Сабақтас ИИ')}><IcAi /></button>;
+    ? <button type="button" className="bd-tb bd-ai" aria-pressed={open} onClick={() => setOpen(!open)} aria-controls="aic" aria-label={L('SABAQTAS ЖИ', 'SABAQTAS ИИ')} title={L('SABAQTAS ЖИ', 'SABAQTAS ИИ')}><IcAi /><span>{L('ЖИ', 'ИИ')}</span></button>
+    : <button type="button" className={`aic-fab${open ? ' is-open' : ''}${away ? ' is-away' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="aic" aria-label={open ? L('ЖИ-көмекшіні жабу', 'Закрыть ИИ-помощника') : L('ЖИ-көмекшіні ашу', 'Открыть ИИ-помощника')} title={L('SABAQTAS ЖИ', 'SABAQTAS ИИ')}><IcAi /></button>;
 
   return (
     <>
       {trigger}
-      <section id="aic" className={`aic aic--${variant}${open ? ' is-open' : ''}`} aria-label={L('Сабақтас ЖИ', 'Сабақтас ИИ')} aria-hidden={!open} inert={!open ? true : undefined}>
+      <section id="aic" className={`aic aic--${variant}${open ? ' is-open' : ''}`} aria-label={L('SABAQTAS ЖИ', 'SABAQTAS ИИ')} aria-hidden={!open} inert={!open ? true : undefined}>
         <header className="aic__head">
           <span className="aic__logo"><IcAi /></span>
-          <div className="aic__ttl"><b>{L('Сабақтас ЖИ', 'Сабақтас ИИ')}</b><small>{L('Мұғалімнің көмекшісі', 'Помощник учителя')}</small></div>
+          <div className="aic__ttl"><b>{L('SABAQTAS ЖИ', 'SABAQTAS ИИ')}</b><small>{L('Мұғалімнің көмекшісі', 'Помощник учителя')}</small></div>
           {!!msgs.length && <button type="button" className="aic__new" onClick={reset}>{L('Жаңа чат', 'Новый чат')}</button>}
           <button type="button" className="aic__x" onClick={() => setOpen(false)} aria-label={L('Жабу', 'Закрыть')}><IcClose /></button>
         </header>

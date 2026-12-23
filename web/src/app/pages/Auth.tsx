@@ -40,7 +40,7 @@ function Login({ login, setLogin, known }: { login: string; setLogin: (v: string
     if (error) setMsg({ kind: 'err', text: authError(error) });
   };
   const forgot = () => {
-    const t = L(`Сәлеметсіз бе! Сабақтас кабинетінің құпиясөзін ұмытып қалдым. Email: ${login.trim()}`, `Здравствуйте! Я забыл(а) пароль от кабинета Сабақтас. Email: ${login.trim()}`);
+    const t = L(`Сәлеметсіз бе! SABAQTAS кабинетінің құпиясөзін ұмытып қалдым. Email: ${login.trim()}`, `Здравствуйте! Я забыл(а) пароль от кабинета SABAQTAS. Email: ${login.trim()}`);
     setMsg({ kind: 'ok', text: <>{L('Жаңа құпиясөз алу үшін WhatsApp-қа жазыңыз:', 'Чтобы получить новый пароль, напишите в WhatsApp:')} <a href={`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t)}`} target="_blank" rel="noopener">{CONFIG.whatsappShow}</a></> });
   };
   return (

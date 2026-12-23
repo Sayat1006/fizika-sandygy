@@ -9,7 +9,7 @@ import { setLang, useLang } from '../lib/i18n';
 import { L } from '../lib/i18n';
 
 export function Brand() {
-  return <Link className="brand" to="/"><Mark />Сабақтас</Link>;
+  return <Link className="brand" to="/"><Mark />SABAQTAS</Link>;
 }
 
 /** Жоғарғы жолақ: сол жақта белгі, оң жақта беттің өз әрекеттері */
@@ -90,7 +90,7 @@ export function Footer({ children }: { children?: ReactNode }) {
   return (
     <footer className="footer">
       <div className="container footer__in">
-        <span>© 2026 Сабақтас</span>
+        <span>© 2026 SABAQTAS</span>
         <nav>
           {children}
           <Link to="/ubt">{L('ҰБТ', 'ЕНТ')}</Link>

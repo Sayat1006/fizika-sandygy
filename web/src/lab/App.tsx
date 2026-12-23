@@ -49,7 +49,7 @@ export function Shell() {
       <a className="skip" href="#main">Негізгі мазмұнға өту</a>
       <header className="topbar no-print">
         <div className="brand">
-          <a href="/" aria-label="Сабақтас — басты бет"><svg viewBox="118 117.5 390 390" aria-hidden><path d="M495 244 L313 155 L131 244 L131 277 L313 370 L313 345 L153 262 L313 183 L495 272 Z M131 381 L313 470 L495 381 L495 348 L313 255 L313 280 L473 363 L313 442 L131 353 Z" fill="currentColor" /></svg><span>Сабақтас</span></a>
+          <a href="/" aria-label="SABAQTAS — басты бет"><svg viewBox="118 117.5 390 390" aria-hidden><path d="M495 244 L313 155 L131 244 L131 277 L313 370 L313 345 L153 262 L313 183 L495 272 Z M131 381 L313 470 L495 381 L495 348 L313 255 L313 280 L473 363 L313 442 L131 353 Z" fill="currentColor" /></svg><span>SABAQTAS</span></a>
           <NavLink to="/" end>{t('brand')}</NavLink>
         </div>
         <nav className="mainnav" aria-label="Негізгі навигация">
@@ -90,7 +90,7 @@ export function Shell() {
         </Suspense>
       </main>
       <footer className="site-footer no-print">
-        <span>© Сабақтас · {t('brand')} <NavLink to="/labs">{t('nav.labs')}</NavLink> <NavLink to="/results">{t('nav.results')}</NavLink> <NavLink to="/guide">{t('nav.guide')}</NavLink></span>
+        <span>© SABAQTAS · {t('brand')} <NavLink to="/labs">{t('nav.labs')}</NavLink> <NavLink to="/results">{t('nav.results')}</NavLink> <NavLink to="/guide">{t('nav.guide')}</NavLink></span>
         <span>Жергілікті демо режим: деректер осы құрылғыда сақталады.</span>
       </footer>
     </>

@@ -10,7 +10,7 @@ export default function Remote() {
   const { status, st, seen, send } = useRemotePhone();
   const [scan, setScan] = useState(false);
   const [, tick] = useState(0);
-  useEffect(() => { document.title = L('Пульт · Сабақтас', 'Пульт · Сабақтас'); }, []);
+  useEffect(() => { document.title = L('Пульт · SABAQTAS', 'Пульт · SABAQTAS'); }, []);
   // экран сөнбесін
   useEffect(() => {
     let lock: { release: () => Promise<void> } | null = null, off = false;
@@ -24,7 +24,7 @@ export default function Remote() {
   useEffect(() => { if (!st?.show || st.show.reveal) setScan(false); }, [st?.show?.id, st?.show?.reveal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (status !== 'on' || !st) return (
-    <div className="join"><header className="join__top"><Mark /><span>Сабақтас</span></header><main className="join__main"><div className="join__card join__wait">
+    <div className="join"><header className="join__top"><Mark /><span>SABAQTAS</span></header><main className="join__main"><div className="join__card join__wait">
       {status === 'pair' ? <><div className="join__spin" /><p>{L('Тақтаға қосылып жатыр…', 'Подключение к доске…')}</p></> : <>
         <h2>{status === 'taken' ? L('Бұл код жарамсыз', 'Этот код не подходит') : status === 'bye' ? L('Тақта ажыратылды', 'Доска отключена') : L('Мұғалімнің пульті', 'Пульт учителя')}</h2>
         <p className="t-muted">{L('Тақтаның төменгі жолағынан «Тағы» → «Телефонды пульт ету» таңдап, жаңа кодты түсіріңіз.', 'На нижней панели доски выберите «Ещё» → «Телефон как пульт» и отсканируйте новый код.')}</p></>}

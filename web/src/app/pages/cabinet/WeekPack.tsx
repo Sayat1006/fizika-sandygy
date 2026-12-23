@@ -38,7 +38,7 @@ export default function WeekPack({ lessons }: { lessons: Lesson[] }) {
         done.push(`${l.v}|${l.n}|${k}`);
       } catch (e) { err = (e as Error).message; break; }
     }
-    if (out.length) saveBlob(zip(out), L(`Сабақтас_${dm(w.today)}-${dm(w.to)}.zip`, `Sabaqtas_${dm(w.today)}-${dm(w.to)}.zip`));
+    if (out.length) saveBlob(zip(out), L(`SABAQTAS_${dm(w.today)}-${dm(w.to)}.zip`, `Sabaqtas_${dm(w.today)}-${dm(w.to)}.zip`));
     done.forEach(markGot); setAt(null);
     if (err) toast(out.length ? L(`${out.length} файл архивте. Қалғаны жүктелмеді: ${err}`, `В архиве файлов: ${out.length}. Остальные не скачаны: ${err}`) : err);
     else if (out.length) toast(L(`Дайын: ${out.length} файл бір архивте`, `Готово: файлов в архиве — ${out.length}`));

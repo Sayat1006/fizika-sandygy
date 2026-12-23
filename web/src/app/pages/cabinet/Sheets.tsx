@@ -112,8 +112,8 @@ export function SubscribeSheet({ open, onClose, preset }: { open: boolean; onClo
   const status = { pending: ['warn', L('Төлем күтілуде', 'Ожидает оплаты')], approved: ['ok', L('Расталды', 'Подтверждено')], rejected: ['err', L('Қабылданбады', 'Отклонено')] } as const;
   const term = (p: 'month' | 'year') => (p === 'month' ? L('1 ай', '1 месяц') : L('1 жыл', '1 год'));
   const gname = (gs: number[]) => L(`${gs.join(', ')}-сынып`, `${gs.join(', ')} кл.`);
-  const waText = pay && L(`Сәлеметсіз бе! Сабақтас, өтінім №${pay.id.slice(0, 8).toUpperCase()}: ${pay.grades.join(', ')}-сынып, ${pay.plan === 'month' ? '1 ай' : '1 жыл'}, ${money(pay.amount)}. Аты-жөні: ${profile?.full_name}. Email: ${session?.user.email}. Төлем чегін қоса жіберемін.`,
-    `Здравствуйте! Сабақтас, заявка №${pay.id.slice(0, 8).toUpperCase()}: ${pay.grades.join(', ')} кл., ${pay.plan === 'month' ? '1 месяц' : '1 год'}, ${money(pay.amount)}. ФИО: ${profile?.full_name}. Email: ${session?.user.email}. Прикладываю чек об оплате.`);
+  const waText = pay && L(`Сәлеметсіз бе! SABAQTAS, өтінім №${pay.id.slice(0, 8).toUpperCase()}: ${pay.grades.join(', ')}-сынып, ${pay.plan === 'month' ? '1 ай' : '1 жыл'}, ${money(pay.amount)}. Аты-жөні: ${profile?.full_name}. Email: ${session?.user.email}. Төлем чегін қоса жіберемін.`,
+    `Здравствуйте! SABAQTAS, заявка №${pay.id.slice(0, 8).toUpperCase()}: ${pay.grades.join(', ')} кл., ${pay.plan === 'month' ? '1 месяц' : '1 год'}, ${money(pay.amount)}. ФИО: ${profile?.full_name}. Email: ${session?.user.email}. Прикладываю чек об оплате.`);
 
   return (
     <Sheet open={open} onClose={onClose} title={L('Жазылым', 'Подписка')}>
@@ -318,7 +318,7 @@ export function ReviewSheet({ open, onClose }: { open: boolean; onClose: () => v
     setBusy(false);
   };
   return (
-    <Sheet open={open} onClose={onClose} title={L('Пікір қалдыру', 'Оставить отзыв')} sub={L('Сабақтас сабағыңызға көмектесті ме? Әріптестеріңізге айтыңыз.', 'Сабақтас помог на уроке? Расскажите коллегам.')}>
+    <Sheet open={open} onClose={onClose} title={L('Пікір қалдыру', 'Оставить отзыв')} sub={L('SABAQTAS сабағыңызға көмектесті ме? Әріптестеріңізге айтыңыз.', 'SABAQTAS помог на уроке? Расскажите коллегам.')}>
       {mine === undefined ? <div className="sheet__body"><div className="skel" style={{ height: 160 }} /></div>
         : mine ? (
           <div className="sheet__body">

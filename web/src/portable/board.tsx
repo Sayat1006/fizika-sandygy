@@ -17,6 +17,6 @@ if (data?.lang) setLang(data.lang); // флешкаға жазған мұғал�
 const root = createRoot(document.getElementById('root')!);
 if (!data) root.render(<div className="bd bd--msg"><div className="bd-msg"><b>{L('Сабақ файлдары табылмады', 'Файлы урока не найдены')}</b><span>{L('«files» папкасы «Сабақты ашу.html» файлымен бір жерде тұруы керек.', 'Папка «files» должна лежать рядом с файлом «Открыть урок.html».')}</span></div></div>);
 else {
-  document.title = `${data.lesson.topic} · Сабақтас`;
+  document.title = `${data.lesson.topic} · SABAQTAS`;
   root.render(<StrictMode><BoardView data={data} back={<span className="bd-ib bd-usb" title={L('Флешкадан ашылған сабақ', 'Урок открыт с флешки')} aria-hidden>{USB}</span>} /></StrictMode>);
 }

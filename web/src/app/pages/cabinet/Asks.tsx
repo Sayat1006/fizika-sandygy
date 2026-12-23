@@ -13,7 +13,7 @@ export function ReviewAsk({ onOpen }: { onOpen: () => void }) {
   return (
     <div className="strip__row" aria-label={L('Пікір', 'Отзыв')}>
       <span className="strip__k">{L('Пікір', 'Отзыв')}</span>
-      <span className="strip__t">{L('Сабақтас көмектесті ме? Әріптестеріңізге айтыңыз', 'Сабақтас помог? Расскажите коллегам')}</span>
+      <span className="strip__t">{L('SABAQTAS көмектесті ме? Әріптестеріңізге айтыңыз', 'SABAQTAS помог? Расскажите коллегам')}</span>
       <button type="button" className="link" onClick={() => { close(); onOpen(); }}>{L('Пікір қалдыру', 'Оставить отзыв')}</button>
       <button type="button" className="strip__x" onClick={close} aria-label={L('Жасыру', 'Скрыть')}><IcClose /></button>
     </div>
