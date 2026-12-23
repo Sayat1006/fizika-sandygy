@@ -1,0 +1,19 @@
+.film-btn { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 28%, transparent); padding: 0 22px 0 18px; }
+.film-btn:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.film-btn svg { width: 20px; height: 20px; }
+.film-btn span { color: var(--fg-2); font-weight: 500; }
+.film { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: #fff; overflow: hidden; }
+.film[open] { display: grid; place-items: center; }
+.film::backdrop { background: rgba(8, 8, 10, 0.92); }
+.film__box { position: relative; width: min(1180px, calc(100vw - 48px), calc((100dvh - 128px) * 16 / 9)); }
+.film video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 14px; }
+.film__x { position: absolute; right: 0; top: -56px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.16); color: #fff; cursor: pointer; }
+.film__x:hover { background: rgba(255, 255, 255, 0.28); }
+.film__x svg { width: 22px; height: 22px; }
+.film__end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 16px; border-radius: 14px; background: rgba(8, 8, 10, 0.82); text-align: center; }
+.film__end p { margin: 0; font: 700 clamp(20px, 2.6vw, 34px)/1.2 var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+.film__end div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.film__again { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.film__again:hover { background: rgba(255, 255, 255, 0.28); }
+@media (max-width: 700px) { .film__box { width: 100vw; } .film video, .film__end { border-radius: 0; } .film__x { right: 12px; } .film__end { gap: 12px; } .film__end .btn { --h: 44px; padding: 0 18px; font-size: 15px; } }
+@media (max-height: 480px) { .film__box { width: min(100vw, calc(100dvh * 16 / 9)); } .film__x { top: 8px; right: 8px; z-index: 1; background: rgba(0, 0, 0, 0.55); } }

@@ -6,6 +6,7 @@ import { findRow, range, rowNow, separateSum, usePrices, type PriceRow } from '.
 import HeroBoard from '../ui/HeroBoard';
 import Showcase from '../ui/Showcase';
 import InClass from '../ui/InClass';
+import Film from '../ui/Film';
 import { publicReviews, type Review } from '../lib/reviews';
 import { useAccount } from '../lib/account';
 import { useLang } from '../lib/i18n';
@@ -105,6 +106,7 @@ export default function Landing() {
             <p className="t-sub lp-hero__sub rise rise-2">{t.sub}</p>
             <div className="lp-hero__cta rise rise-3">
               <Link className="btn btn--lg btn--primary" to="/app?signup">{t.signup}</Link>
+              <Film lang={lang} cta={t.signup} to="/app?signup" />
               <Link className="link link--more" to="/samples">{t.samples}</Link>
             </div>
             <p className="lp-trust rise rise-4">{t.trust}</p>
