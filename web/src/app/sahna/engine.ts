@@ -26,7 +26,7 @@ export class Engine<A> {
   private world = ''; private legs: { w: string; a: [THREE.Vector3, THREE.Vector3]; b: [THREE.Vector3, THREE.Vector3]; d: number }[] = []; private lt = 0;
   private pos = new THREE.Vector3(); private at = new THREE.Vector3(); private shift = 0; private down = 0; private shot!: Shot;
   private f: Fx = {}; private settle = 0;
-  private labels = new Map<string, HTMLElement>(); private raf = 0; private last = 0; private t = 0; private pace = new Pace(recall()); private dpr = 1; private frames = 0; /** ең жеңіл деңгейде де баяу жүріп тұр */ onPoor?: () => void; private portrait = false;
+  private labels = new Map<string, HTMLElement>(); private raf = 0; private last = 0; private t = 0; private rate = 1; private want = 1; /** сахнаның өз уақыты */ wt = 0; /** сахна уақытының жүрісі: 0 — бәрі қатып қалады, камера ғана жүреді */ flow(x: number, now = false) { this.want = x; if (now) this.rate = x; } private pace = new Pace(recall()); private dpr = 1; private frames = 0; /** ең жеңіл деңгейде де баяу жүріп тұр */ onPoor?: () => void; private portrait = false;
   private subs = new Set<() => void>(); /** әр кадрда шақырылады; қайтарғаны — тоқтату */ each(f: () => void) { this.subs.add(f); return () => { this.subs.delete(f); }; } private ro: ResizeObserver; private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor(make: () => Stage<A>, private host: HTMLElement, canvas: HTMLCanvasElement, private veil: HTMLElement) {
@@ -83,7 +83,7 @@ export class Engine<A> {
     const m = this.calm ? 0 : this.pos.distanceTo(this.at) * 0.012; this.cam.position.copy(this.pos); this.cam.position.x += Math.sin(this.t * 0.32) * m; this.cam.position.y += Math.sin(this.t * 0.24 + 1) * m * 0.6; this.cam.lookAt(this.at);
     const w = this.host.clientWidth, h = this.host.clientHeight; if (this.portrait) this.cam.setViewOffset(w, h, 0, h * 0.17, w, h); else this.cam.setViewOffset(w, h, -this.shift * w, -this.down * h, w, h);
     this.cam.updateMatrixWorld();
-    const W = this.worlds[this.world], sc = this.scenes[this.world]; W.update(this.t, dt, this.f, this.cam);
+    const W = this.worlds[this.world], sc = this.scenes[this.world]; this.rate += (this.want - this.rate) * Math.min(1, dt * 7); const wd = dt * this.rate; this.wt += wd; W.update(this.wt, wd, this.f, this.cam);
     // көлеңке: қозғалатын заты жоқ әлемде тек сахна ашылғанда және камера жеткенде есептеледі, әлсіз тақтаға жеңіл
     this.settle = this.legs.length ? 3 : Math.max(0, this.settle - 1); this.r.shadowMap.needsUpdate = (W.shadows === 'live' && (this.frames++ % LEVELS[this.pace.lv].sh === 0 || this.legs.length > 0)) || (W.shadows === 'once' && (this.t < 0.5 || (this.settle > 0 && (this.lt > 0.9 || !this.legs.length))));
     this.pass.scene = sc; this.comp.render(dt);

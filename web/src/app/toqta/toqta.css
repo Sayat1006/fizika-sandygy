@@ -18,3 +18,7 @@
 @media (max-aspect-ratio: 95/100) { .tq-hint { display: none; } }
 .sx-pin.sx-pin--tq-v > div { bottom: auto; top: 30px; } .sx-pin--tq-v::before { bottom: auto; top: 2px; }
 .sx-pin.sx-pin--tq-v > div, .sx-pin.sx-pin--tq-v6 > div { padding: 3px 10px; border-radius: 9px; background: rgba(8, 14, 34, 0.86); text-shadow: none; } .sx-pin.sx-pin--tq-v6 > div { bottom: 30px; transform: translateX(-10%); }
+.tq-row { gap: 12px; flex-wrap: wrap; }
+.sx-text.tq-text:has(.tq-opts) h1 { font-size: clamp(28px, 3.1vw, 68px); }
+.tq .sx-poor { left: auto; right: 24px; transform: none; max-width: 46vw; }
+@media (max-aspect-ratio: 95/100) { .tq .sx-poor { left: 12px; right: 12px; max-width: none; width: auto; } }

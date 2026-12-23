@@ -1,7 +1,7 @@
 import { createElement, lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
 /* «Тірі сахналар» тізімі. Мұнда three.js жоқ: тізімді кабинет те, тақта да жеңіл оқиды, сахнаның өзі ашылғанда ғана жүктеледі. */
-export interface SceneProps { i: number; onI: (i: number) => void; /** тақтаның ішінде: логотип пен қадам жолағын тақта көрсетеді */ embedded?: boolean; /** осы сабақтың тақырып жолы мен үй тапсырмасы (бір сахна бірнеше сабақта қолданылады) */ lesson?: Lesson }
+export interface SceneProps { i: number; onI: (i: number) => void; /** тақтаның ішінде: логотип пен қадам жолағын тақта көрсетеді */ embedded?: boolean; /** тақтада: слайдқа қайту */ onExit?: () => void; /** осы сабақтың тақырып жолы мен үй тапсырмасы (бір сахна бірнеше сабақта қолданылады) */ lesson?: Lesson }
 export interface Lesson { sub: [string, string]; home: [string, string][] }
 export interface SceneInfo {
   /** қадам атаулары: [қазақша, орысша] */ steps: [string, string][];
@@ -62,7 +62,8 @@ export const SCENES: Record<string, SceneInfo> = {
   },
 };
 /** Дайын сахнаны жоғары сыныптың сол тақырыптағы сабағына қосу: тақырып жолы, сұрақтары мен үй тапсырмасы сол сабақтікі */
-const also = (key: string, from: string, load: () => Promise<Mod>, ask: Record<number, number>, sub: [string, string], home: [string, string][]) => { const g = parseInt(key, 10); SCENES[key] = { steps: SCENES[from].steps, ask, View: of(load, { sub: [`${g}-сынып · ${sub[0]}`, `${g} класс · ${sub[1]}`], home }) }; };
+/** қосымша сабақ → сахнасы алынған сабақ */ export const BASE: Record<string, string> = {};
+const also = (key: string, from: string, load: () => Promise<Mod>, ask: Record<number, number>, sub: [string, string], home: [string, string][]) => { const g = parseInt(key, 10); BASE[key] = from; SCENES[key] = { steps: SCENES[from].steps, ask, View: of(load, { sub: [`${g}-сынып · ${sub[0]}`, `${g} класс · ${sub[1]}`], home }) }; };
 also('11-zhmb-3:52', '8:58', () => import('./refr/Refraction'), { 1: 11, 2: 10, 3: 15 }, ['Жарықтың сыну заңы', 'Закон преломления света'], [['§26; 3 есеп.', '§26; 3 задачи.'], ['Стақандағы тиын тәжірибесі.', 'Опыт с монетой в стакане.'], ['Сағым мен атмосфералық рефракция.', 'Мираж и атмосферная рефракция.']]);
 also('11-kgb-2:30', '8:58', () => import('./refr/Refraction'), { 1: 10, 2: 11 }, ['Жарықтың сынуы', 'Преломление света'], [['§28; 3 есеп.', '§28; 3 задачи.'], ['Екі лупамен «телескоп» жасау.', 'Сделать «телескоп» из двух луп.'], ['Антони ван Левенгук туралы.', 'Об Антони ван Левенгуке.']]);
 also('11-kgb-1:14', '8:58', () => import('./refr/Refraction'), { 1: 17, 2: 13, 8: 12 }, ['Геометриялық оптика заңдары', 'Законы геометрической оптики'], [['Жұмыс есебі.', 'Отчёт о работе.'], ['Судың n-ін смартфон суреттері арқылы бағалау.', 'Оценить n воды по фотографиям со смартфона.'], ['Рефрактометрлер туралы.', 'О рефрактометрах.']]);

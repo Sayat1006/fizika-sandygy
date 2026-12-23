@@ -17,7 +17,7 @@ import type { SceneInfo } from '../../sahna/scenes';
    Слайд / жұмыс парағы / ақ тақта / 3D тәжірибе, қалам қабаты, сабақ кезеңдері мен уақыт, кездейсоқ оқушы, таймер.
    Деректер сырттан келеді: сайтта — pages/Board.tsx (API), флешкада — src/portable (data.js). */
 
-type Src = 'scene' | 'mission' | 'pres' | 'ws' | 'board' | 'lab' | 'video';
+type Src = 'scene' | 'mission' | 'toqta' | 'pres' | 'ws' | 'board' | 'lab' | 'video';
 type Tool = 'hand' | 'pen' | 'hl' | 'erase';
 interface Stroke { t: Tool; c: string; w: number; p: [number, number][] }
 
@@ -35,7 +35,8 @@ export interface BoardData {
   /** «Тірі сахна»: осы сабақтың 3D сахнасы (бар болса және құрылғы көтерсе) */
   scene?: SceneInfo | null;
   /** «Миссия-сабақ» */ mission?: SceneInfo | null;
-  /** тақта бірден сахнадан не миссиядан ашылсын */ first?: 'scene' | 'mission';
+  /** «Тоқта! Не болады?» — сабақ басындағы болжам */ toqta?: SceneInfo | null;
+  /** тақта бірден осылардың бірінен ашылсын */ first?: 'scene' | 'mission' | 'toqta';
 }
 export interface LiveProps { open: boolean; onClose: () => void; deck: DeckData | null; at: number; onNames: (n: string[]) => void; big: boolean; setBig: (b: boolean) => void }
 
@@ -53,9 +54,9 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
   const [src, setSrc] = useState<Src>(data.first && data[data.first] ? data.first : pages.pres.length ? 'pres' : 'board');
 
   const [vidAt, setVidAt] = useState(0);
-  const [idx, setIdx] = useState({ pres: 0, ws: 0, scene: 0, mission: 0 });
+  const [idx, setIdx] = useState({ pres: 0, ws: 0, scene: 0, mission: 0, toqta: 0 });
   // сахна мен миссия тақтада бірдей жүреді: қадамдары, қаламы, пульті ортақ
-  const scene = src === 'mission' ? mission : data.scene, SceneView = scene?.View, sk = src === 'mission' ? 'mission' : 'scene';
+  const sk = src === 'mission' || src === 'toqta' ? src : 'scene', scene = data[sk], SceneView = scene?.View;
   const [tool, setToolS] = useState<Tool>('hand');
   const [color, setColor] = useState('#111111');
   const [notes, setNotes] = useState(false);
@@ -75,7 +76,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
 
   /* ───────── беттер ───────── */
   const paged = src === 'pres' || src === 'ws';
-  const onScene = (src === 'scene' || src === 'mission') && !!scene, total = onScene ? scene!.steps.length : paged ? pages[src].length : 0;
+  const onScene = src === sk && !!scene, total = onScene ? scene!.steps.length : paged ? pages[src].length : 0;
   const list = paged ? pages[src] : [];
   const i = paged || onScene ? idx[src as 'pres'] : 0;
   const onDeck = src === 'pres' && !!deck;
@@ -98,7 +99,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
     const { src: s, i: at, step: st, deck: dk } = live.current;
     const L_ = lessonRef.current;
     if (L_.show) return d > 0 ? L_.advance() : L_.back();
-    if (s === 'scene' || s === 'mission') return setIdx((x) => ({ ...x, [s]: Math.max(0, Math.min((scene?.steps.length || 1) - 1, x[s] + d)) }));
+    if (s === 'scene' || s === 'mission' || s === 'toqta') return setIdx((x) => ({ ...x, [s]: Math.max(0, Math.min((scene?.steps.length || 1) - 1, x[s] + d)) }));
     if (s !== 'pres' && s !== 'ws') return;
     if (s === 'pres' && dk) {
       // анимациялы презентация: алдымен слайдтағы қадамдар, сосын келесі слайд
@@ -305,11 +306,13 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
   const show = (s: Src) => {
     setMenu(null); if (s === src) return;
     setSrc(s); if (s === 'board') setToolS('pen'); else if (s === 'lab' || src === 'board') setToolS('hand');
-    const dark3 = s === 'scene' || s === 'mission';
+    const dark3 = s === 'scene' || s === 'mission' || s === 'toqta';
+    if (s === 'toqta') setIdx((x) => ({ ...x, toqta: 0 }));
     if (dark3 && color === '#111111') setColor('#FFFFFF'); if (!dark3 && color === '#FFFFFF') setColor('#111111');
   };
   const SRC = ([
     ['pres', L('Слайд', 'Слайды'), 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 16v4M8 20h8', pages.pres.length > 0],
+    ['toqta', L('Тоқта! Не болады?', 'Стоп! Что будет?'), 'M8 3h8l5 5v8l-5 5H8l-5-5V8zM9 9v6M15 9v6', !!data.toqta],
     ['mission', L('Миссия', 'Миссия'), 'M5 21V4M5 4h12l-2.5 4L17 12H5', !!mission],
     ['scene', L('Тірі сахна', 'Живая сцена'), 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5', !!data.scene],
     ['ws', L('Жұмыс парағы', 'Рабочий лист'), 'M9 4h6v3H9zM6 6h12v15H6zM9 13l2 2 4-4', pages.ws.length > 0],
@@ -328,7 +331,8 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
       {banner}
       <main className="bd-stage" ref={stageRef} onPointerDown={stDown} onPointerUp={stUp}>
         <div className={`bd-view${src === 'board' ? ' bd-view--white' : ''}`}>
-          {onScene && SceneView && <Suspense fallback={<div className="sx-wait" />}><SceneView key={sk} i={i} onI={(k) => setIdx((x) => ({ ...x, [sk]: k }))} embedded /></Suspense>}
+          {onScene && SceneView && <Suspense fallback={<div className="sx-wait" />}><SceneView key={sk} i={i} onI={(k) => setIdx((x) => ({ ...x, [sk]: k }))} onExit={pages.pres.length ? () => show('pres') : undefined} embedded /></Suspense>}
+          {src === 'pres' && i === 0 && step === 0 && data.toqta && idx.toqta === 0 && <button className="bd-toqta" type="button" onClick={() => show('toqta')}><b>{L('Тоқта! Не болады?', 'Стоп! Что будет?')}</b><span>{L('Сабақты болжамнан бастау, 2 минут', 'Начать урок с прогноза, 2 минуты')}</span></button>}
           {onDeck && <Deck data={deck!} index={i} step={step} theme={theme} stageRef={deckRef} />}
           {paged && !onDeck && list[i] && <img ref={imgRef} src={list[i]} alt={`${src === 'pres' ? L('Слайд', 'Слайд') : L('Бет', 'Стр.')} ${i + 1}`} draggable={false} onLoad={redraw} />}
           {src === 'video' && videos[vidAt] && <video key={videos[vidAt].src} className="bd-video" src={videos[vidAt].src} poster={videos[vidAt].poster || undefined} autoPlay loop muted playsInline controls disablePictureInPicture aria-label={videos[vidAt].title} />}

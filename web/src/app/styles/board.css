@@ -251,3 +251,7 @@
 /* «Тірі сахна» тақтада: фон қараңғы, сондықтан шеткі көрсеткілер ақ */
 .sx-wait { position: absolute; inset: 0; background: #050a1a; }
 .bd--scene .bd-stage:hover .bd-nav, .bd--scene .bd-nav:focus-visible { color: rgba(255, 255, 255, 0.55); } .bd--scene .bd-nav:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
+/* тақтаның бірінші слайдындағы шақыру */
+.bd-toqta { position: absolute; z-index: 3; right: clamp(12px, 2vw, 32px); bottom: clamp(12px, 2vw, 32px); display: grid; gap: 2px; padding: 12px 22px; border: 0; border-radius: 18px; background: #ffb25c; color: #1c0c00; text-align: left; cursor: pointer; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); } .bd-toqta b { font: 700 20px/1.2 var(--font-display); } .bd-toqta span { font-size: 14px; }
+@media (max-aspect-ratio: 95/100) { .bd-toqta { bottom: auto; top: 16px; } }

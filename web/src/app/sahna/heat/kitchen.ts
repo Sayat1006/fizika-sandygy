@@ -77,7 +77,7 @@ export function buildKitchen() {
 
   // ── судағы ағын, бояу, көпіршік, бу
   const NF = 520, flow = new Streaks(NF, 0.014), fp = Array.from({ length: NF }, () => ({ r: Math.sqrt(rnd()) * 0.98, y: rnd(), a: rnd() * 6.28, t: rnd() * 0.5 })); flow.m.position.set(0, WY, 0); flow.m.renderOrder = 3; ket.add(flow.m);
-  const ND = 900, dye = new Dots(ND, false, 0.7), dp = Array.from({ length: ND }, () => ({ r: 0, y: 0, a: 0, b: 0 })); let dyeOn = 0; dye.obj.position.set(0, WY, 0); dye.obj.renderOrder = 4; dye.col.forEach((_, i) => { dye.col[i] = [0.78, 0.12, 0.95][i % 3]; }); ket.add(dye.obj);
+  const ND = 900, dye = new Dots(ND, false, 0.7), dp = Array.from({ length: ND }, () => ({ r: 0, y: 0, a: 0, b: 0 })); let dyeOn = 0, stream = 1, streamK = 1; dye.obj.position.set(0, WY, 0); dye.obj.renderOrder = 4; dye.col.forEach((_, i) => { dye.col[i] = [0.78, 0.12, 0.95][i % 3]; }); ket.add(dye.obj);
   const NB = 46, bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshPhysicalMaterial({ color: '#e8f7ff', transparent: true, opacity: 0.55, roughness: 0, depthWrite: false }), NB), bp = Array.from({ length: NB }, () => ({ r: rnd() * 0.85, a: rnd() * 6.28, y: rnd(), s: 0.014 + rnd() * 0.03 })); bub.position.y = WY; bub.renderOrder = 3; bub.frustumCulled = false; ket.add(bub);
   const NS = 70, steam = new Dots(NS, false, 1), sp = Array.from({ length: NS }, (_, i) => ({ l: i / NS, a: rnd() * 6.28 })); steam.obj.renderOrder = 6; ket.add(steam.obj);
 
@@ -122,7 +122,7 @@ export function buildKitchen() {
       radiator: new THREE.Vector3(RAD_X, -1.4, -2.3), vac: new THREE.Vector3(THERMOS.x + 0.66, 1.0, THERMOS.z + 0.2), silver: new THREE.Vector3(THERMOS.x + 0.5, 1.9, THERMOS.z + 0.25), cork: new THREE.Vector3(THERMOS.x + 0.2, 2.95, THERMOS.z + 0.35),
     } as Record<string, THREE.Vector3>,
     setFlame(v: number) { fl = v; }, flame: () => fl, grip: () => gripKind, setGrip(k: Grip) { gripKind = k; rod1.fill(0); }, resetRod() { rod1.fill(0); }, tip: () => rod1[COLS - 1],
-    dropDye() { dyeOn = 1; dp.forEach((p) => { p.r = 0.45 + rnd() * 0.12; p.y = 0.02 + rnd() * 0.05; p.a = rnd() * 0.7 + 1.2; p.b = 0.6 + rnd() * 0.4; }); }, clearDye() { dyeOn = 0; },
+    dropDye() { dyeOn = 1; dp.forEach((p) => { p.r = 0.45 + rnd() * 0.12; p.y = 0.02 + rnd() * 0.05; p.a = rnd() * 0.7 + 1.2; p.b = 0.6 + rnd() * 0.4; }); }, clearDye() { dyeOn = 0; }, /** ағын сызықтары: болжамға дейін жасырылады */ streaks(on: boolean) { stream = on ? 1 : 0; if (!on) streamK = 0; },
     setRadiator(up: boolean) { radUp = up; ap.forEach((p) => { p.t *= 0.5; }); }, setPart(p: typeof part) { part = p; },
     /** f — қай көрініс: бөлшек, ағын, ауа қаншалықты көрінеді (0…1) */
     update(t: number, dt: number, f: Fx) {
@@ -137,7 +137,7 @@ export function buildKitchen() {
         atoms.instanceMatrix.needsUpdate = true; atoms.instanceColor!.needsUpdate = true;
       }
       // су ағыны
-      const sp0 = 0.1 + fl * 0.52; flow.mat.opacity = f.flow * 0.95; flow.m.visible = f.flow > 0.02;
+      const sp0 = 0.1 + fl * 0.52; streamK += (stream - streamK) * Math.min(1, dt * 1.5); flow.mat.opacity = f.flow * 0.95 * streamK; flow.m.visible = f.flow * streamK > 0.02;
       if (flow.m.visible) { fp.forEach((p, i) => { const [vr, vy] = convect(p.r, p.y); p.r = Math.min(0.985, Math.max(0.01, p.r + vr * sp0 * dt)); p.y = Math.min(0.985, Math.max(0.015, p.y + vy * sp0 * dt)); p.t += dt * ((p.y < 0.14 ? 1.5 * (1 - p.t) : 0) - (p.y > 0.86 ? 1.1 * p.t : 0.05 * p.t)) * (0.4 + fl); const x = p.r * R, c = Math.cos(p.a), s = Math.sin(p.a); flow.set(i, x * c, p.y * H, x * s, vr * c, vy, vr * s, 0.06 + p.t * 0.95, 5 + fl * 3); }); flow.flush(); }
       dye.obj.visible = dyeOn > 0 && f.flow > 0.02;
       if (dye.obj.visible) { dp.forEach((p, i) => { const [vr, vy] = convect(p.r, p.y); const n = Math.sqrt(dt) * 0.018; p.r = Math.min(0.98, Math.max(0.01, p.r + vr * sp0 * dt + (Math.random() - 0.5) * n)); p.y = Math.min(0.98, Math.max(0.01, p.y + vy * sp0 * dt + (Math.random() - 0.5) * n)); p.a += (Math.random() - 0.5) * n * 3; dye.pos[i * 3] = p.r * R * Math.cos(p.a); dye.pos[i * 3 + 1] = p.y * H; dye.pos[i * 3 + 2] = p.r * R * Math.sin(p.a); dye.size[i] = 0.075; dye.alpha[i] = 0.5 * p.b * f.flow; }); dye.flush(); }
