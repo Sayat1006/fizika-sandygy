@@ -9,11 +9,12 @@ import { MAX_CARDS, grid } from '../lib/markers';
 import { share, weak, type Student } from '../lib/lesson';
 import { deleteClass, deleteHomework, deleteHwAnswer, deleteReport, flushReports, hwUrl, loadClasses, loadHomeworks, loadReports, saveClass, type ClassRow, type HwAnswer, type HwRow, type ReportRow } from '../lib/school';
 import { shortName } from '../lib/names';
+import UbtTeacher from '../ubt/Teacher';
 import './school.css';
 
 /* /class — мұғалімнің сыныптары: тізім, қағаз карточкалар, сабақ қорытындылары, үй тапсырмаларының нәтижесі */
 
-type Tab = 'classes' | 'reports' | 'home';
+type Tab = 'classes' | 'reports' | 'home' | 'ubt';
 const day = (s: string) => new Date(s).toLocaleDateString('ru-RU', { timeZone: 'Asia/Almaty', day: '2-digit', month: '2-digit', year: 'numeric' });
 const pct = (k: number | null) => (k === null ? '—' : Math.round(k * 100) + '%');
 const clean = (s: string) => s.replace(/\*\*/g, '');
@@ -22,7 +23,7 @@ export default function School() {
   const { session, ready } = useAccount();
   const uid = session?.user.id;
   const [sp, setSp] = useSearchParams();
-  const tab = (['classes', 'reports', 'home'].includes(sp.get('t') || '') ? sp.get('t') : 'classes') as Tab;
+  const tab = (['classes', 'reports', 'home', 'ubt'].includes(sp.get('t') || '') ? sp.get('t') : 'classes') as Tab;
   const [classes, setClasses] = useState<ClassRow[] | null>(null);
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [hw, setHw] = useState<{ list: HwRow[]; answers: HwAnswer[] }>({ list: [], answers: [] });
@@ -41,9 +42,10 @@ export default function School() {
           {ready && !session ? <p className="t-muted">{L('Бұл бет кабинетке кіргеннен кейін ашылады.', 'Эта страница откроется после входа в кабинет.')} <Link to="/app">{L('Кіру', 'Войти')}</Link></p>
             : err ? <p>{L('Деректер жүктелмеді.', 'Данные не загрузились.')} <button type="button" className="link" onClick={load}>{L('Қайталау', 'Повторить')}</button></p>
             : !classes ? <p className="t-muted">{L('Жүктелуде…', 'Загрузка…')}</p> : <>
-              <Segmented label={L('Бөлім', 'Раздел')} value={tab} onChange={(t: Tab) => setSp({ t }, { replace: true })} items={[{ value: 'classes', label: L('Тізім', 'Списки') }, { value: 'reports', label: L('Қорытындылар', 'Итоги') }, { value: 'home', label: L('Үй тапсырмасы', 'Домашнее') }]} />
+              <Segmented label={L('Бөлім', 'Раздел')} value={tab} onChange={(t: Tab) => setSp({ t }, { replace: true })} items={[{ value: 'classes', label: L('Тізім', 'Списки') }, { value: 'reports', label: L('Қорытындылар', 'Итоги') }, { value: 'home', label: L('Үй тапсырмасы', 'Домашнее') }, { value: 'ubt', label: L('ҰБТ', 'ЕНТ') }]} />
               {tab === 'classes' && <Classes list={classes} reload={load} onPrint={setPrint} />}
               {tab === 'reports' && <Reports list={reports} cname={cname} reload={load} />}
+              {tab === 'ubt' && <UbtTeacher classes={classes} cname={cname} />}
               {tab === 'home' && <Homeworks {...hw} cname={cname} classes={classes} reload={load} />}
             </>}
         </main>

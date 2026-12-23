@@ -13,6 +13,7 @@ const Samples = lazy(() => import('./pages/Samples'));
 const Legal = lazy(() => import('./pages/Legal'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Join = lazy(() => import('./pages/Join'));
+const Ubt = lazy(() => import('./pages/Ubt'));
 const Remote = lazy(() => import('./pages/Remote'));
 const Homework = lazy(() => import('./pages/Homework'));
 const Sahna = lazy(() => import('./pages/Sahna')); // «тірі сахна»: ашық үлгі
@@ -88,6 +89,7 @@ export default function App() {
               <Route path="/admin" element={<Admin />} />
               <Route path="/s" element={<Join />} />
               <Route path="/r" element={<Remote />} />
+              <Route path="/ubt" element={<Ubt />} />
               <Route path="/h" element={<Homework />} />
               <Route path="/class" element={<School />} />
               {/* мұғалім мекенжайды өзі терсе */}

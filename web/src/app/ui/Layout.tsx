@@ -70,6 +70,7 @@ export function AccountNav() {
           <div className="umenu__list" role="menu">
             <button role="menuitem" type="button" onClick={() => go('subscribe')}>{L('Жазылым', 'Подписка')}</button>
             <Link role="menuitem" to="/class" onClick={() => setOpen(false)}>{L('Оқушыларым мен қорытындылар', 'Ученики и итоги уроков')}</Link>
+            <Link role="menuitem" to="/class?t=ubt" onClick={() => setOpen(false)}>{L('ҰБТ-ға дайындық', 'Подготовка к ЕНТ')}</Link>
             <button role="menuitem" type="button" onClick={() => go('classes')}>{L('Сабақ кестем', 'Моё расписание')}</button>
             {CONFIG.telegramBot && <button role="menuitem" type="button" onClick={() => go('tg')}>Telegram</button>}
             <button role="menuitem" type="button" onClick={() => go('profile')}>{L('Профиль', 'Профиль')}</button>
@@ -92,6 +93,7 @@ export function Footer({ children }: { children?: ReactNode }) {
         <span>© 2026 Сабақтас</span>
         <nav>
           {children}
+          <Link to="/ubt">{L('ҰБТ', 'ЕНТ')}</Link>
           <a href="/lab">{L('3D зертхана', '3D-лаборатория')}</a>
           <Link to="/oferta">{L('Оферта', 'Оферта')}</Link>
           <Link to="/privacy">{L('Құпиялылық', 'Конфиденциальность')}</Link>
