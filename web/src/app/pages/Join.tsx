@@ -138,12 +138,12 @@ function Room({ code, me, title, onLeave }: { code: string; me: Me; title: strin
               className={`join__opt${picked ? ' join__opt--on' : ''}${right ? ' join__opt--ok' : ''}${q.reveal && picked && !right ? ' join__opt--bad' : ''}`} onClick={() => send(o)}>{(q.options?.length || 0) > 2 && o.length > 1 && <b className={`join__let join__let--${k}`}>{'ABCDEF'[k]}</b>}<span className="join__otx">{o}</span>{picked && !q.reveal && <IcDone className="join__tick" />}</button>;
           })}
         </div>
-      ) : q.game && !q.open ? st.mine && <p className="join__sent">{L('Жауабың', 'Твой ответ')}: <b>{st.mine} {q.game.unit}</b></p> : (
-        <form className="form" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) void send(draft.trim()); }}>
+      ) : q.game?.skip?.includes(me.pid) ? <p className="join__sent"><b>{L('Сен дәл тигіздің!', 'Ты уже попал в цель!')}</b> {L('Қалғандары есебін түзетіп жатыр, тақтаға қара.', 'Остальные исправляют решение, смотри на доску.')}</p> : q.game && !q.open ? st.mine && <p className="join__sent">{L('Жауабың', 'Твой ответ')}: <b>{st.mine} {q.game.unit}</b></p> : (
+        <>{q.game?.note?.[me.pid] && <p className="join__sent">{L('Алдыңғы атуың', 'Прошлый выстрел')}: <b>{q.game.note[me.pid]}</b> {L('Есебіңді түзет.', 'Исправь решение.')}</p>}<form className="form" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) void send(draft.trim()); }}>
           <input className="input join__text" inputMode={q.kind === 'number' ? 'decimal' : 'text'} maxLength={200} value={draft} disabled={!q.open}
             onChange={(e) => setDraft(e.target.value)} placeholder={st.mine ? `${L('Жауабың', 'Твой ответ')}: ${st.mine}` : q.game ? `${L('Жауабың', 'Ответ')}, ${q.game.unit}` : q.kind === 'number' ? L('Мысалы: 2,5', 'Например: 2,5') : L('Жауабың', 'Твой ответ')} />
           <button className="btn btn--lg btn--primary btn--block" type="submit" disabled={!q.open || sending || !draft.trim()}>{st.mine ? L('Жаңарту', 'Обновить') : L('Жіберу', 'Отправить')}</button>
-        </form>
+        </form></>
       )}
       <Note>{err}</Note>
       {st.mine && !q.reveal && !(q.game && !q.open) && <p className="join__sent">✓ {L('Жауабың қабылданды', 'Ответ принят')}{q.open ? L('. Өзгертуге болады.', '. Можно изменить.') : '.'}</p>}

@@ -1,6 +1,6 @@
 /* «Дәл тигіз» ойыны: көрініс төменде, есеп жоғарыда */
 .dg .sx { --hot: #ffc06a; }
-.dg-film { position: absolute; left: 0; top: 0; width: 1700px; height: 956px; transform-origin: 0 0; will-change: transform; } .dg-film img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s; } .dg-film img.on { opacity: 1; }
+.dg-film { position: absolute; left: 0; top: 0; width: 1700px; height: 956px; transform-origin: 0 0; will-change: transform; } .dg-film img { position: absolute; animation: dg-in 0.5s; } .dg-film .dg-base { inset: 0; width: 100%; height: 100%; } /* сызғыш заттардың алдында тұрады */ .dg-film .dg-rule { animation: none; clip-path: polygon(42.26% 69.82%, 97.56% 69.82%, 97.97% 74.01%, 41.82% 74.01%); } @keyframes dg-in { from { opacity: 0; } }
 .dg .sx-shade { background: linear-gradient(180deg, rgba(14, 11, 12, 0.72), rgba(14, 11, 12, 0.4) 30%, transparent 50%), linear-gradient(0deg, rgba(14, 11, 12, 0.72), transparent 22%); transition: opacity 0.5s; pointer-events: none; }
 .dg--fly .sx-shade { opacity: 0.3; } .dg--result .sx-shade, .dg--final .sx-shade, .dg--setup .sx-shade { background: linear-gradient(90deg, rgba(14, 11, 12, 0.94), rgba(14, 11, 12, 0.84) 32%, transparent 52%); }
 .dg--lobby .sx-shade { background: rgba(14, 11, 12, 0.72); }
@@ -49,3 +49,11 @@
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) { .dg-modes button { min-height: 0; padding: 8px 12px; font-size: 13px; } .dg .sx-text { gap: 7px; } .dg-task p { font-size: 14px; } .dg-task h1 { font-size: 20px; } .dg-rank { font-size: 13px; } }
 .dg .sx-text > * { animation-duration: 0.5s; animation-delay: 0.1s; } .dg .sx-text > * + * { animation-delay: 0.18s; }
 .dg .sx-seg button:not([aria-pressed="true"]) { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.28); }
+.dg-stat { position: absolute; right: clamp(16px, 3vw, 48px); top: clamp(76px, 13vh, 170px); width: min(40vw, 720px); padding: clamp(14px, 1.5vw, 28px); border-radius: 18px; background: rgba(20, 14, 12, 0.78); }
+.dg-stat h2 { margin: 0 0 0.5em; font: 600 clamp(16px, 1.25vw, 25px)/1.25 var(--font); } .dg-stat ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55em; font-size: clamp(14px, 1.1vw, 22px); }
+.dg-stat li { display: grid; grid-template-columns: 1.25fr 1fr 3.6em; gap: 12px; align-items: center; } .dg-stat li i { width: auto; height: 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.16); overflow: hidden; } .dg-stat u { display: block; height: 100%; border-radius: 9px; background: #f3e8d2; } .dg-stat b { text-align: right; font-weight: 600; }
+.dg-stat .weak { color: var(--hot); } .dg-stat .weak u { background: var(--hot); } .dg-stat p { margin: 0.8em 0 0; font-size: clamp(14px, 1.05vw, 21px); color: rgba(255, 255, 255, 0.8); }
+@media (max-aspect-ratio: 95/100) { .dg-stat { left: 16px; top: 66px; width: auto; } }
+.dg .sx { overflow: clip; }
+.dg-setup .sx-seg button { min-height: clamp(44px, 3.1vw, 60px); padding: 0 clamp(14px, 1.3vw, 26px); font-size: clamp(15px, 1.12vw, 22px); } .dg-setup .sx-seg { gap: 8px; } .dg .dg-setup { gap: clamp(9px, 1.05vw, 22px); }
+.dg-res .dg-btns .sx-btn { min-height: clamp(46px, 3.4vw, 66px); padding: 0 clamp(16px, 1.4vw, 28px); font-size: clamp(16px, 1.2vw, 24px); }

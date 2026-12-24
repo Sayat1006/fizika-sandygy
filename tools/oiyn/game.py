@@ -25,39 +25,50 @@ def woodm(n,a,b_,sc=1,rough=.45):
 oak=woodm('oak',(.30,.155,.065),(.56,.33,.16));wal=woodm('wal',(.10,.045,.02),(.24,.115,.05));maple=woodm('maple',(.55,.37,.2),(.72,.53,.32),.8)
 # бөлме
 SPR=SHOT in('boat_s','ball')
+# base — бос үстел; қалғаны мөлдір фондағы бөлек зат, көлеңкесімен. Аумағы: x0,x1,z0,z1
+CUT={'g30':(-1.4,1.1,-.4,1.2),'g37':(-1.4,1.1,-.4,1.2),'g45':(-1.4,1.1,-.4,1.25),'g53':(-1.4,1.1,-.4,1.3),'target':(3.2,5.4,-.35,1.2),'wall':(1.0,3.6,-.45,1.6),'tray':(4.7,10.1,-.45,.7)}
+for q in(11,13,16,20):CUT[f'h{q}']=CUT[f'r{q}']=(2.4,5.0,-.35,{11:1.7,13:1.85,16:2.2,20:2.6}[q])
+PART=SHOT in CUT;KIND='gun' if SHOT[0]=='g' else SHOT if PART else ''
+TOP={11:1.125,13:1.28,16:1.62,20:2.0}.get(int(SHOT[1:]) if SHOT[1:].isdigit() else 0)
 if not SPR:
-    table(1,(1,-3.4,-.15),(40,20.4,.3))
-    wl,wb=mat('wall',(.075,.07,.085),.95);boxes('wall',[((0,15,4),(80,.3,40),0)],wl)
-    rg2=np.random.default_rng(4);bk=[]
-    for i,(x0,x1,z0) in enumerate(((-9.5,-3.2,-1.2),(9.2,16.5,-1.2))):
-        boxes('sh',[(((x0+x1)/2,13.6,z0-.08),(x1-x0+.4,1.6,.16),0),(((x0+x1)/2,13.6,z0+2.75),(x1-x0+.4,1.6,.16),0)],wal,.02);x=x0
-        while x<x1:
-            w=.22+.3*rg2.random();h=1.5+.8*rg2.random();col=[(.16,.03,.025),(.03,.07,.12),(.25,.16,.07),(.04,.08,.05),(.30,.25,.18)][rg2.integers(5)]
-            if rg2.random()>.12:boxes('b',[((x+w/2,13.4,z0+h/2),(w*.95,1.1,h),0)],mat('bk%d'%len(bk),col,.7)[0],.02);bk.append(1)
-            x+=w
-    for x,z,r,e in():
-        gm=mat('lamp',(1,.7,.4),.5,Emission_Color=(1,.55,.22,1),Emission_Strength=e)[0];cylm('lp',[(r,0),(r*.7,r*1.1)],gm).location=(x,12.6,z)
-    # сызғыш: беті көрерменге қарай еңіс
-    zr=-2.0;k=(DD+zr)/DD;X=lambda m:CX+(m*u-CX)*k;tl=math.radians(52)
-    G=new('rul',None);G.location=(0,zr,.0);a,b=X(-6),X(104);h=.42
-    prof=[(0,0),(h*math.cos(tl),h*math.sin(tl)),(h*math.cos(tl)+.1,h*math.sin(tl)),(h*math.cos(tl)+.1,0)];mesh('rl',[(x,y,z) for x in(a,b) for y,z in prof],[(0,1,2,3),(7,6,5,4)]+[(i,4+i,4+(i+1)%4,(i+1)%4) for i in range(4)],maple,False,G)
-    ink=mat('ink',(.03,.018,.01),.6)[0];nrm=lambda q,o=.003:(q*math.cos(tl)-o*math.sin(tl),q*math.sin(tl)+o*math.cos(tl))
-    for m in range(0,101):
-        q=.17 if m%10==0 else .11 if m%5==0 else .065;y,z=nrm(h-.02-q/2);o=boxes('tk',[((0,0,0),(.022 if m%10==0 else .011,q,.004),0)],ink,0,G);o.location=(X(m),y,z);o.rotation_euler=(tl,0,0)
-        if m%10==0:y,z=nrm(.115);text(f'{m}' if m<100 else '100 м',(X(m),y,z),.17,ink,tl,G)
-    # зеңбірек
-    AN={'dist':45,'wall':45,'boom':30,'ring':53.13,'boat':36.87}[SHOT];GN=new('gun',None);GN.location=(0,0,0)
-    B=new('bar',None,GN);B.location=(-.12,0,.34);B.rotation_euler=(0,-math.radians(AN),0)
-    pr=[(.0,-.36),(.05,-.35),(.065,-.31),(.045,-.27),(.10,-.255),(.165,-.235),(.17,-.17),(.158,-.16),(.152,.02),(.165,.03),(.165,.07),(.146,.08),(.132,.42),(.145,.43),(.145,.46),(.128,.47),(.12,.68),(.15,.73),(.155,.77),(.145,.79),(.09,.79),(.085,.6),(.0,.6)]
-    cylm('barrel',pr,bronze,B,72,'x');cylm('trn',[(.045,-.27),(.045,.27)],iron,B,24,'y')
-    for q in(-1,1):
-        boxes('ck',[((-.17,q*.2,.2),(.62,.07,.22),0)],oak,.02,GN)
-        W_=new('w',None,GN);W_.location=(-.12,q*.31,.27);torus('t',.235,.032,oak,W_);torus('t2',.262,.014,iron,W_);cylm('hub',[(.06,-.05),(.06,.05)],brass,W_,24,'y')
-        for i in range(10):o=boxes('sp',[((.13,0,0),(.2,.03,.028),0)],oak,.005,W_);o.rotation_euler=(0,i*math.pi/5+.1,0)
-    tr=boxes('tail',[((-.42,0,0),(.8,.16,.1),0)],oak,.02,GN);tr.location=(-.12,0,.27);tr.rotation_euler=(0,-.27,0)
-    def sph(loc,r,m):
-        o=cylm('s',[(r*math.sin(i/24*math.pi)+1e-4,-r*math.cos(i/24*math.pi)) for i in range(25)],m,None,48);o.modifiers.clear();o.location=loc;return o
-    for x,y,z in((-1.05,.75,.1),(-.84,.75,.1),(-.945,.57,.1),(-.945,.69,.265)):sph((x,y,z),.1,iron)
+    TB=table(1,(1,-3.4,-.15),(40,20.4,.3))
+    MODE=os.environ.get('MODE','obj') # obj — тек зат; full — зат үстелде; empty — сол жердің бос үстелі
+    if PART and MODE=='obj':TB.visible_camera=False;R.film_transparent=True;R.image_settings.color_mode='RGBA'
+    if PART and MODE=='empty':KIND=''
+    rg2=np.random.default_rng(4)
+    if SHOT=='base':
+        wl,wb=mat('wall',(.075,.07,.085),.95);boxes('wall',[((0,15,4),(80,.3,40),0)],wl)
+        bk=[]
+        for i,(x0,x1,z0) in enumerate(((-9.5,-3.2,-1.2),(9.2,16.5,-1.2))):
+            boxes('sh',[(((x0+x1)/2,13.6,z0-.08),(x1-x0+.4,1.6,.16),0),(((x0+x1)/2,13.6,z0+2.75),(x1-x0+.4,1.6,.16),0)],wal,.02);x=x0
+            while x<x1:
+                w=.22+.3*rg2.random();h=1.5+.8*rg2.random();col=[(.16,.03,.025),(.03,.07,.12),(.25,.16,.07),(.04,.08,.05),(.30,.25,.18)][rg2.integers(5)]
+                if rg2.random()>.12:boxes('b',[((x+w/2,13.4,z0+h/2),(w*.95,1.1,h),0)],mat('bk%d'%len(bk),col,.7)[0],.02);bk.append(1)
+                x+=w
+        for x,z,r,e in():
+            gm=mat('lamp',(1,.7,.4),.5,Emission_Color=(1,.55,.22,1),Emission_Strength=e)[0];cylm('lp',[(r,0),(r*.7,r*1.1)],gm).location=(x,12.6,z)
+        # сызғыш: беті көрерменге қарай еңіс
+        zr=-2.0;k=(DD+zr)/DD;X=lambda m:CX+(m*u-CX)*k;tl=math.radians(52)
+        G=new('rul',None);G.location=(0,zr,.0);a,b=X(-6),X(104);h=.42
+        prof=[(0,0),(h*math.cos(tl),h*math.sin(tl)),(h*math.cos(tl)+.1,h*math.sin(tl)),(h*math.cos(tl)+.1,0)];mesh('rl',[(x,y,z) for x in(a,b) for y,z in prof],[(0,1,2,3),(7,6,5,4)]+[(i,4+i,4+(i+1)%4,(i+1)%4) for i in range(4)],maple,False,G)
+        ink=mat('ink',(.03,.018,.01),.6)[0];nrm=lambda q,o=.003:(q*math.cos(tl)-o*math.sin(tl),q*math.sin(tl)+o*math.cos(tl))
+        for m in range(0,101):
+            q=.17 if m%10==0 else .11 if m%5==0 else .065;y,z=nrm(h-.02-q/2);o=boxes('tk',[((0,0,0),(.022 if m%10==0 else .011,q,.004),0)],ink,0,G);o.location=(X(m),y,z);o.rotation_euler=(tl,0,0)
+            if m%10==0:y,z=nrm(.115);text(f'{m}' if m<100 else '100 м',(X(m),y,z),.17,ink,tl,G)
+    if KIND=='gun':
+        # зеңбірек
+        AN={'g30':30,'g37':36.87,'g45':45,'g53':53.13}[SHOT];GN=new('gun',None);GN.location=(0,0,0)
+        B=new('bar',None,GN);B.location=(-.12,0,.34);B.rotation_euler=(0,-math.radians(AN),0)
+        pr=[(.0,-.36),(.05,-.35),(.065,-.31),(.045,-.27),(.10,-.255),(.165,-.235),(.17,-.17),(.158,-.16),(.152,.02),(.165,.03),(.165,.07),(.146,.08),(.132,.42),(.145,.43),(.145,.46),(.128,.47),(.12,.68),(.15,.73),(.155,.77),(.145,.79),(.09,.79),(.085,.6),(.0,.6)]
+        cylm('barrel',pr,bronze,B,72,'x');cylm('trn',[(.045,-.27),(.045,.27)],iron,B,24,'y')
+        for q in(-1,1):
+            boxes('ck',[((-.17,q*.2,.2),(.62,.07,.22),0)],oak,.02,GN)
+            W_=new('w',None,GN);W_.location=(-.12,q*.31,.27);torus('t',.235,.032,oak,W_);torus('t2',.262,.014,iron,W_);cylm('hub',[(.06,-.05),(.06,.05)],brass,W_,24,'y')
+            for i in range(10):o=boxes('sp',[((.13,0,0),(.2,.03,.028),0)],oak,.005,W_);o.rotation_euler=(0,i*math.pi/5+.1,0)
+        tr=boxes('tail',[((-.42,0,0),(.8,.16,.1),0)],oak,.02,GN);tr.location=(-.12,0,.27);tr.rotation_euler=(0,-.27,0)
+        def sph(loc,r,m):
+            o=cylm('s',[(r*math.sin(i/24*math.pi)+1e-4,-r*math.cos(i/24*math.pi)) for i in range(25)],m,None,48);o.modifiers.clear();o.location=loc;return o
+        for x,y,z in((-1.05,.75,.1),(-.84,.75,.1),(-.945,.57,.1),(-.945,.69,.265)):sph((x,y,z),.1,iron)
     # заттар
     pt=[mat('pr',(.42,.03,.02),.5)[0],mat('pw',(.72,.66,.55),.55)[0],mat('py',(.8,.42,.06),.45)[0]]
     def target(x):
@@ -65,18 +76,18 @@ if not SPR:
         for i,r in enumerate((.57,.45,.33,.21,.10)):cylm('d%d'%i,[(r,0),(r,.004+.0015*i)],pt[[0,1,0,1,2][i]]).location=(x,0,.0895)
         cylm('pole',[(.014,0),(.012,.95),(.022,.955),(.022,.985),(.005,.995)],brass,None,20).location=(x+.05,.66,0)
         N=24;v=[(x+.06+.42*i/N,.66+.045*math.sin(i/N*7),z) for i in range(N+1) for z in(.62+.05*i/N,.93-.05*i/N)];o=mesh('fl',v,[(2*i,2*i+2,2*i+3,2*i+1) for i in range(N)],pt[0],True)
-    if SHOT=='dist':target(4)
-    if SHOT=='wall':
-        target(3.4641);sm2,sb=mat('stone',(.30,.27,.235),.9);t=sm2.node_tree;nz=t.nodes.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=14;nz.inputs['Detail'].default_value=8;bp=t.nodes.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.6;bp.inputs['Distance'].default_value=.02;t.links.new(nz.outputs[0],bp.inputs['Height']);t.links.new(bp.outputs[0],sb.inputs['Normal'])
+    if KIND=='target':target(4)
+    if KIND=='wall':
+        sm2,sb=mat('stone',(.30,.27,.235),.9);t=sm2.node_tree;nz=t.nodes.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=14;nz.inputs['Detail'].default_value=8;bp=t.nodes.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.6;bp.inputs['Distance'].default_value=.02;t.links.new(nz.outputs[0],bp.inputs['Height']);t.links.new(bp.outputs[0],sb.inputs['Normal'])
         cr=t.nodes.new('ShaderNodeValToRGB');e=cr.color_ramp.elements;e[0].position=.3;e[0].color=(.17,.15,.13,1);e[1].position=.7;e[1].color=(.42,.38,.32,1);t.links.new(nz.outputs[0],cr.inputs[0]);t.links.new(cr.outputs[0],sb.inputs['Base Color'])
         for r in range(8):
             for i in range(-5,5):
                 a_=.0+rg2.random()*.03;boxes('st',[((1.73+(rg2.random()-.5)*.02,i*.23+(.115 if r%2 else 0)+.1,.0625+r*.125),(.21+a_,.222,.12),(rg2.random()-.5)*.05)],sm2,.014)
-    if SHOT=='boom':
-        o=torus('r',.32,.03,brass);o.location=(3.897,0,1.125);cylm('p',[(.2,0),(.2,.03),(.05,.05),(.022,.07),(.022,.78)],brass).location=(3.897,0,0)
-    if SHOT=='ring':
-        o=torus('r',.31,.036,brass);o.location=(3,0,2);o.rotation_euler=(0,0,math.radians(66));cylm('p',[(.26,0),(.26,.035),(.06,.06),(.026,.09),(.026,1.67)],brass).location=(3,0,0)
-    if SHOT=='boat':
+    if KIND[:1]=='h':
+        o=torus('r',.32,.03,brass);o.location=(3,0,TOP);cylm('p',[(.2,0),(.2,.03),(.05,.05),(.022,.07),(.022,TOP-.345)],brass).location=(3,0,0)
+    if KIND[:1]=='r':
+        o=torus('r',.31,.036,brass);o.location=(3,0,TOP);o.rotation_euler=(0,0,math.radians(66));cylm('p',[(.26,0),(.26,.035),(.06,.06),(.026,.09),(.026,TOP-.33)],brass).location=(3,0,0)
+    if KIND=='tray':
         x0,x1,d=4.95,9.75,1.15
         boxes('tray',[(((x0+x1)/2,-d,.06),(x1-x0+.16,.08,.12),0),(((x0+x1)/2,d,.06),(x1-x0+.16,.08,.12),0),((x0,0,.06),(.08,2*d,.12),0),((x1,0,.06),(.08,2*d,.12),0)],oak,.015)
         wm,wb2=mat('water',(.008,.06,.09),.05,Specular_IOR_Level=.6);t=wm.node_tree;nz=t.nodes.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=5;nz.inputs['Detail'].default_value=3;bp=t.nodes.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.35;bp.inputs['Distance'].default_value=.05;tc=t.nodes.new('ShaderNodeTexCoord');t.links.new(tc.outputs['Object'],nz.inputs[0]);t.links.new(nz.outputs[0],bp.inputs['Height']);t.links.new(bp.outputs[0],wb2.inputs['Normal'])
@@ -109,4 +120,6 @@ if not SPR:
 S.view_settings.exposure=.45;C.rotation_euler=(math.pi/2,0,0);C.location=(CX,-DD,HC);cd.lens=36*DD/PW;cd.shift_x=(PX-CX)/PW;cd.shift_y=(PZ-HC)/PW;FO.location=(CX,-.3,HC);cd.dof.aperture_fstop=.085
 if SHOT=='ball':C.location=(CX,-DD,2.6);cd.lens=36*DD/2.1;cd.shift_x=0;cd.shift_y=-2.6/2.1;cd.dof.use_dof=False
 if SHOT=='boat_s':cd.lens=36*DD/2.0;cd.shift_x=(7-CX)/2.0;cd.shift_y=(.7-HC)/2.0;cd.dof.use_dof=False
+if not SPR and PART:
+    a,b,c0,d=CUT[SHOT];PHH=PW*H/W;R.use_border=R.use_crop_to_border=True;R.border_min_x=(a-PX)/PW+.5;R.border_max_x=(b-PX)/PW+.5;R.border_min_y=(c0-PZ)/PHH+.5;R.border_max_y=(d-PZ)/PHH+.5
 plate()
