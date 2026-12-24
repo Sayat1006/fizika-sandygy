@@ -10,6 +10,7 @@ import { analyze, score, type Analysis } from './analysis';
 import Chart from './Chart';
 import DataTable from './DataTable';
 import Report from './Report';
+import { Ask, Guide, useSync, type TaskCtx } from '../task/task';
 import { ParamControl, Stage, useSimulation } from './Stage';
 
 type View = 'predict' | 'measure' | 'result';
@@ -74,7 +75,7 @@ function Result({ def, session, a }: { def: ExperimentDef; session: Session; a: 
   );
 }
 
-function Experiment({ def }: { def: ExperimentDef }) {
+export function Experiment({ def, task }: { def: ExperimentDef; task?: TaskCtx }) {
   const stored = useApp((s) => s.sessions[def.id]);
   const patch = useApp((s) => s.patchSession);
   const resetSession = useApp((s) => s.resetSession);
@@ -85,11 +86,13 @@ function Experiment({ def }: { def: ExperimentDef }) {
   const vectors = useLab((s) => s.vectors);
   const [view, setView] = useState<View>(session.hypothesis === null && !session.rows.length ? 'predict' : 'measure');
   const [sheet, setSheet] = useState<'help' | 'report' | null>(null);
+  const net = useSync(task, session, view === 'predict' ? 0 : view === 'measure' ? 1 : 2);
   const root = useRef<HTMLDivElement>(null);
   const running = (sim as { phase?: string }).phase === 'running';
   const n = session.rows.length, enough = n >= def.minRows;
 
   const save = (rows = session.rows) => {
+    if (task) return;
     const an = analyze(def, rows);
     if (an.valid.length >= def.minRows) patch(def.id, { completedAt: new Date().toISOString(), score: score(def, an, session.hypothesis, session.conclusion).total, deviation: an.deviation });
   };
@@ -116,10 +119,11 @@ function Experiment({ def }: { def: ExperimentDef }) {
   const main = params.filter((p) => !p.advanced), more = params.filter((p) => p.advanced);
 
   return (
-    <div className="x" ref={root}>
+    <div className={`x${task && view === 'result' ? ' x--ask' : ''}`} ref={root}>
       <header className="x-bar no-print">
-        <Link to="/" className="icon-btn x-back" aria-label="Барлық жұмыстар">←</Link>
-        <h1>{def.number ? <span>№{def.number}</span> : null}{def.title}</h1>
+        {!task && <Link to="/" className="icon-btn x-back" aria-label="Барлық жұмыстар">←</Link>}
+        <h1>{task ? <span>{task.join.name}</span> : def.number ? <span>№{def.number}</span> : null}{def.title}</h1>
+        {net && <em className="x-net" role="status">{net}</em>}
         <div className="tools">
           <button className="chip" aria-pressed={vectors} onClick={() => useLab.setState({ vectors: !vectors })}>Белгілер</button>
           <button className="chip" onClick={() => setSheet('help')}>Көмек</button>
@@ -129,7 +133,7 @@ function Experiment({ def }: { def: ExperimentDef }) {
       <Stage def={def} sim={sim} ready={ready} />
       <aside className="x-side no-print">
         <nav className="phases" aria-label="Жұмыс барысы">
-          {VIEWS.map(([v, l]) => <button key={v} aria-current={v === view ? 'step' : undefined} className={v === view ? 'on' : ''} disabled={v === 'result' && !n} onClick={() => show(v)}>{l}</button>)}
+          {VIEWS.map(([v, l]) => <button key={v} aria-current={v === view ? 'step' : undefined} className={v === view ? 'on' : ''} disabled={v === 'result' && !n} onClick={() => show(v)}>{task && v === 'result' ? 'Есептеу' : l}</button>)}
         </nav>
         <div className="x-body" key={view}>
           {view === 'predict' && (
@@ -152,18 +156,19 @@ function Experiment({ def }: { def: ExperimentDef }) {
               {n > 0 && <DataTable def={def} session={session} compact />}
             </>
           )}
-          {view === 'result' && <Result def={def} session={session} a={a} />}
+          {view === 'result' && (task ? <Ask task={task} session={session} def={def} /> : <Result def={def} session={session} a={a} />)}
         </div>
         <footer className="x-foot">
-          {view === 'predict' && <button className="btn" onClick={() => setView('measure')}>Болжамсыз өту</button>}
+          {view === 'predict' && !task && <button className="btn" onClick={() => setView('measure')}>Болжамсыз өту</button>}
           {view === 'measure' && (
             <>
               {def.actions?.map((x) => <button key={x.id} className={`btn${canRecord ? '' : ' primary'}`} disabled={running} onClick={() => sim.action?.(x.id, useLab.getState().params)}>{x.label}</button>)}
               <button className={`btn${(!enough || canRecord) && (canRecord || !def.actions?.length) ? ' primary' : ''}`} disabled={!canRecord} onClick={record}><span>Өлшеуді жазу</span><small>{`${n} / ${def.minRows}`}</small></button>
-              {enough && <button className="btn success" onClick={() => show('result')}>Нәтижені көру</button>}
+              {enough && <button className="btn success" onClick={() => show('result')}>{task ? 'Есептеуге өту' : 'Нәтижені көру'}</button>}
             </>
           )}
-          {view === 'result' && (
+          {view === 'result' && task && <button className="btn" onClick={() => setView('measure')}>Тағы өлшеу</button>}
+          {view === 'result' && !task && (
             <>
               <button className="btn primary" onClick={() => setSheet('report')}>Есеп шығару</button>
               <button className="btn" onClick={() => setView('measure')}>Тағы өлшеу</button>
@@ -172,8 +177,8 @@ function Experiment({ def }: { def: ExperimentDef }) {
           )}
         </footer>
       </aside>
-      {sheet === 'help' && <Sheet title="Көмек" onClose={() => setSheet(null)}><Help def={def} /></Sheet>}
-      {sheet === 'report' && <Sheet title="Есеп" wide onClose={() => { save(); setSheet(null); }}><Report def={def} session={session} a={a} sc={score(def, a, session.hypothesis, session.conclusion)} /></Sheet>}
+      {sheet === 'help' && <Sheet title="Көмек" onClose={() => setSheet(null)}>{task ? <Guide task={task} def={def} /> : <Help def={def} />}</Sheet>}
+      {sheet === 'report' && !task && <Sheet title="Есеп" wide onClose={() => { save(); setSheet(null); }}><Report def={def} session={session} a={a} sc={score(def, a, session.hypothesis, session.conclusion)} /></Sheet>}
     </div>
   );
 }

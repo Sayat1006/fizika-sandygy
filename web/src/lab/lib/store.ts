@@ -119,6 +119,8 @@ interface LabState {
   readings: Readings | null;
   paused: boolean;
   vectors: boolean;
+  /** Сыныпқа берілген жұмыс: ізделетін шама көріністе жазылмайды */
+  blind: boolean;
   setParam: (key: string, value: number) => void;
   setParams: (p: Record<string, number>) => void;
 }
@@ -128,6 +130,7 @@ export const useLab = create<LabState>((set) => ({
   readings: null,
   paused: false,
   vectors: true,
+  blind: false,
   setParam: (key, value) => set((s) => (s.params[key] === value ? s : { params: { ...s.params, [key]: value } })),
   setParams: (params) => set({ params }),
 }));

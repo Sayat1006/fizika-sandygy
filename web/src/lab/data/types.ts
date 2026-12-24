@@ -48,6 +48,8 @@ export interface GraphDef {
 
 export interface ExperimentDef {
   id: string;
+  /** Сыныпқа берілген жұмыста — түпнұсқа тәжірибенің id-і (өлшеулер бөлек сақталады) */
+  base?: string;
   labId?: string;
   grade: number;
   /** Үлгілік бағдарламадағы ресми нөмір; қосымша тәжірибе болса null */

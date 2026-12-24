@@ -268,3 +268,23 @@ table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
 .offpack__bar b { display: block; height: 100%; background: var(--accent); border-radius: 6px; transition: width 0.2s; }
 .offpack--compact { margin: 16px 0 0; }
 @media (max-width: 560px) { .offpack { flex-wrap: wrap; } .offpack .btn { width: 100%; } }
+
+/* ── Сыныпқа берілген жұмыс (оқушының телефоны) ── */
+.x-net { font-style: normal; font-size: 0.82rem; font-weight: 600; color: var(--warning); white-space: nowrap; }
+.ask { display: grid; gap: 10px; }
+.ask p { font-weight: 600; line-height: 1.4; }
+.ask span { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.ask input { width: 130px; padding: 11px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 1.15rem; font-weight: 600; }
+.ask-err { color: var(--error); font-weight: 550; }
+.tk { max-width: 560px; min-height: 100dvh; margin: 0 auto; padding: 28px 18px 0; display: flex; flex-direction: column; gap: 14px; }
+.tk p { margin: 0; } .tk h1 { font-size: 1.6rem; } .tk > small { color: var(--muted); font-weight: 600; font-size: 0.9rem; } .tk > .btn { align-self: flex-start; }
+.tk-msg { padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); }
+.tk-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tk-names button { min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); text-align: left; font-weight: 550; }
+.tk-names .on { border-color: var(--accent); background: var(--accent-soft); }
+.tk-names button:disabled { opacity: 0.4; text-decoration: line-through; }
+.tk-go { position: sticky; bottom: 0; margin-top: auto; padding: 12px 0 calc(14px + env(safe-area-inset-bottom)); background: var(--bg); } .tk-go .btn { width: 100%; }
+.tk-items { list-style: none; margin: 0; padding: 0; } .tk-items li { display: flex; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.tk-items div { display: grid; gap: 2px; } .tk-items span { color: var(--muted); font-size: 0.92rem; line-height: 1.35; } .tk-items li > b { white-space: nowrap; color: var(--warning); } .tk-items .ok > b { color: var(--success); }
+.tk-sum { font-size: 1.2rem; color: var(--muted); } .tk-sum b { font-size: 2.6rem; color: var(--text); letter-spacing: -0.03em; }
+@media (max-width: 860px) { .x--ask { grid-template-rows: 52px 0 minmax(0, 1fr); } .x--ask .stage { visibility: hidden; } }

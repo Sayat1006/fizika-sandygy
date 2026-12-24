@@ -24,7 +24,7 @@ import type { RefractionSim } from '../engines/simulation/refraction';
 
 /** Тәжірибе конфигурациясына сәйкес 3D қондырғыны ортақ сахнаға орналастырады. */
 export default function SceneHost({ def, sim }: { def: ExperimentDef; sim: Simulation }) {
-  const X = XSCENES[def.id];
+  const X = XSCENES[def.base ?? def.id];
   if (X) return <LabStage view={X.view}><X.C sim={sim} /></LabStage>;
   const find = (key: string) => def.params.find((p) => p.key === key);
   const angle = find('angle');

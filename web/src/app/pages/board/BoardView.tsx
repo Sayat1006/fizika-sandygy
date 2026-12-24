@@ -30,6 +30,8 @@ export interface BoardData {
   videos: Video[];
   /** 3D тәжірибенің iframe мекенжайы */
   lab: string | null;
+  /** зертхананы оқушылардың телефонына беру беті */
+  labTask?: string;
   /** «Сабақ жолы»: ҚМЖ кезеңдері */
   path?: PathStage[];
   /** «Тірі сахна»: осы сабақтың 3D сахнасы (бар болса және құрылғы көтерсе) */
@@ -399,6 +401,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
           </div>
           {star && <button className="bd-tb" type="button" aria-pressed={src === star[0]} onClick={() => show(src === star[0] && pages.pres.length ? 'pres' : star[0])}>{S(star[2])}<span>{star[0] === 'scene' ? L('Сахна', 'Сцена') : star[1]}</span></button>}
           <button className="bd-tb" type="button" aria-pressed={tool !== 'hand'} onClick={() => setTool(tool === 'hand' ? 'pen' : 'hand')}>{S('M4 20l1-5L16 4l4 4L9 19z')}<span>{L('Қалам', 'Перо')}</span></button>
+          {src === 'lab' && data.labTask && <a className="bd-tb" href={data.labTask} target="_blank" rel="noreferrer">{PHONE}<span>{L('Сыныпқа беру', 'Дать классу')}</span></a>}
           <button className="bd-tb" type="button" onClick={() => setPop('timer')}>{S('M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2.5M9 2h6')}<span>Таймер</span></button>
           <button className="bd-tb" type="button" onClick={() => setPop('pick')} title={L('Кездейсоқ оқушы', 'Случайный ученик')}>{S('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21a7 7 0 0 1 14 0')}<span>{L('Оқушы', 'Ученик')}</span></button>
           {livePanel && (names.length > 0 || site?.room.s) && <button className="bd-tb bd-ib--badge" type="button" aria-pressed={liveOpen} onClick={() => { setLiveOpen(!liveOpen); setNotes(false); }}>{PHONE}<span>{L('Телефон', 'Телефоны')}</span>{names.length > 0 && <em>{names.length}</em>}</button>}

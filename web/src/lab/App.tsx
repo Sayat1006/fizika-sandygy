@@ -4,6 +4,7 @@ import { SITE_LANG, useApp, type Lang } from './lib/store';
 import List from './pages/List';
 
 const ExperimentPage = lazy(() => import('./features/experiment/ExperimentPage'));
+const TaskPage = lazy(() => import('./features/task/TaskPage'));
 
 function Top() {
   const theme = useApp((s) => s.theme);
@@ -36,7 +37,7 @@ export function Shell() {
   const theme = useApp((s) => s.theme);
   const lang = useApp((s) => s.lang);
   const { pathname } = useLocation();
-  const inside = pathname.startsWith('/experiments/');
+  const inside = pathname.startsWith('/experiments/') || pathname === '/t';
   useEffect(() => {
     const d = document.documentElement;
     d.dataset.theme = theme;
@@ -52,6 +53,7 @@ export function Shell() {
           <Routes>
             <Route path="/" element={<List />} />
             <Route path="/experiments/:id" element={<ExperimentPage key={pathname} />} />
+            <Route path="/t" element={<TaskPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

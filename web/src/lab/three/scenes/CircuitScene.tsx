@@ -166,7 +166,7 @@ export function Resistor({ at, R, name }: { at: V3; R: number; name: string }) {
       ))}
       <Terminal p={[-0.038, 0.014, 0]} />
       <Terminal p={[0.038, 0.014, 0]} />
-      <Label at={[0, 0.0105, 0.014]} text={`${name} = ${R} Ом`} w={0.06} rot />
+      <Label at={[0, 0.0105, 0.014]} text={useLab((s) => s.blind) ? `${name} = ?` : `${name} = ${R} Ом`} w={0.06} rot />
     </group>
   );
 }
