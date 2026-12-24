@@ -1,3 +1,4 @@
+import { gameOf } from '../oiyn/games';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '../lib/account';
@@ -65,7 +66,7 @@ export default function Board() {
       const deck = dk?.slides?.length ? dk : null;
       if (deck) p.pres = deck.slides.map((_, k) => `deck:${k}`);
       const exp = labOf({ ...l, v: V })?.exp;
-      setData({ lesson: { grade, disp: l.disp, topic: l.topic }, pages: p, deck, stages: plan.stages || [], path: plan.path || [], videos: vids, labTask: exp ? `/class?t=lab&exp=${exp}&g=${grade}` : undefined, lab: exp ? `/lab/experiments/${exp}?embed=1` : null, scene: hasWebgl() ? sceneOf(V, N) : null, mission: hasWebgl() ? missionOf(V, N) : null, toqta: hasWebgl() ? toqtaOf(V, N) : null, first: qs.get('toqta') === '1' ? 'toqta' : qs.get('mission') === '1' ? 'mission' : qs.get('scene') === '1' ? 'scene' : undefined });
+      setData({ lesson: { grade, disp: l.disp, topic: l.topic }, pages: p, deck, stages: plan.stages || [], path: plan.path || [], videos: vids, game: hasWebgl() && gameOf(V, N) ? `/oiyn/${gameOf(V, N)}?v=${encodeURIComponent(V)}&n=${N}` : undefined, labTask: exp ? `/class?t=lab&exp=${exp}&g=${grade}` : undefined, lab: exp ? `/lab/experiments/${exp}?embed=1` : null, scene: hasWebgl() ? sceneOf(V, N) : null, mission: hasWebgl() ? missionOf(V, N) : null, toqta: hasWebgl() ? toqtaOf(V, N) : null, first: qs.get('toqta') === '1' ? 'toqta' : qs.get('mission') === '1' ? 'mission' : qs.get('scene') === '1' ? 'scene' : undefined });
       MEM.clear(); // әр сынып миссияны басынан бастайды
       setAiLesson({ v: V, n: N, topic: l.topic, bolim: l.bolim });
       document.title = `${l.topic} · ${L('Тақта', 'Доска')}`;

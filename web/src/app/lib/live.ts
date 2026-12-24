@@ -11,7 +11,7 @@ export interface LiveSession { id: string; code: string; title: string; question
 export interface Participant { id: string; name: string; joined_at: string }
 export interface Answer { participant_id: string; qid: string; answer: string; created_at?: string }
 
-export const joinUrl = (code: string) => `${location.origin}/s?c=${code}${getLang() === 'ru' ? '&lang=ru' : ''}`; // оқушының телефоны мұғалімнің тілінде ашылады
+export const joinUrl = (code: string, m = '') => `${location.origin}/s?c=${code}${m ? '&m=' + m : ''}${getLang() === 'ru' ? '&lang=ru' : ''}`; // оқушының телефоны мұғалімнің тілінде ашылады
 /* ───────── мұғалім ───────── */
 export async function myOpenSession(): Promise<LiveSession | null> {
   const { data } = await sb.from('live_sessions').select('*').is('ended_at', null).gt('created_at', new Date(Date.now() - 4 * 3600e3).toISOString()).order('created_at', { ascending: false }).limit(1);

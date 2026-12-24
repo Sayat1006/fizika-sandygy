@@ -1,3 +1,4 @@
+import { gameOf } from '../../oiyn/games';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '../../lib/account';
@@ -21,7 +22,7 @@ export default function LessonActions({ l, grade, onView, onLock, noView }: {
   const ok = !!subOf(grade), exp = labOf(l)?.exp, gl = ok && hasWebgl();
   const kinds = (['kmzh', 'pres', 'ws', 'sa'] as Kind[]).filter((k) => l[k]);
   const board = `/board?v=${encodeURIComponent(l.v)}&n=${l.n}`;
-  const mission = gl && missionOf(l.v, l.n), scene = gl && sceneOf(l.v, l.n);
+  const game = gl && gameOf(l.v, l.n), mission = gl && missionOf(l.v, l.n), scene = gl && sceneOf(l.v, l.n);
   return (
     <div className="la">
       <div className="la__main">
@@ -29,7 +30,7 @@ export default function LessonActions({ l, grade, onView, onLock, noView }: {
           ? <Link className="act act--primary" to={board}><IcBoard />{L('Тақтада ашу', 'Открыть на доске')}</Link>
           : <button className="act act--lock" type="button" onClick={() => onLock(grade)}><IcLock />{L('Тақтада ашу', 'Открыть на доске')}</button>}
         {kinds.length > 0 && <button className="act" type="button" aria-expanded={sub === 'dl'} onClick={() => setSub(sub === 'dl' ? null : 'dl')}><IcDown />{L('Жүктеу', 'Скачать')}</button>}
-        {(!noView || mission || scene || exp) && <button className="act" type="button" aria-expanded={sub === 'more'} onClick={() => setSub(sub === 'more' ? null : 'more')}>{L('Тағы', 'Ещё')}</button>}
+        {(!noView || game || mission || scene || exp) && <button className="act" type="button" aria-expanded={sub === 'more'} onClick={() => setSub(sub === 'more' ? null : 'more')}>{L('Тағы', 'Ещё')}</button>}
       </div>
       {sub === 'dl' && (
         <div className="la__sub">
@@ -44,6 +45,7 @@ export default function LessonActions({ l, grade, onView, onLock, noView }: {
           {!noView && <button className="act" type="button" onClick={() => onView(l)}><IcEye />{L('Материалды қарау', 'Просмотр материала')}</button>}
           {mission && <Link className="act" to={board + '&mission=1'}><IcFlag />{L('Миссия-сабақ', 'Урок-миссия')}</Link>}
           {scene && <Link className="act" to={board + '&scene=1'}><IcScene />{L('Тірі сахна', 'Живая сцена')}</Link>}
+          {game && <Link className="act" to={`/oiyn/${game}?v=${encodeURIComponent(l.v)}&n=${l.n}`}><IcFlag />{L('Ойын: Дәл тигіз', 'Игра: Точно в цель')}</Link>}
           {exp && <a className="act" href={`/lab/experiments/${exp}`}><IcLab />{L('3D тәжірибе', '3D-опыт')}</a>}
           {exp && <Link className="act" to={`/class?t=lab&exp=${exp}&g=${grade}`}><IcLab />{L('Зертхананы сыныпқа беру', 'Дать лабораторную классу')}</Link>}
         </div>

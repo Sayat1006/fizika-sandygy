@@ -10,7 +10,8 @@ export interface Room {
   start: () => Promise<boolean>; stop: () => Promise<void>; put: (q: LiveQuestion | null) => Promise<void>;
 }
 
-export function useRoom(title: string): Room {
+/** who: 'pair' | 'team' болса, оқушы бетінде аты емес, жұптың не топтың атауы сұралады */
+export function useRoom(title: string, who = ''): Room {
   const [s, setS] = useState<LiveSession | null>(null);
   const [people, setPeople] = useState<Participant[]>([]);
   const [answers, setAnswers] = useState<Answer[]>([]);
@@ -33,10 +34,11 @@ export function useRoom(title: string): Room {
     if (!s) return;
     refresh();
     ch.current = teacherChannel(s, refresh);
-    QRCode.toDataURL(joinUrl(s.code), { margin: 1, width: 640, color: { dark: '#0b0b0c', light: '#ffffff' } }).then(setQr).catch(() => {});
     const t = setInterval(() => { if (!document.hidden) refresh(); }, 5000);
     return () => { clearInterval(t); void ch.current?.unsubscribe(); ch.current = null; };
   }, [s?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (s?.code) QRCode.toDataURL(joinUrl(s.code, who), { margin: 1, width: 640, color: { dark: '#0b0b0c', light: '#ffffff' } }).then(setQr).catch(() => {}); }, [s?.code, who]);
 
   const start = async () => {
     setBusy(true); setErr('');

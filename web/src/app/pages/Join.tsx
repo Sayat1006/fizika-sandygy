@@ -25,14 +25,15 @@ export default function Join() {
 }
 
 function Enter({ code, setCode, onJoined }: { code: string; setCode: (c: string) => void; onJoined: (m: Me, title: string) => void }) {
-  const [name, setName] = useState(() => { try { return localStorage.getItem('fs-live-name') || ''; } catch { return ''; } });
+  const who = new URLSearchParams(location.search).get('m'), pair = who === 'pair', team = who === 'team';
+  const [name, setName] = useState(() => { if (pair || team) return ''; try { return localStorage.getItem('fs-live-name') || ''; } catch { return ''; } });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(''); setBusy(true);
     try {
       const r = await join(code, name.trim());
-      try { localStorage.setItem('fs-live-name', name.trim()); } catch { /* */ }
+      if (!pair && !team) try { localStorage.setItem('fs-live-name', name.trim()); } catch { /* */ }
       onJoined({ pid: r.pid, secret: r.secret, name: name.trim() }, r.title);
     } catch (x) { setErr((x as Error).message); }
     setBusy(false);
@@ -40,11 +41,11 @@ function Enter({ code, setCode, onJoined }: { code: string; setCode: (c: string)
   return (
     <form className="join__card form" onSubmit={submit}>
       <h1>{L('Сабаққа қосылу', 'Подключиться к уроку')}</h1>
-      <p className="t-muted">{L('Тақтадағы кодты және атыңды жаз.', 'Введи код с доски и своё имя.')}</p>
+      <p className="t-muted">{team ? L('Бір топқа бір телефон жетеді.', 'На группу достаточно одного телефона.') : pair ? L('Екеуіңе бір телефон жетеді.', 'На двоих достаточно одного телефона.') : L('Тақтадағы кодты және атыңды жаз.', 'Введи код с доски и своё имя.')}</p>
       <label className="field"><span>{L('Код', 'Код')}</span>
         <input className="input join__code" inputMode="numeric" autoComplete="one-time-code" placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} required pattern="[0-9]{6}" /></label>
-      <label className="field"><span>{L('Атың және тегің', 'Имя и фамилия')}</span>
-        <input className="input" autoComplete="name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required placeholder={L('Айгүл С.', 'Айгуль С.')} /></label>
+      <label className="field"><span>{team ? L('Топтың атауы', 'Название группы') : pair ? L('Екеуіңнің атың', 'Ваши имена') : L('Атың және тегің', 'Имя и фамилия')}</span>
+        <input className="input" autoComplete={pair || team ? 'off' : 'name'} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required placeholder={team ? L('Сұңқарлар', 'Соколы') : pair ? L('Айгүл мен Арман', 'Айгуль и Арман') : L('Айгүл С.', 'Айгуль С.')} /></label>
       <Note>{err}</Note>
       <button className="btn btn--lg btn--primary btn--block" type="submit" disabled={busy || code.length !== 6 || !name.trim()}>{L('Қосылу', 'Подключиться')}</button>
     </form>
@@ -125,7 +126,7 @@ function Room({ code, me, title, onLeave }: { code: string; me: Me; title: strin
     </div>
   );
 
-  const ok = q.reveal && st.mine ? isCorrect(q, st.mine) : null;
+  const ok = q.reveal && st.mine ? isCorrect(q, st.mine) : null, shot = q.reveal ? q.game?.res?.[me.pid] : undefined;
   return (
     <div className="join__card join__q">
       <p className="join__qtext">{q.text}</p>
@@ -137,16 +138,22 @@ function Room({ code, me, title, onLeave }: { code: string; me: Me; title: strin
               className={`join__opt${picked ? ' join__opt--on' : ''}${right ? ' join__opt--ok' : ''}${q.reveal && picked && !right ? ' join__opt--bad' : ''}`} onClick={() => send(o)}>{(q.options?.length || 0) > 2 && o.length > 1 && <b className={`join__let join__let--${k}`}>{'ABCDEF'[k]}</b>}<span className="join__otx">{o}</span>{picked && !q.reveal && <IcDone className="join__tick" />}</button>;
           })}
         </div>
-      ) : (
+      ) : q.game && !q.open ? st.mine && <p className="join__sent">{L('Жауабың', 'Твой ответ')}: <b>{st.mine} {q.game.unit}</b></p> : (
         <form className="form" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) void send(draft.trim()); }}>
           <input className="input join__text" inputMode={q.kind === 'number' ? 'decimal' : 'text'} maxLength={200} value={draft} disabled={!q.open}
-            onChange={(e) => setDraft(e.target.value)} placeholder={st.mine ? `${L('Жауабың', 'Твой ответ')}: ${st.mine}` : q.kind === 'number' ? L('Мысалы: 2,5', 'Например: 2,5') : L('Жауабың', 'Твой ответ')} />
+            onChange={(e) => setDraft(e.target.value)} placeholder={st.mine ? `${L('Жауабың', 'Твой ответ')}: ${st.mine}` : q.game ? `${L('Жауабың', 'Ответ')}, ${q.game.unit}` : q.kind === 'number' ? L('Мысалы: 2,5', 'Например: 2,5') : L('Жауабың', 'Твой ответ')} />
           <button className="btn btn--lg btn--primary btn--block" type="submit" disabled={!q.open || sending || !draft.trim()}>{st.mine ? L('Жаңарту', 'Обновить') : L('Жіберу', 'Отправить')}</button>
         </form>
       )}
       <Note>{err}</Note>
-      {st.mine && !q.reveal && <p className="join__sent">✓ {L('Жауабың қабылданды', 'Ответ принят')}{q.open ? L('. Өзгертуге болады.', '. Можно изменить.') : '.'}</p>}
-      {q.reveal && (
+      {st.mine && !q.reveal && !(q.game && !q.open) && <p className="join__sent">✓ {L('Жауабың қабылданды', 'Ответ принят')}{q.open ? L('. Өзгертуге болады.', '. Можно изменить.') : '.'}</p>}
+      {shot && (
+        <div className={`join__res${shot[0] === 100 ? ' join__res--ok' : ''}`}>{shot[3]}{shot[0] === 100 && <Burst key={q.id} />}
+          <span>+{shot[0]} {L('ұпай', 'очков')} · {L('барлығы', 'всего')} <b>{shot[1]}</b> · <b>{L(`${shot[2]}-орын`, `${shot[2]} место`)}</b></span>
+          {q.game?.ans && <span>{L('Дұрыс жауап', 'Правильный ответ')}: <b>{q.game.ans}</b></span>}
+        </div>
+      )}
+      {q.reveal && !q.game && (
         <div className={`join__res${ok === true ? ' join__res--ok' : ok === false ? ' join__res--bad' : ''}`}>
           {ok === true ? L('Дұрыс! Жарайсың!', 'Верно! Молодец!') : ok === false ? L('Қате.', 'Неверно.') : st.mine ? L('Жауабың жіберілді.', 'Ответ отправлен.') : L('Сен жауап бермедің.', 'Ты не ответил(а).')}
           {ok === true && <Burst key={q.id} />}
@@ -154,7 +161,7 @@ function Room({ code, me, title, onLeave }: { code: string; me: Me; title: strin
         </div>
       )}
       {q.reveal && q.race && <Race r={q.race} pid={me.pid} />}
-      {!q.open && !q.reveal && <p className="t-muted">{L('Жауап қабылдау жабылды.', 'Приём ответов закрыт.')}</p>}
+      {!q.open && !q.reveal && <p className="t-muted">{q.game ? L('Тақтаға қара: доп ұшты!', 'Смотри на доску: выстрел!') : L('Жауап қабылдау жабылды.', 'Приём ответов закрыт.')}</p>}
       {chip}
     </div>
   );

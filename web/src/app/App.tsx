@@ -19,6 +19,7 @@ const Homework = lazy(() => import('./pages/Homework'));
 const Sahna = lazy(() => import('./pages/Sahna')); // «тірі сахна»: ашық үлгі
 const Missiya = lazy(() => import('./pages/Missiya'));
 const Toqta = lazy(() => import('./pages/Toqta'));
+const Oiyn = lazy(() => import('./pages/Oiyn'));
 const El = lazy(() => import('./el/El'));
 const School = lazy(() => import('./pages/School'));
 
@@ -80,6 +81,7 @@ export default function App() {
               <Route path="/sahna/:id?" element={<Sahna />} />
               <Route path="/missiya/:id?" element={<Missiya />} />
               <Route path="/toqta/:id?" element={<Toqta />} />
+              <Route path="/oiyn/:id?" element={<Oiyn />} />
               <Route path="/el/:v?" element={<El />} />
               <Route path="/app" element={<Cabinet />} />
               <Route path="/board" element={<Board />} />

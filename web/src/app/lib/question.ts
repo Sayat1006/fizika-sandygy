@@ -10,6 +10,7 @@ export interface LiveQuestion {
   open: boolean;         // жауап қабылданады ма
   reveal: boolean;       // дұрыс жауап көрсетілді ме
   /** командалық жарыс: [атауы, ұпайы, түсі] және телефон (қатысушы id) → команда нөмірі */ race?: { teams: [string, number, string][]; who: Record<string, number> };
+  /** «Дәл тигіз» ойыны: бірлігі, дұрыс жауабы (атқаннан кейін) және телефон → [ұпай, барлығы, орны, не болғаны] */ game?: { unit: string; ans?: string; res?: Record<string, [number, number, number, string]> };
 }
 const rid = () => Math.random().toString(36).slice(2, 10);
 
