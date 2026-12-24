@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { useLab } from '../lib/store';
 import { Arrow, Link, Stand, Tag, useDrag } from '../three/parts';
 import { f } from './kit';
-import { BOXES, GRAINS, SAMPLES, SHAPES, TUBE, centroid, field, tubeH, type DensitySim, type ElectroSim, type FloatSim, type IceSim, type MixSim, type PlumbSim, type RippleSim, type ThrowSim } from './defs7';
+import { GRAINS, boxOf, sampleOf, shapeOf, TUBE, centroid, field, tubeH, type DensitySim, type ElectroSim, type FloatSim, type IceSim, type MixSim, type PlumbSim, type RippleSim, type ThrowSim } from './defs7';
 import { Ball, Box, Cyl, FlatRuler, Glass, Mov, P, Screen, Thermo, set, snap, type P3, type XScene } from './kit3d';
 import type { Simulation } from '../engines/simulation/types';
 
@@ -13,7 +13,7 @@ const up = (o: number) => 1 - (1 - o) ** 3;
 
 // ── Қорапты өлшеу
 function BoxScene() {
-  const body = useLab((s) => s.params.body), edge = useLab((s) => s.params.edge), d = BOXES[body];
+  const body = useLab((s) => s.params.body), edge = useLab((s) => s.params.edge), v = useLab((s) => s.params.v), d = boxOf({ body, v });
   const s: P3 = edge === 0 ? [d[0], d[2], d[1]] : edge === 1 ? [d[1], d[2], d[0]] : [d[2], d[1], d[0]];
   const bind = useDrag({ onDrag: (p) => snap('x', p.x + 0.075, 0, 0.15, 0.001) });
   return (
@@ -33,7 +33,7 @@ function BoxScene() {
 
 // ── Қатарлап өлшеу
 function RowScene() {
-  const n = useLab((s) => s.params.n), k = useLab((s) => s.params.kind), d = GRAINS[k];
+  const n = useLab((s) => s.params.n), k = useLab((s) => s.params.kind), dv = useLab((s) => s.params.dv), d = dv ?? GRAINS[k];
   const c = ['#b9c455', '#e0b04a', '#c23b56'][k];
   return (
     <group>
@@ -48,7 +48,7 @@ function RowScene() {
 
 // ── Тығыздық
 function DensityScene({ sim }: A<DensitySim>) {
-  const i = useLab((s) => s.params.s), s = SAMPLES[i], r = 0.0145, h = s.V / (Math.PI * r * r), R = 0.0185, AR = Math.PI * R * R;
+  const i = useLab((s) => s.params.s), rho = useLab((s) => s.params.rho), s = sampleOf({ s: i, rho }), r = 0.0145, h = s.V / (Math.PI * r * r), R = 0.0185, AR = Math.PI * R * R;
   const spot = (y: number): P3 => {
     const base = s.solid ? h / 2 : 0;
     const a: P3 = [0, base, 0.1], b: P3 = [-0.14, 0.047 + base, 0], c: P3 = [0.12, 0.005 + base, 0];
@@ -90,7 +90,7 @@ function FloatScene({ sim }: A<FloatSim>) {
       <mesh position={[0.19, 0.034, 0.03]}><sphereGeometry args={[0.034, 32, 12, 0, Math.PI * 2, 0, 0.9]} /><meshStandardMaterial color="#d2ac6b" roughness={0.95} /></mesh>
       {vec && <>
         <Arrow color="#DC5353" get={() => ({ o: [0.016, cy(), 0.02], v: [0, -m() * 9.81 * 0.24, 0], text: `mg = ${f(m() * 9.81, 2)} Н` })} />
-        <Arrow color="#2F9BD6" get={() => ({ o: [-0.016, cy(), 0.02], v: [0, 1000 * 9.81 * TUBE.V * sim.part(P()) * 0.24, 0], text: `F_A = ${f(1000 * 9.81 * TUBE.V * sim.part(P()), 2)} Н`.replace('_', '') })} />
+        <Arrow color="#2F9BD6" get={() => ({ o: [-0.016, cy(), 0.02], v: [0, sim.rho(P()) * 9.81 * TUBE.V * sim.part(P()) * 0.24, 0], text: `F_A = ${f(sim.rho(P()) * 9.81 * TUBE.V * sim.part(P()), 2)} Н`.replace('_', '') })} />
       </>}
     </group>
   );
@@ -98,7 +98,7 @@ function FloatScene({ sim }: A<FloatSim>) {
 
 // ── Масса центрі
 function PlumbScene({ sim }: A<PlumbSim>) {
-  const i = useLab((s) => s.params.s), s = SHAPES[i], Y = 0.3, c = centroid(s.p);
+  const i = useLab((s) => s.params.s), u = useLab((s) => s.params.u), s = useMemo(() => shapeOf({ s: i, u }), [i, u]), Y = 0.3, c = centroid(s.p);
   const geo = useMemo(() => { const q = new THREE.Shape(s.p.map(([x, y]) => new THREE.Vector2(x, y))); s.h.forEach(([x, y]) => { const h = new THREE.Path(); h.absarc(x, y, 0.0028, 0, 7); q.holes.push(h); }); return new THREE.ExtrudeGeometry(q, { depth: 0.003, bevelEnabled: false }); }, [s]);
   useEffect(() => () => geo.dispose(), [geo]);
   return (

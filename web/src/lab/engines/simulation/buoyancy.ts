@@ -60,7 +60,7 @@ export class BuoyancySim implements Simulation {
 
   state(p: Params) {
     const body = BODIES[p.body] ?? BODIES[0];
-    const liquid = LIQUIDS[p.liquid] ?? LIQUIDS[0];
+    const base = LIQUIDS[p.liquid] ?? LIQUIDS[0], liquid = p.rho ? { ...base, rho: p.rho } : base;
     const Ab = Math.PI * VESSEL.bodyRadius ** 2;
     const H = bodyHeight(body);
     const h0 = VESSEL.V0 / VESSEL.area;

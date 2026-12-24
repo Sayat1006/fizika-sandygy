@@ -56,7 +56,7 @@ export function Guide({ task, def }: { task: TaskCtx; def: ExperimentDef }) {
 export function Ask({ task, session, def }: { task: TaskCtx; session: Session; def: ExperimentDef }) {
   const patch = useApp((s) => s.patchSession);
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
-  const a = answersOf(session), asks = task.spec.asks;
+  const a = answersOf(session), asks = task.spec.asks(task.join.num);
   const set = (k: string, v: string) => { setErr(''); patch(def.id, { conclusion: [JSON.stringify({ ...a, [k]: v.slice(0, 12) })] }); };
   const submit = async () => {
     const bad = asks.find((q) => !a[q.key] || (!q.options && Number.isNaN(parseNum(a[q.key]))));
@@ -76,7 +76,7 @@ export function Ask({ task, session, def }: { task: TaskCtx; session: Session; d
           <div className="options">{q.options.map((o, k) => <button key={k} role="radio" aria-checked={a[q.key] === String(k)} className={a[q.key] === String(k) ? 'on' : ''} onClick={() => set(q.key, String(k))}>{B(o)}</button>)}</div>
         </div>
       ) : (
-        <label className="ask" key={q.key}><p>{i + 1}. {B(q.q)}</p><span><input inputMode="decimal" autoComplete="off" value={a[q.key] ?? ''} onChange={(e) => set(q.key, e.target.value)} />{q.unit}</span></label>
+        <label className="ask" key={q.key}><p>{i + 1}. {B(q.q)}</p><span><input inputMode="decimal" autoComplete="off" value={a[q.key] ?? ''} onChange={(e) => set(q.key, e.target.value)} />{q.unit && (typeof q.unit === 'string' ? q.unit : B(q.unit))}</span></label>
       ))}
       {err && <p className="ask-err" role="alert">{err}</p>}
       <button className="btn primary lg" disabled={busy} onClick={submit}>{B(['Жұмысты тапсыру', 'Сдать работу'])}</button>

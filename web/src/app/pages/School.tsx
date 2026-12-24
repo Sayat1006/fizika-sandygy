@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAccount } from '../lib/account';
 import { AccountNav, Footer } from '../ui/Layout';
@@ -10,8 +10,9 @@ import { share, weak, type Student } from '../lib/lesson';
 import { deleteClass, deleteHomework, deleteHwAnswer, deleteReport, flushReports, hwUrl, loadClasses, loadHomeworks, loadReports, saveClass, type ClassRow, type HwAnswer, type HwRow, type ReportRow } from '../lib/school';
 import { shortName } from '../lib/names';
 import UbtTeacher from '../ubt/Teacher';
-import LabTeacher from '../zert/Teacher';
 import './school.css';
+
+const LabTeacher = lazy(() => import('../zert/Teacher'));
 
 /* /class — мұғалімнің сыныптары: тізім, қағаз карточкалар, сабақ қорытындылары, үй тапсырмаларының нәтижесі */
 
@@ -46,7 +47,7 @@ export default function School() {
               <Segmented label={L('Бөлім', 'Раздел')} value={tab} onChange={(t: Tab) => setSp({ t }, { replace: true })} items={[{ value: 'classes', label: L('Тізім', 'Списки') }, { value: 'reports', label: L('Қорытындылар', 'Итоги') }, { value: 'home', label: L('Үй тапсырмасы', 'Домашнее') }, { value: 'lab', label: L('Зертхана', 'Лаборатория') }, { value: 'ubt', label: L('ҰБТ', 'ЕНТ') }]} />
               {tab === 'classes' && <Classes list={classes} reload={load} onPrint={setPrint} />}
               {tab === 'reports' && <Reports list={reports} cname={cname} reload={load} />}
-              {tab === 'lab' && <LabTeacher classes={classes} cname={cname} />}
+              {tab === 'lab' && <Suspense fallback={<p className="t-muted">{L('Жүктелуде…', 'Загрузка…')}</p>}><LabTeacher classes={classes} cname={cname} /></Suspense>}
               {tab === 'ubt' && <UbtTeacher classes={classes} cname={cname} />}
               {tab === 'home' && <Homeworks {...hw} cname={cname} classes={classes} reload={load} />}
             </>}

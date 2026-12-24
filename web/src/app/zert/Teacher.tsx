@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { STEPS, TASKS } from '../../shared/labTask';
+import { STEPS, TASKS, gradeOf } from '../../shared/labTask';
 import { L } from '../lib/i18n';
 import type { ClassRow } from '../lib/school';
 import { T, common, deleteLabTask, deleteWork, giveLab, labUrl, loadLabTasks, loadWorks, mark, type LabTaskRow, type Marked, type WorkRow } from './zert';
@@ -11,9 +11,9 @@ import './zert.css';
 const kz = (add: number) => new Date(Date.now() + 5 * 36e5 + add * 864e5).toISOString().slice(0, 10);
 
 export default function LabTeacher({ classes, cname }: { classes: ClassRow[]; cname: (id: string | null) => string }) {
-  const [sp] = useSearchParams(), want = sp.get('exp') || '', exps = Object.keys(TASKS);
+  const [sp] = useSearchParams(), want = sp.get('exp') || '', exps = Object.keys(TASKS), byGrade = (x: string) => classes.find((c) => c.grade === (x === want && Number(sp.get('g')) || gradeOf(x)))?.id || classes[0]?.id || '';
   const [list, setList] = useState<LabTaskRow[] | null>(null), [err, setErr] = useState('');
-  const [exp, setExp] = useState(TASKS[want] ? want : exps[0]), [cls, setCls] = useState(classes.find((c) => c.grade === 8)?.id || classes[0]?.id || ''), [due, setDue] = useState(kz(0));
+  const [exp, setExp] = useState(() => (TASKS[want] ? want : exps.find((x) => classes.some((c) => c.grade === gradeOf(x))) || exps[0])), [cls, setCls] = useState(() => byGrade(exp)), [due, setDue] = useState(kz(0));
   const [busy, setBusy] = useState(false), [open, setOpen] = useState<string | null>(null), [wall, setWall] = useState<string | null>(null), [ok, setOk] = useState('');
   const [works, setWorks] = useState<WorkRow[]>([]), [lost, setLost] = useState(false);
   const load = async () => { try { const l = await loadLabTasks(); setList(l); setErr(''); return l; } catch { setErr(L('Деректер жүктелмеді.', 'Данные не загрузились.')); return []; } };
@@ -40,7 +40,7 @@ export default function LabTeacher({ classes, cname }: { classes: ClassRow[]; cn
       <div className="ub-give">
         <div><h2 className="t-headline">{L('Сыныпқа зертханалық жұмыс беру', 'Дать классу лабораторную работу')}</h2><p className="t-muted">{L('Тақтаға QR шығады. Оқушы телефонымен ашып, өз нұсқасын орындайды, тіркелмейді.', 'На доске появится QR. Ученик открывает его телефоном и выполняет свой вариант без регистрации.')}</p></div>
         <div className="ub-give__f">
-          <label className="field"><span>{L('Жұмыс', 'Работа')}</span><select className="input" value={exp} onChange={(e) => setExp(e.target.value)}>{exps.map((x) => <option key={x} value={x}>{T(TASKS[x].title)}</option>)}</select></label>
+          <label className="field"><span>{L('Жұмыс', 'Работа')}</span><select className="input" value={exp} onChange={(e) => { setExp(e.target.value); setCls(byGrade(e.target.value)); }}>{[7, 8, 9, 10, 11].map((g) => <optgroup key={g} label={L(`${g}-сынып`, `${g} класс`)}>{exps.filter((x) => gradeOf(x) === g).map((x) => <option key={x} value={x}>{T(TASKS[x].title)}</option>)}</optgroup>)}</select></label>
           <label className="field"><span>{L('Сынып', 'Класс')}</span><select className="input" value={cls} onChange={(e) => setCls(e.target.value)}>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="">{L('Тізімсіз', 'Без списка')}</option></select></label>
           <label className="field"><span>{L('Соңғы күні', 'Последний день')}</span><input className="input" type="date" min={kz(0)} max={kz(60)} value={due} onChange={(e) => setDue(e.target.value)} /></label>
         </div>

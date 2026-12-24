@@ -5,14 +5,16 @@ import { C, M, O, R, S, Sim, X, f, g, jit, rd } from './kit';
 
 // ── 7 №1: қорап қырларын өлшеу
 export const BOXES = [[0.082, 0.054, 0.031], [0.116, 0.042, 0.063], [0.067, 0.067, 0.045]];
+/** Нұсқа (p.v) берілсе, қырлары сәл басқа */
+export const boxOf = (p: Params) => BOXES[p.body].map((d, e) => (p.v ? rd(d * (0.8 + (0.4 * ((p.v * [7, 7, 5][e]) % 24)) / 23), 0.001) : d));
 export class BoxSim extends Sim {
   keys = ['body']; got = [0, 0, 0];
   init() { this.got = [0, 0, 0]; }
-  tick(_: number, p: Params) { const d = BOXES[p.body][p.edge]; if (Math.abs(p.x - d) < 0.0006) this.got[p.edge] = rd(p.x, 0.001); }
+  tick(_: number, p: Params) { const d = boxOf(p)[p.edge]; if (Math.abs(p.x - d) < 0.0006) this.got[p.edge] = rd(p.x, 0.001); }
   read(p: Params) {
     const [a, b, c] = this.got, ok = a * b * c > 0, n = ['ұзындығын', 'енін', 'биіктігін'];
     const i = this.got.findIndex((x) => !x);
-    return R({ a, b, c }, { a: 5e-4, b: 5e-4, c: 5e-4 }, BOXES[p.body].reduce((x, y) => x * y), ok,
+    return R({ a, b, c }, { a: 5e-4, b: 5e-4, c: 5e-4 }, boxOf(p).reduce((x, y) => x * y), ok,
       ok ? 'Үш өлшемі де белгілі. Жазып, келесі денені алыңыз' : this.got[p.edge] ? `Енді ${n[i]} өлшеңіз` : 'Қызыл көрсеткішті дененің шетіне дәл жылжытыңыз',
       [['Ұзындығы a', a ? `${f(a * 100, 1)} см` : '?'], ['Ені b', b ? `${f(b * 100, 1)} см` : '?'], ['Биіктігі c', c ? `${f(c * 100, 1)} см` : '?']]);
   }
@@ -21,24 +23,25 @@ export class BoxSim extends Sim {
 export const GRAINS = [0.0063, 0.0021, 0.0042];
 export class RowSim extends Sim {
   read(p: Params) {
-    const d = GRAINS[p.kind], L = rd(p.n * d, 0.001);
+    const d = p.dv ?? GRAINS[p.kind], L = rd(p.n * d, 0.001);
     return R({ n: p.n, L }, { n: 0, L: 5e-4 }, d, true, p.n < 15 ? 'Дене саны аз болса, қателік үлкен. Қатарды ұзартып көріңіз' : 'Қатардың ұзындығын жазып, дене санын өзгертіңіз', [['Дене саны n', String(p.n)], ['Қатар ұзындығы L', `${f(L * 1000, 0)} мм`]]);
   }
 }
 // ── 7 №3: тығыздық
 export const SAMPLES = [{ rho: 2700, V: 40e-6, solid: true, c: '#c3c8cf' }, { rho: 7800, V: 20e-6, solid: true, c: '#7d848e' }, { rho: 8500, V: 30e-6, solid: true, c: '#c79a3b' }, { rho: 1000, V: 80e-6, solid: false, c: '#6db4e8' }, { rho: 920, V: 90e-6, solid: false, c: '#e6c04a' }];
+export const sampleOf = (p: Params) => (p.rho ? { ...SAMPLES[p.s], rho: p.rho, solid: true, c: '#a9977a' } : SAMPLES[p.s]);
 export class DensitySim extends Sim {
   keys = ['s']; m = 0; V = 0; y = 0;
   init() { this.m = 0; this.V = 0; }
   tick(dt: number, p: Params) {
     this.y += (p.place - this.y) * Math.min(1, dt * 5);
     if (Math.abs(this.y - p.place) > 0.03) return;
-    const s = SAMPLES[p.s];
+    const s = sampleOf(p);
     if (p.place === 1) this.m = rd(s.rho * s.V, 1e-4);
     if (p.place === 2) this.V = rd(s.V, 1e-6);
   }
   read(p: Params) {
-    const s = SAMPLES[p.s], ok = this.m > 0 && this.V > 0;
+    const s = sampleOf(p), ok = this.m > 0 && this.V > 0;
     return R({ m: this.m, V: this.V }, { m: 5e-5, V: 5e-7 }, s.rho, ok, ok ? 'Масса мен көлем белгілі. Жазып, басқа затты алыңыз' : this.m ? 'Енді көлемін мензуркамен өлшеңіз' : 'Затты таразыға қойыңыз',
       [['Масса m', this.m ? `${f(this.m * 1000, 1)} г` : '?'], ['Көлем V', this.V ? `${f(this.V * 1e6, 0)} см³` : '?']]);
   }
@@ -48,13 +51,14 @@ export const TUBE = { V: 40e-6, m0: 0.012, r: 0.011 };
 export const tubeH = TUBE.V / (Math.PI * TUBE.r ** 2);
 export class FloatSim extends Sim {
   sub = 0.3;
-  part(p: Params) { return Math.min(1, (TUBE.m0 + p.m) / 1000 / TUBE.V); }
-  sinks(p: Params) { return TUBE.m0 + p.m > 1000 * TUBE.V + 1e-9; }
+  rho(p: Params) { return p.rho ?? 1000; }
+  part(p: Params) { return Math.min(1, (TUBE.m0 + p.m) / this.rho(p) / TUBE.V); }
+  sinks(p: Params) { return TUBE.m0 + p.m > this.rho(p) * TUBE.V + 1e-9; }
   y = 0;
   tick(dt: number, p: Params) { this.sub += (this.part(p) - this.sub) * Math.min(1, dt * 3); this.y += ((this.sinks(p) ? 1 : 0) - this.y) * Math.min(1, dt * 2.2); }
   read(p: Params) {
     const m = TUBE.m0 + p.m, V = rd(TUBE.V * this.part(p), 1e-6), sink = this.sinks(p), calm = Math.abs(this.sub - this.part(p)) < 0.01;
-    return R({ m, V }, { m: 5e-5, V: 5e-7 }, (1000 * TUBE.V * this.part(p)) / m, calm, sink ? 'Пробирка батты: ауырлық күші кері итеруші күштен үлкен' : 'Пробирка жүзіп тұр: екі күш тең. Құм қосып, қайта өлшеңіз',
+    return R({ m, V }, { m: 5e-5, V: 5e-7 }, (this.rho(p) * TUBE.V * this.part(p)) / m, calm, sink ? 'Пробирка батты: ауырлық күші кері итеруші күштен үлкен' : 'Пробирка жүзіп тұр: екі күш тең. Құм қосып, қайта өлшеңіз',
       [['Пробирка мен құм m', `${f(m * 1000, 0)} г`], ['Батқан көлемі V', `${f(V * 1e6, 0)} см³`], ['Күйі', sink ? 'батты' : 'жүзеді']]);
   }
 }
@@ -69,10 +73,11 @@ export function centroid(p: [number, number][]) {
   p.forEach(([a, b], i) => { const [c, d] = p[(i + 1) % p.length], k = a * d - c * b; A += k; x += (a + c) * k; y += (b + d) * k; });
   return [x / (3 * A), y / (3 * A)] as [number, number];
 }
+export const shapeOf = (p: Params) => { const s = SHAPES[p.s], u = p.u ?? 1, k = (a: [number, number][]) => a.map(([x, y]) => [x * u, y * u] as [number, number]); return u === 1 ? s : { p: k(s.p), h: k(s.h) }; };
 export class PlumbSim extends Sim {
   keys = ['s']; lines: number[] = []; phi = 0.7; w = 0; hole = -1;
   init() { this.lines = []; this.hole = -1; }
-  eq(p: Params) { const s = SHAPES[p.s], c = centroid(s.p), h = s.h[p.h]; return { h, d: Math.hypot(c[0] - h[0], c[1] - h[1]), a: Math.atan2(c[0] - h[0], -(c[1] - h[1])) }; }
+  eq(p: Params) { const s = shapeOf(p), c = centroid(s.p), h = s.h[p.h]; return { h, d: Math.hypot(c[0] - h[0], c[1] - h[1]), a: Math.atan2(c[0] - h[0], -(c[1] - h[1])) }; }
   tick(dt: number, p: Params) {
     if (this.hole !== p.h) { this.hole = p.h; this.phi = 0.55; this.w = 0; }
     const d = Math.max(0.03, this.eq(p).d);
@@ -81,7 +86,7 @@ export class PlumbSim extends Sim {
   calm() { return Math.abs(this.phi) < 0.012 && Math.abs(this.w) < 0.05; }
   action(_: string, p: Params) { if (this.calm() && !this.lines.includes(p.h)) this.lines.push(p.h); }
   read(p: Params) {
-    const [cx, cy] = centroid(SHAPES[p.s].p), ok = this.lines.length > 1, x = rd(cx, 0.001), y = rd(cy, 0.001), here = this.lines.includes(p.h);
+    const [cx, cy] = centroid(shapeOf(p).p), ok = this.lines.length > 1, x = rd(cx, 0.001), y = rd(cy, 0.001), here = this.lines.includes(p.h);
     return R({ x, y }, { x: 5e-4, y: 5e-4 }, Math.hypot(cx, cy), ok,
       ok ? 'Сызықтар қиылысқан нүкте — масса центрі. Жазып, басқа фигураны алыңыз' : here ? 'Фигураны басқа тесігінен іліңіз' : this.calm() ? 'Тыныштады. Тіктеуіш бойымен сызық жүргізіңіз' : 'Фигура тынышталғанша күтіңіз',
       [['Сызықтар', `${this.lines.length}`], ['Масса центрі x', ok ? `${f(x * 100, 1)} см` : '?'], ['Масса центрі y', ok ? `${f(y * 100, 1)} см` : '?']]);
@@ -120,7 +125,7 @@ export const field = (x: number, y: number): [number, number] => { const r2 = x 
 export class MagnetSim extends Sim {
   at(p: Params): [number, number] { const a = (p.a * Math.PI) / 180; return [Math.cos(a) * p.r, Math.sin(a) * p.r]; }
   read(p: Params) {
-    const B = Math.hypot(...field(...this.at(p)));
+    const B = Math.hypot(...field(...this.at(p))) * (p.u ?? 1);
     return R({ a: p.a, r: p.r, B: rd(B, 1e-5) }, { B: 5e-6 }, B, true, p.a % 180 === 0 ? 'Компас магниттің полюсіне қарама-қарсы тұр. Қашықтықты өзгертіңіз' : 'Компас тілі өріс сызығының бойымен тұрады. Компасты жылжытыңыз',
       [['Қашықтық r', `${f(p.r * 100, 0)} см`], ['Өріс индукциясы B', `${f(B * 1000, 2)} мТл`]]);
   }
@@ -128,7 +133,7 @@ export class MagnetSim extends Sim {
 // ── 8 №9: электромагнит
 export const TURNS = [100, 200, 400];
 export class ElectroSim extends Sim {
-  B(p: Params) { return 4e-7 * Math.PI * (p.core ? 20 : 1) * TURNS[p.n] * p.I * 10; }
+  B(p: Params) { return (p.u ?? 1) * 4e-7 * Math.PI * (p.core ? 20 : 1) * TURNS[p.n] * p.I * 10; }
   clips(p: Params) { return Math.min(24, Math.floor((this.B(p) * 1000) / 7)); }
   read(p: Params) {
     const B = this.B(p), n = TURNS[p.n], q = this.clips(p);
@@ -154,7 +159,7 @@ export class ThrowSim extends Sim {
 // ── 9 №4: беттік толқын
 export const DEPTH = [0.005, 0.01];
 export class RippleSim extends Sim {
-  v(p: Params) { return Math.sqrt(g * DEPTH[p.d]); }
+  v(p: Params) { return Math.sqrt(g * (p.h ?? DEPTH[p.d])); }
   read(p: Params) {
     const L = rd((3 * this.v(p)) / p.nu, 0.001);
     return R({ nu: p.nu, L }, { nu: 0.05, L: 1e-3 }, this.v(p), true, 'Сызғыш үш толқын ұзындығын көрсетіп тұр. Жиілікті өзгертіп, қайта өлшеңіз',

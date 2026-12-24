@@ -24,7 +24,11 @@ export default function TaskPage() {
     const d = v && getExperiment(v.exp); if (!d || !spec || !join) return null;
     const p = spec.vary(join.num);
     return { ...d, id, base: d.id, title: B(spec.title), minRows: spec.minRows, columns: d.columns.filter((c) => c.kind === 'measured'),
-      params: d.params.map((x) => (x.key in p ? { ...x, options: undefined, min: p[x.key], max: p[x.key], def: p[x.key] } : x)) };
+      params: [
+        ...d.params.map((x) => (x.key in p ? { ...x, options: undefined, min: p[x.key], max: p[x.key], def: p[x.key] } : { ...x, advanced: false, ...(spec.opt?.[x.key] && { max: spec.opt[x.key].length - 1, options: spec.opt[x.key].map((t, value) => ({ value, label: B(t) })) }) })),
+        // модельдің жасырын мәндері: басқару элементі шықпайды
+        ...Object.keys(p).filter((k) => !d.params.some((x) => x.key === k)).map((k) => ({ key: k, label: k, min: p[k], max: p[k], step: 1, def: p[k] })),
+      ] };
   }, [v, spec, join, id]);
   const put = (j: Join | null) => { store(code, j); setJoin(j); };
 

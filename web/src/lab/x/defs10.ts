@@ -7,9 +7,10 @@ import { C, M, O, R, S, Sim, X, f, g, jit, rd } from './kit';
 export const FLUIDS = [{ eta: 1.49, rho: 1260, c: '#f0e3b0' }, { eta: 0.986, rho: 960, c: '#e2b84b' }];
 export const RADII = [0.0015, 0.002, 0.0025, 0.003];
 export const FALL = 0.2;
+export const fluidOf = (p: Params) => ({ ...FLUIDS[p.q], eta: p.eta ?? FLUIDS[p.q].eta });
 export class StokesSim extends Sim {
   keys = ['q', 'r']; y = 0; v = 0; t0 = 0; T = 0;
-  vT(p: Params) { const q = FLUIDS[p.q]; return (2 * RADII[p.r] ** 2 * g * (7800 - q.rho)) / (9 * q.eta); }
+  vT(p: Params) { const q = fluidOf(p); return (2 * RADII[p.r] ** 2 * g * (7800 - q.rho)) / (9 * q.eta); }
   init() { this.y = 0; this.v = 0; this.t0 = 0; this.T = 0; }
   tick(dt: number, p: Params) {
     if (this.phase !== 'running') return;
@@ -20,14 +21,14 @@ export class StokesSim extends Sim {
   }
   read(p: Params) {
     const ok = this.phase === 'done', now = ok ? this.T : this.t0 ? this.t - this.t0 : 0;
-    return R({ r: RADII[p.r], t: this.T, rho: FLUIDS[p.q].rho }, { t: 0.05, r: 1e-5 }, FLUIDS[p.q].eta, ok, ok ? 'Шар екі белгінің арасынан өтті. Жазып, радиусын өзгертіңіз' : this.phase === 'running' ? 'Секундомер жоғарғы белгіден төменгі белгіге дейін өлшейді' : 'Шарды сұйыққа тастаңыз',
+    return R({ r: RADII[p.r], t: this.T, rho: FLUIDS[p.q].rho }, { t: 0.05, r: 1e-5 }, fluidOf(p).eta, ok, ok ? 'Шар екі белгінің арасынан өтті. Жазып, радиусын өзгертіңіз' : this.phase === 'running' ? 'Секундомер жоғарғы белгіден төменгі белгіге дейін өлшейді' : 'Шарды сұйыққа тастаңыз',
       [['Шардың радиусы r', `${f(RADII[p.r] * 1000, 1)} мм`], ['Белгілер арасы l', '20 см'], ['Уақыт t', `${f(now, 2)} с`]]);
   }
 }
 // ── Аралас жалғау
 export const OHMS = [2, 4, 6, 8];
 export class MixedSim extends Sim {
-  R(p: Params) { const [a, b, c] = [OHMS[p.a], OHMS[p.b], OHMS[p.c]]; return a + (b * c) / (b + c); }
+  R(p: Params) { const [a, b, c] = [p.Ra ?? OHMS[p.a], OHMS[p.b], OHMS[p.c]]; return a + (b * c) / (b + c); }
   I(p: Params) { return p.sw ? p.U0 / (this.R(p) + 0.5) : 0; }
   U(p: Params) { return this.I(p) * this.R(p); }
   read(p: Params) {
@@ -38,15 +39,16 @@ export class MixedSim extends Sim {
 }
 // ── ЭҚК және ішкі кедергі
 export const CELLS = [{ e: 4.5, r: 1.5 }, { e: 1.5, r: 0.6 }];
+export const cellOf = (p: Params) => (p.e ? { e: p.e, r: p.r } : CELLS[p.cell]);
 export class EmfSim extends Sim {
   keys = ['cell']; E = 0;
   init() { this.E = 0; }
-  I(p: Params) { const c = CELLS[p.cell]; return p.sw ? c.e / (c.r + 1 + p.rh * 10) : 0; }
-  U(p: Params) { return CELLS[p.cell].e - this.I(p) * CELLS[p.cell].r; }
-  tick(_: number, p: Params) { if (!p.sw) this.E = rd(CELLS[p.cell].e, 0.05); }
+  I(p: Params) { const c = cellOf(p); return p.sw ? c.e / (c.r + 1 + p.rh * 10) : 0; }
+  U(p: Params) { const c = cellOf(p); return c.e - this.I(p) * c.r; }
+  tick(_: number, p: Params) { if (!p.sw) this.E = rd(cellOf(p).e, 0.05); }
   read(p: Params) {
     const I = rd(this.I(p), 0.01), U = rd(this.U(p), 0.05), ok = p.sw > 0 && this.E > 0;
-    return R({ E: this.E, U, I }, { U: 0.025, I: 0.005 }, CELLS[p.cell].r, ok, !p.sw ? 'Кілт ажыратулы: вольтметр ЭҚК-ті көрсетеді. Енді кілтті тұйықтаңыз' : ok ? 'Реостатты жылжытып, бірнеше өлшеу жазыңыз' : 'ЭҚК-ті білу үшін кілтті ажыратыңыз',
+    return R({ E: this.E, U, I }, { U: 0.025, I: 0.005 }, cellOf(p).r, ok, !p.sw ? 'Кілт ажыратулы: вольтметр ЭҚК-ті көрсетеді. Енді кілтті тұйықтаңыз' : ok ? 'Реостатты жылжытып, бірнеше өлшеу жазыңыз' : 'ЭҚК-ті білу үшін кілтті ажыратыңыз',
       [['ЭҚК', this.E ? `${f(this.E, 2)} В` : '?'], ['Кернеу U', `${f(U, 2)} В`], ['Ток күші I', `${f(I, 2)} А`]]);
   }
 }
@@ -75,7 +77,9 @@ export class ForceSim extends Sim {
 }
 // ── ВАС
 export class VacSim extends Sim {
-  I(p: Params) {
+  /** p.u — нұсқаның кедергі еселігі */
+  I(p: Params) { return this.I1(p) / (p.u ?? 1); }
+  private I1(p: Params) {
     if (p.el === 0) return p.U / 20;
     if (p.el === 1) { // шам: R = 5 + 60·|I| (қызған сайын артады)
       const u = Math.abs(p.U); return Math.sign(p.U) * ((-5 + Math.sqrt(25 + 240 * u)) / 120);
@@ -95,11 +99,11 @@ export const PIPE = 0.018;
 export class SoundSim extends Sim {
   c = 343;
   /** резонанс реті (0 — жоқ) және дауыстың күші */
-  res(p: Params) { const L = p.L + 0.6 * PIPE, q = this.c / FORKS[p.k] / 4, n = Math.max(1, Math.round((L / q + 1) / 2)); return { n, near: Math.abs(L - (2 * n - 1) * q) }; }
+  res(p: Params) { const L = p.L + 0.6 * PIPE, q = (p.c ?? this.c) / FORKS[p.k] / 4, n = Math.max(1, Math.round((L / q + 1) / 2)); return { n, near: Math.abs(L - (2 * n - 1) * q) }; }
   loud(p: Params) { return Math.exp(-((this.res(p).near / 0.012) ** 2)); }
   read(p: Params) {
     const { n, near } = this.res(p), ok = near < 0.0026;
-    return R({ nu: FORKS[p.k], n, L: p.L }, { L: 1e-3 }, this.c, ok, ok ? 'Дыбыс ең қатты шықты: резонанс. Жазып, судың деңгейін әрі қарай түсіріңіз' : near < 0.02 ? 'Дыбыс күшейіп келеді. Деңгейді баяу жылжытыңыз' : 'Судың деңгейін түсіріп, дыбыс күшейетін жерді табыңыз',
+    return R({ nu: FORKS[p.k], n, L: p.L }, { L: 1e-3 }, p.c ?? this.c, ok, ok ? 'Дыбыс ең қатты шықты: резонанс. Жазып, судың деңгейін әрі қарай түсіріңіз' : near < 0.02 ? 'Дыбыс күшейіп келеді. Деңгейді баяу жылжытыңыз' : 'Судың деңгейін түсіріп, дыбыс күшейетін жерді табыңыз',
       [['Камертон ν', `${FORKS[p.k]} Гц`], ['Ауа бағанының ұзындығы L', `${f(p.L * 100, 1)} см`], ['Дыбыс қаттылығы', `${f(this.loud(p) * 100, 0)} %`]]);
   }
 }
@@ -107,10 +111,10 @@ export class SoundSim extends Sim {
 export const LASERS = [{ l: 650e-9, c: '#ff2d20' }, { l: 532e-9, c: '#2dff4a' }, { l: 450e-9, c: '#4a5cff' }];
 export const GRATES = [1 / 100e3, 1 / 300e3, 1 / 600e3];
 export class GratingSim extends Sim {
-  x(p: Params, k = 1) { const s = (k * LASERS[p.c].l) / GRATES[p.d]; return s < 1 ? (p.L * s) / Math.sqrt(1 - s * s) : Infinity; }
+  x(p: Params, k = 1) { const s = (k * (p.lam ?? LASERS[p.c].l)) / GRATES[p.d]; return s < 1 ? (p.L * s) / Math.sqrt(1 - s * s) : Infinity; }
   read(p: Params) {
     const x = rd(this.x(p), 0.001);
-    return R({ d: GRATES[p.d], L: p.L, x }, { x: 1e-3, L: 1e-3 }, LASERS[p.c].l, true, 'Экрандағы ортаңғы және бірінші жарық нүктелердің арасын жазыңыз. Торды немесе қашықтықты өзгертіңіз',
+    return R({ d: GRATES[p.d], L: p.L, x }, { x: 1e-3, L: 1e-3 }, p.lam ?? LASERS[p.c].l, true, 'Экрандағы ортаңғы және бірінші жарық нүктелердің арасын жазыңыз. Торды немесе қашықтықты өзгертіңіз',
       [['Тор периоды d', `${f(GRATES[p.d] * 1e6, 2)} мкм`], ['Экранға дейін L', `${f(p.L * 100, 0)} см`], ['1-максимумға дейін x', `${f(x * 100, 1)} см`]]);
   }
 }
@@ -118,8 +122,8 @@ export class GratingSim extends Sim {
 export class PolarSim extends Sim {
   k(p: Params) { return Math.cos((p.a * Math.PI) / 180) ** 2; }
   read(p: Params) {
-    const E = rd(400 * this.k(p) + 0.4 * jit(p.a), 1);
-    return R({ a: p.a, E, E0: 400 }, { E: 0.5, E0: 0.5 }, this.k(p), p.a <= 80, p.a > 80 ? 'Поляроидтар айқасқан: жарық өтпейді' : 'Екінші поляроидты бұрып, жарықталынуды жазыңыз',
+    const E = rd((p.E0 ?? 400) * this.k(p) + 0.4 * jit(p.a), 1);
+    return R({ a: p.a, E, E0: p.E0 ?? 400 }, { E: 0.5, E0: 0.5 }, this.k(p), p.a <= 80, p.a > 80 ? 'Поляроидтар айқасқан: жарық өтпейді' : 'Екінші поляроидты бұрып, жарықталынуды жазыңыз',
       [['Бұрыш φ', `${f(p.a, 0)}°`], ['Жарықталыну E', `${f(E, 0)} лк`]]);
   }
 }
@@ -130,25 +134,27 @@ export class SpectraSim extends Sim {
   read(p: Params) {
     const h = this.hit(p);
     return R({ l: p.l }, { l: 1 }, h ?? p.l, !!h, p.src === 4 ? 'Қыздыру шамының спектрі тұтас: жеке сызықтар жоқ. Газды таңдаңыз' : h ? 'Көрсеткіш сызыққа дәл келді. Толқын ұзындығын жазыңыз' : 'Көрсеткішті спектрдегі жарық сызыққа жылжытыңыз',
-      [['Жарық көзі', p.src === 4 ? 'қыздыру шамы' : GASES[p.src].n], ['Толқын ұзындығы λ', `${f(p.l, 0)} нм`]]);
+      [['Жарық көзі', p.x ? 'белгісіз газ' : p.src === 4 ? 'қыздыру шамы' : GASES[p.src].n], ['Толқын ұзындығы λ', `${f(p.l, 0)} нм`]]);
   }
 }
 // ── Тректер: B = 2 Тл, v = 2·10⁷ м/с
 export const PARTS = [{ n: 'A', k: 9.58e7 }, { n: 'B', k: 4.79e7 }, { n: 'C', k: 4.82e7 }, { n: 'D', k: 3.2e7 }];
 export const TB = 2, TV = 1e7;
+/** Нұсқада әріптер басқа бөлшектерге беріледі (p.sh), өріс те басқа (p.B) */
+export const partOf = (p: Params, i: number) => ({ ...PARTS[(i + (p.sh ?? 0)) % 4], n: PARTS[i].n, thick: (i + (p.sh ?? 0)) % 4 === 2 });
 export class TrackPhotoSim extends Sim {
-  rad(p: Params) { return TV / (TB * PARTS[p.k].k); }
+  rad(p: Params) { return TV / ((p.B ?? TB) * partOf(p, p.k).k); }
   read(p: Params) {
     const r = this.rad(p), ok = Math.abs(p.r - r) < 0.0011;
-    return R({ r: p.r }, { r: 5e-4 }, PARTS[p.k].k, ok, ok ? 'Доға трекке дәл келді. Радиусын жазып, келесі бөлшекті алыңыз' : p.r < r ? 'Доғаның радиусын үлкейтіңіз' : 'Доғаның радиусын кішірейтіңіз',
-      [['Магнит индукциясы B', '2 Тл'], ['Жылдамдық v', '10⁷ м/с'], ['Трек радиусы R', `${f(p.r * 100, 1)} см`]]);
+    return R({ r: p.r, k: p.k }, { r: 5e-4 }, partOf(p, p.k).k, ok, ok ? 'Доға трекке дәл келді. Радиусын жазып, келесі бөлшекті алыңыз' : p.r < r ? 'Доғаның радиусын үлкейтіңіз' : 'Доғаның радиусын кішірейтіңіз',
+      [['Магнит индукциясы B', `${f(p.B ?? TB, p.B ? 2 : 0)} Тл`], ['Жылдамдық v', '10⁷ м/с'], ['Трек радиусы R', `${f(p.r * 100, 1)} см`]]);
   }
 }
 // ── Трансформатор
 export const N1S = [220, 440];
 export class TrafoSim extends Sim {
   read(p: Params) {
-    const N1 = N1S[p.n1], U = rd((p.U1 * p.N) / N1, 0.01);
+    const N1 = p.N1 ?? N1S[p.n1], U = rd((p.U1 * p.N) / N1, 0.01);
     return R({ U1: p.U1, N: p.N, U }, { U: 0.005, U1: 0.05 }, N1, true, 'Қосымша ораманың кернеуін жазып, орам санын өзгертіңіз', [['Бірінші орама U₁', `${f(p.U1, 0)} В`], ['Қосымша орам саны N', String(p.N)], ['Қосымша орама U', `${f(U, 2)} В`]]);
   }
 }
@@ -157,14 +163,14 @@ export const ISO = [{ n: 'Ba-137m', T: 153 }, { n: 'Ag-108', T: 143 }, { n: 'Rn-
 export const NUC = 400;
 export class DecaySim extends Sim {
   keys = ['iso']; life: number[] = []; seed = 1; lastRec = 0;
-  init(p: Params) { this.seed++; this.lastRec = 0; const T = ISO[p.iso].T; this.life = Array.from({ length: NUC }, (_, i) => (-T * Math.log2(1 - Math.min(NUC - 0.3, Math.max(0.3, i + 0.5 + 14 * jit(i * 3 + this.seed) + 9 * jit(this.seed * 7 + Math.floor(i / 60)))) / NUC))).map((x, i, a) => a[(i * 173 + 31) % NUC] ?? x); }
+  init(p: Params) { this.seed++; this.lastRec = 0; const T = p.T ?? ISO[p.iso].T; this.life = Array.from({ length: NUC }, (_, i) => (-T * Math.log2(1 - Math.min(NUC - 0.3, Math.max(0.3, i + 0.5 + 14 * jit(i * 3 + this.seed) + 9 * jit(this.seed * 7 + Math.floor(i / 60)))) / NUC))).map((x, i, a) => a[(i * 173 + 31) % NUC] ?? x); }
   /** модельдегі уақыт, с: 1 с-та 20 с өтеді */
   time() { return this.phase === 'ready' ? 0 : this.t * 20; }
   left() { const t = this.time(); return this.life.reduce((n, x) => n + (x > t ? 1 : 0), 0); }
   tick() { if (this.phase === 'running' && this.left() < NUC * 0.06) this.phase = 'done'; }
   read(p: Params) {
     const N = this.left(), t = rd(this.time(), 1), ok = this.phase === 'running' && N < NUC * 0.85;
-    return R({ N0: NUC, N, t }, { N: Math.sqrt(N), t: 0.5 }, ISO[p.iso].T, ok, this.phase === 'ready' ? 'Санауды бастаңыз' : this.phase === 'done' ? 'Ядролардың көбі ыдырады. Қайта бастауға болады' : 'Ядролар кездейсоқ ыдырап жатыр. Әр түрлі уақытта жазып отырыңыз',
+    return R({ N0: NUC, N, t }, { N: Math.sqrt(N), t: 0.5 }, p.T ?? ISO[p.iso].T, ok, this.phase === 'ready' ? 'Санауды бастаңыз' : this.phase === 'done' ? 'Ядролардың көбі ыдырады. Қайта бастауға болады' : 'Ядролар кездейсоқ ыдырап жатыр. Әр түрлі уақытта жазып отырыңыз',
       [['Уақыт t', `${f(t, 0)} с`], ['Қалған ядро N', String(N)], ['Бастапқы саны N₀', String(NUC)]]);
   }
 }

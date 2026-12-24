@@ -5,7 +5,7 @@ import type { Simulation } from '../engines/simulation/types';
 import { useLab } from '../lib/store';
 import { Arrow, Link, Tag, useDrag } from '../three/parts';
 import { Battery, Meter, Node, Resistor, Rheostat, Switch, WIRE_COLORS, Wire, batT, meterT, resT, rhT, swT } from '../three/scenes/CircuitScene';
-import { CELLS, FALL, FLUIDS, GASES, ISO, LASERS, N1S, NUC, OHMS, PARTS, RADII, TB, TV, type DecaySim, type EmfSim, type ForceSim, type GratingSim, type IonSim, type MixedSim, type PolarSim, type SoundSim, type StokesSim, type VacSim } from './defs10';
+import { FALL, FLUIDS, GASES, ISO, LASERS, N1S, NUC, OHMS, PARTS, RADII, TB, TV, cellOf, partOf, type DecaySim, type EmfSim, type ForceSim, type GratingSim, type IonSim, type MixedSim, type PolarSim, type SoundSim, type StokesSim, type VacSim } from './defs10';
 import { f } from './kit';
 import { Ball, Box, Cyl, FlatRuler, Glass, Mov, P, Screen, set, snap, type P3, type XScene } from './kit3d';
 
@@ -70,10 +70,10 @@ function MixedScene({ sim }: A<MixedSim>) {
   return <group><Board /><Battery at={BT} U={U} /><Switch at={SW} /><Resistor at={R1} R={OHMS[a]} name="R₁" /><Resistor at={R2} R={OHMS[b]} name="R₂" /><Resistor at={R3} R={OHMS[c]} name="R₃" /><Node p={N1} /><Node p={N2} /><Meter at={AM} kind="A" name="A" value={() => sim.I(P())} /><Meter at={VM} kind="V" name="V" value={() => sim.U(P())} /><Wires list={w} /></group>;
 }
 function EmfScene({ sim }: A<EmfSim>) {
-  const c = useLab((s) => s.params.cell);
+  const c = useLab((s) => s.params.cell), e = useLab((s) => s.params.e);
   const BT: P3 = [-0.26, 0, 0.1], SW: P3 = [-0.05, 0, 0.17], RH: P3 = [0.24, 0, 0.1], AM: P3 = [0.16, 0, -0.15], VM: P3 = [-0.16, 0, -0.15];
   const w = useMemo(() => { const [bp, bm] = batT(BT), [s1, s2] = swT(SW), [r1, r2] = rhT(RH), [a1, a2] = meterT(AM), [v1, v2] = meterT(VM); return [[bm, s1], [s2, r1], [r2, a2], [a1, bp], [v1, bp], [v2, bm]] as [P3, P3][]; }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return <group><Board w={0.8} d={0.46} /><Battery at={BT} U={CELLS[c].e} /><Switch at={SW} /><Rheostat at={RH} /><Meter at={AM} kind="A" name="A" value={() => sim.I(P())} /><Meter at={VM} kind="V" name="V" value={() => sim.U(P())} /><Wires list={w} /></group>;
+  return <group><Board w={0.8} d={0.46} /><Battery at={BT} U={cellOf({ cell: c, e }).e} /><Switch at={SW} /><Rheostat at={RH} /><Meter at={AM} kind="A" name="A" value={() => sim.I(P())} /><Meter at={VM} kind="V" name="V" value={() => sim.U(P())} /><Wires list={w} /></group>;
 }
 function VacScene({ sim }: A<VacSim>) {
   const el = useLab((s) => s.params.el), glow = useRef<THREE.MeshStandardMaterial>(null);
@@ -141,7 +141,7 @@ function TrafoScene() {
       {[-0.06, 0.06].map((x) => <Box key={x} at={[x, 0.09, 0]} s={[0.026, 0.17, 0.028]} c={core} metal={0.5} />)}{[0.018, 0.162].map((y) => <Box key={y} at={[0, y, 0]} s={[0.146, 0.026, 0.028]} c={core} metal={0.5} />)}
       <Cyl at={[-0.06, 0.09, 0]} r={n1 ? 0.034 : 0.028} h={0.09} c="#b5602c" rough={0.35} metal={0.7} />{[0.044, 0.136].map((y) => <Cyl key={y} at={[-0.06, y, 0]} r={0.037} h={0.004} c="#2b2f3a" metal={0} />)}
       <mesh geometry={coil} position={[0.06, 0.09, 0]} castShadow><meshStandardMaterial color="#2a9d6a" roughness={0.4} /></mesh>
-      {box(-0.22, () => `${f(P().U1, 0)} V`, '#3d59d9')}{box(0.22, () => `${f((P().U1 * P().N) / N1S[P().n1], 2)} V`, '#20A477')}
+      {box(-0.22, () => `${f(P().U1, 0)} V`, '#3d59d9')}{box(0.22, () => `${f((P().U1 * P().N) / (P().N1 ?? N1S[P().n1]), 2)} V`, '#20A477')}
       {[[-0.034, 0.12, -0.24], [-0.034, 0.06, -0.2], [0.081, 0.11, 0.2], [0.081, 0.07, 0.24]].map(([a, y, b], i) => <Link key={i} get={() => [[i < 2 ? -0.09 : a, y, 0.01], [b, 0.07, 0.05]]} r={0.0015} color={i % 2 ? '#2f6fd6' : '#d63b3b'} />)}
       <Tag position={[-0.06, 0.2, 0]} text={() => 'N₁ = ?'} /><Tag position={[0.06, 0.2, 0]} text={() => `N = ${P().N}`} />
     </group>
@@ -149,10 +149,10 @@ function TrafoScene() {
 }
 // ── Дифракциялық тор: лазер оңға қарай, экран оң жақта, максимумдар z бойымен
 function GratingScene({ sim }: A<GratingSim>) {
-  const c = useLab((s) => s.params.c), d = useLab((s) => s.params.d), L = useLab((s) => s.params.L), x0 = -0.2, Y = 0.06, col = LASERS[c].c, X = x0 + L;
-  const ks = [-3, -2, -1, 0, 1, 2, 3].map((k) => ({ k, z: k ? Math.sign(k) * sim.x({ c, d, L }, Math.abs(k)) : 0 })).filter((q) => Math.abs(q.z) < 0.235);
+  const c = useLab((s) => s.params.c), d = useLab((s) => s.params.d), L = useLab((s) => s.params.L), lam = useLab((s) => s.params.lam), x0 = -0.2, Y = 0.06, col = lam ? `rgb(${rgb(lam * 1e9).map((v) => Math.round(v * 255)).join()})` : LASERS[c].c, X = x0 + L;
+  const ks = [-3, -2, -1, 0, 1, 2, 3].map((k) => ({ k, z: k ? Math.sign(k) * sim.x({ ...P(), c, d, L }, Math.abs(k)) : 0 })).filter((q) => Math.abs(q.z) < 0.235);
   const tex = useCanvas(128, 128, (q) => { q.fillStyle = '#dfe6ea'; q.fillRect(0, 0, 128, 128); q.fillStyle = '#5c6670'; for (let i = 0; i < 128; i += [12, 8, 5][d]) q.fillRect(i, 0, 2, 128); }, [d]);
-  const z1 = sim.x({ c, d, L }, 1);
+  const z1 = sim.x({ ...P(), c, d, L }, 1);
   return (
     <group>
       <Box at={[x0 - 0.13, Y, 0]} s={[0.11, 0.028, 0.028]} c="#2b2f3a" /><Box at={[x0 - 0.13, 0.024, 0]} s={[0.05, 0.048, 0.04]} c="#8f98a3" metal={0.6} />
@@ -221,16 +221,16 @@ function SpectraScene() {
 }
 // ── Тректер
 function TracksScene() {
-  const k = useLab((s) => s.params.k), r = useLab((s) => s.params.r), W = 0.36, H = 0.26, SC = 1.1, x0 = -W / 2 + 0.012, y0 = -H / 2 + 0.012;
+  const k = useLab((s) => s.params.k), r = useLab((s) => s.params.r), sh = useLab((s) => s.params.sh), B = useLab((s) => s.params.B), W = 0.36, H = 0.26, SC = 1.1, x0 = -W / 2 + 0.012, y0 = -H / 2 + 0.012;
   const starts = [0, 0.045, 0.092, 0.14].map((d) => d);
   /** Трек солдан кіріп, жоғары қарай иіледі: центрі (x0, y+R) */
   const tex = useCanvas(1440, 1040, (q) => {
     const px = 4000; q.fillStyle = '#10151c'; q.fillRect(0, 0, 1440, 1040);
     let s = 9; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 2600; i++) { q.fillStyle = `rgba(220,235,255,${rnd() * 0.16})`; q.fillRect(rnd() * 1440, rnd() * 1040, 2, 2); }
-    PARTS.forEach((pt, i) => { const R = (TV / (TB * pt.k)) * SC, Y = y0 + starts[i]; for (let a = 0; a < 1.7; a += 0.0035 / (R * 14)) { const x = x0 + Math.sin(a) * R, y = Y + R - Math.cos(a) * R; if (x > W / 2 || y > H / 2) break; const j = i === 2 ? 5 : 3.2; q.fillStyle = `rgba(235,244,255,${0.35 + rnd() * 0.6})`; q.beginPath(); q.arc((x + W / 2) * px + (rnd() - 0.5) * j * 1.6, 1040 - (y + H / 2) * px + (rnd() - 0.5) * j * 1.6, 1 + rnd() * j * 0.5, 0, 7); q.fill(); } });
+    PARTS.forEach((_, i) => { const pt = partOf({ sh: sh ?? 0 }, i), R = (TV / ((B ?? TB) * pt.k)) * SC, Y = y0 + starts[i]; for (let a = 0; a < 1.7; a += 0.0035 / (R * 14)) { const x = x0 + Math.sin(a) * R, y = Y + R - Math.cos(a) * R; if (x > W / 2 || y > H / 2) break; const j = pt.thick ? 5 : 3.2; q.fillStyle = `rgba(235,244,255,${0.35 + rnd() * 0.6})`; q.beginPath(); q.arc((x + W / 2) * px + (rnd() - 0.5) * j * 1.6, 1040 - (y + H / 2) * px + (rnd() - 0.5) * j * 1.6, 1 + rnd() * j * 0.5, 0, 7); q.fill(); } });
     q.fillStyle = '#ffd27a'; q.font = '700 46px Inter, sans-serif'; PARTS.forEach((pt, i) => q.fillText(pt.n, 8, 1040 - (y0 + starts[i] + H / 2) * px - 14));
-  }, []);
+  }, [sh, B]);
   const arc = useMemo(() => { const R = r * SC, pts: THREE.Vector3[] = []; for (let i = 0; i <= 80; i++) { const a = (i / 80) * 1.5, x = x0 + Math.sin(a) * R, y = y0 + starts[k] + R - Math.cos(a) * R; if (x < W / 2 && y < H / 2) pts.push(new THREE.Vector3(x, y, 0.004)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 100, 0.0013, 6); }, [r, k]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => arc.dispose(), [arc]);
   return (
@@ -248,7 +248,7 @@ function DecayScene({ sim }: A<DecaySim>) {
   useFrame(() => {
     const m = mesh.current; if (!m) return; const t = sim.time(), a = new THREE.Color('#ffb020'), b = new THREE.Color('#4b535e'), w = new THREE.Color('#ffffff');
     for (let i = 0; i < NUC; i++) { const d = t - (sim.life[i] ?? 1e9); m.setColorAt(i, d < 0 ? a : d < 5 ? w : b); } if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    const T = ISO[iso].T * 4.2, p = pts.current; if (!t) p.length = 0; else if (sim.phase === 'running' && (!p.length || t - p[p.length - 1][0] > T / 200)) p.push([t, sim.left()]);
+    const T = (P().T ?? ISO[iso].T) * 4.2, p = pts.current; if (!t) p.length = 0; else if (sim.phase === 'running' && (!p.length || t - p[p.length - 1][0] > T / 200)) p.push([t, sim.left()]);
     const q = cv.c.getContext('2d')!; q.fillStyle = '#0d1512'; q.fillRect(0, 0, 640, 360); q.strokeStyle = '#5c6b64'; q.lineWidth = 2; q.strokeRect(50, 20, 570, 290); q.fillStyle = '#cfe6da'; q.font = '600 26px Inter, sans-serif'; q.fillText('N', 14, 40); q.fillText('t', 600, 344);
     q.setLineDash([8, 8]); q.beginPath(); q.moveTo(50, 165); q.lineTo(620, 165); q.stroke(); q.setLineDash([]); q.strokeStyle = '#ffb020'; q.lineWidth = 5; q.beginPath(); p.forEach(([x, y], i) => { const X = 50 + (570 * x) / T, Y = 310 - (290 * y) / NUC; if (i) q.lineTo(X, Y); else q.moveTo(X, Y); }); q.stroke(); cv.t.needsUpdate = true;
   });

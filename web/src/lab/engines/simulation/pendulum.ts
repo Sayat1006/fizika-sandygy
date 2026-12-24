@@ -48,7 +48,7 @@ export class PendulumSim implements Simulation {
       return;
     }
     const prev = this.th;
-    this.w += (-(G / p.L) * Math.sin(this.th) - 0.012 * this.w) * dt;
+    this.w += (-((p.g ?? G) / p.L) * Math.sin(this.th) - 0.012 * this.w) * dt;
     this.th += this.w * dt;
     // тепе-теңдік нүктесінен оңға қарай өту — бір толық тербелістің басы/соңы
     if (prev < 0 && this.th >= 0) {
@@ -62,7 +62,7 @@ export class PendulumSim implements Simulation {
 
   amplitude(p: Params) {
     // энергиядан амплитуданы бағалау
-    const E = (this.w * this.w * p.L) / (2 * G) + (1 - Math.cos(this.th));
+    const E = (this.w * this.w * p.L) / (2 * (p.g ?? G)) + (1 - Math.cos(this.th));
     return Math.acos(clamp(1 - E, -1, 1));
   }
 
@@ -75,7 +75,7 @@ export class PendulumSim implements Simulation {
     return {
       values: { L: Lr, N: p.N, t: tr },
       errors: { L: instrumentError(INSTRUMENTS.ruler), t: instrumentError(INSTRUMENTS.stopwatch) + REACTION },
-      ref: G,
+      ref: p.g ?? G,
       canRecord: done && this.measured > 0,
       hint: this.hold !== null ? 'Шарды жіберіңіз — маятник тербеле бастайды'
         : ampDeg < 1 ? 'Шарды тышқанмен бір жаққа ауытқытып (5–10°), жіберіңіз'

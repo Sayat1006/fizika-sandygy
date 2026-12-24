@@ -9,7 +9,6 @@ import { IcBoard, IcBusy, IcDone, IcEye, IcLab, IcLock, KindIcon } from '../../u
 import { useToast } from '../../ui/kit';
 import { L } from '../../lib/i18n';
 import { hasWebgl, sceneOf } from '../../sahna/scenes';
-import { TASKS } from '../../../shared/labTask';
 import { missionOf } from '../../missiya/missions';
 
 /** Сабақтың әрекеттері: «Тақтада ашу» мен «Жүктеу» (файлдар мен флешка), қалғаны «Тағы» ішінде. Жазылымсыз — құлып. */
@@ -46,7 +45,7 @@ export default function LessonActions({ l, grade, onView, onLock, noView }: {
           {mission && <Link className="act" to={board + '&mission=1'}><IcFlag />{L('Миссия-сабақ', 'Урок-миссия')}</Link>}
           {scene && <Link className="act" to={board + '&scene=1'}><IcScene />{L('Тірі сахна', 'Живая сцена')}</Link>}
           {exp && <a className="act" href={`/lab/experiments/${exp}`}><IcLab />{L('3D тәжірибе', '3D-опыт')}</a>}
-          {exp && TASKS[exp] && <Link className="act" to={`/class?t=lab&exp=${exp}`}><IcLab />{L('Зертхананы сыныпқа беру', 'Дать лабораторную классу')}</Link>}
+          {exp && <Link className="act" to={`/class?t=lab&exp=${exp}&g=${grade}`}><IcLab />{L('Зертхананы сыныпқа беру', 'Дать лабораторную классу')}</Link>}
         </div>
       )}
     </div>

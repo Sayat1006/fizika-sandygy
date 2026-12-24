@@ -21,6 +21,6 @@ export const mark = (exp: string, ws: WorkRow[]): Marked[] => ws.map((w) => { co
 /** Тапсырғандардың ортақ қателері, көбінен азына қарай */
 export function common(ms: Marked[]): { note: T2; names: string[] }[] {
   const by = new Map<string, { note: T2; names: string[] }>();
-  for (const m of ms) if (m.done) for (const x of m.items) if (x.note && x.got < x.max && !/\d/.test(x.note[0].replace('12', ''))) { const g = by.get(x.note[0]) || { note: x.note, names: [] }; g.names.push(m.w.name); by.set(x.note[0], g); }
+  for (const m of ms) if (m.done) for (const x of m.items) if (x.note && x.got < x.max && !x.own) { const g = by.get(x.note[0]) || { note: x.note, names: [] }; g.names.push(m.w.name); by.set(x.note[0], g); }
   return [...by.values()].sort((a, b) => b.names.length - a.names.length);
 }
