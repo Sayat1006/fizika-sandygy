@@ -29,6 +29,7 @@ export default function Chart({
   yLabel,
   title,
   mode = 'scatter',
+  width = 560,
   height = 300,
   color = 'var(--accent)',
   fromZero = true,
@@ -39,11 +40,12 @@ export default function Chart({
   yLabel: string;
   title?: string;
   mode?: 'scatter' | 'line' | 'scatter-line';
+  width?: number;
   height?: number;
   color?: string;
   fromZero?: boolean;
 }) {
-  const W = 560;
+  const W = width;
   const H = height;
   const m = { l: 56, r: 16, t: title ? 30 : 12, b: 42 };
   const xs = points.map((p) => p.x);
@@ -126,20 +128,6 @@ export default function Chart({
 }
 
 /** SVG графикті файл ретінде жүктеу. */
-export function downloadSvg(container: HTMLElement | null, name: string) {
-  const svg = container?.querySelector('svg.chart');
-  if (!svg) return;
-  const clone = svg.cloneNode(true) as SVGElement;
-  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  const css = getComputedStyle(document.documentElement);
-  const vars = ['--accent', '--violet', '--surface', '--text', '--muted', '--line'];
-  let xml = new XMLSerializer().serializeToString(clone);
-  for (const v of vars) xml = xml.replaceAll(`var(${v})`, css.getPropertyValue(v).trim());
-  const style = `<style>text{font-family:Inter,Arial,sans-serif;font-size:12px;fill:#17191F}.chart-grid{stroke:#e3e6ec}.chart-axis{stroke:#17191F}.chart-title{font-weight:600;font-size:13px}</style>`;
-  xml = xml.replace(/(<svg[^>]*>)/, `$1${style}`);
-  download(new Blob([xml], { type: 'image/svg+xml' }), name);
-}
-
 export function download(blob: Blob, name: string) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);

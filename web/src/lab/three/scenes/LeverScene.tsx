@@ -9,7 +9,7 @@ import { useLab } from '../../lib/store';
 import { Arrow, N2M, WEIGHT_H, Weight, useDrag } from '../parts';
 import type { StageView } from '../LabStage';
 
-export const leverView: StageView = { camera: [0.05, 0.42, 1.05], target: [0, 0.3, 0] };
+export const leverView: StageView = { camera: [0.05, 0.44, 1.2], target: [0, 0.24, 0] };
 
 const PIV = 0.42; // тірек осінің биіктігі
 const MAX = 4; // әр жаққа

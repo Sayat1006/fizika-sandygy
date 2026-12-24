@@ -1,98 +1,61 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { useT } from './lib/i18n';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SITE_LANG, useApp, type Lang } from './lib/store';
-import Home from './pages/Home';
-import { LabDetail, Labs } from './pages/Labs';
-import Topics from './pages/Topics';
+import List from './pages/List';
 
 const ExperimentPage = lazy(() => import('./features/experiment/ExperimentPage'));
-const My = lazy(() => import('./pages/My'));
-const Results = lazy(() => import('./pages/Results'));
-const Teacher = lazy(() => import('./pages/Teacher'));
-const Guide = lazy(() => import('./pages/Guide'));
 
-const NAV = [
-  { to: '/', key: 'nav.home', icon: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
-  { to: '/topics', key: 'nav.topics', icon: 'M4 5h16M4 12h16M4 19h10' },
-  { to: '/my', key: 'nav.my', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
-  { to: '/teacher', key: 'nav.teacher', icon: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5' },
-];
-
-export function Shell() {
-  const t = useT();
+function Top() {
   const theme = useApp((s) => s.theme);
   const lang = useApp((s) => s.lang);
-  const textScale = useApp((s) => s.textScale);
   const setTheme = useApp((s) => s.setTheme);
   const setLang = useApp((s) => s.setLang);
-  const { pathname } = useLocation();
-  const switchLang = (l: Lang) => {
+  const go = (l: Lang) => {
+    if (l === lang) return;
     setLang(l);
-    try { if (l !== 'en') localStorage.setItem(SITE_LANG, l); } catch { /* */ }
-    // мазмұн аудармасы бет ашылғанда орнатылады (өлшеулер сақталып тұр)
-    if (l === 'ru' || lang === 'ru') location.reload();
+    try { localStorage.setItem(SITE_LANG, l); } catch { /* */ }
+    location.reload(); // мазмұн аудармасы бет ашылғанда орнатылады (өлшеулер сақталып тұр)
   };
+  return (
+    <header className="topbar">
+      <a className="brand" href="/" aria-label="SABAQTAS — басты бет">
+        <svg viewBox="118 117.5 390 390" aria-hidden><path d="M495 244 L313 155 L131 244 L131 277 L313 370 L313 345 L153 262 L313 183 L495 272 Z M131 381 L313 470 L495 381 L495 348 L313 255 L313 280 L473 363 L313 442 L131 353 Z" fill="currentColor" /></svg>
+        <span>SABAQTAS</span>
+      </a>
+      <div className="tools">
+        <div className="seg" role="radiogroup" aria-label="Тіл / Язык">
+          {(['kk', 'ru'] as const).map((l) => <button key={l} role="radio" aria-checked={lang === l} className={lang === l ? 'on' : ''} onClick={() => go(l)}>{l === 'kk' ? 'ҚАЗ' : 'РУС'}</button>)}
+        </div>
+        <button className="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Жарық режим' : 'Қараңғы режим'}>{theme === 'dark' ? '☀' : '☾'}</button>
+      </div>
+    </header>
+  );
+}
 
+export function Shell() {
+  const theme = useApp((s) => s.theme);
+  const lang = useApp((s) => s.lang);
+  const { pathname } = useLocation();
+  const inside = pathname.startsWith('/experiments/');
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.classList.toggle('embed', new URLSearchParams(window.location.search).has('embed'));
-    document.documentElement.style.fontSize = `${textScale * 100}%`;
-    document.documentElement.lang = lang;
-  }, [theme, textScale, lang]);
-  useEffect(() => {
-    if (!pathname.startsWith('/experiments')) window.scrollTo({ top: 0 });
-  }, [pathname]);
-
+    const d = document.documentElement;
+    d.dataset.theme = theme;
+    d.classList.toggle('embed', new URLSearchParams(window.location.search).has('embed'));
+    d.lang = lang;
+  }, [theme, lang]);
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [pathname]);
   return (
     <>
-      <a className="skip" href="#main">Негізгі мазмұнға өту</a>
-      <header className="topbar no-print">
-        <div className="brand">
-          <a href="/" aria-label="SABAQTAS — басты бет"><svg viewBox="118 117.5 390 390" aria-hidden><path d="M495 244 L313 155 L131 244 L131 277 L313 370 L313 345 L153 262 L313 183 L495 272 Z M131 381 L313 470 L495 381 L495 348 L313 255 L313 280 L473 363 L313 442 L131 353 Z" fill="currentColor" /></svg><span>SABAQTAS</span></a>
-          <NavLink to="/" end>{t('brand')}</NavLink>
-        </div>
-        <nav className="mainnav" aria-label="Негізгі навигация">
-          {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'}>
-              <svg viewBox="0 0 24 24" aria-hidden><path d={n.icon} /></svg>
-              <span>{t(n.key)}</span>
-            </NavLink>
-          ))}
-        </nav>
-        <div className="tools">
-          <select aria-label="Тіл / Язык / Language" value={lang} onChange={(e) => switchLang(e.target.value as Lang)}>
-            <option value="kk">ҚАЗ</option>
-            <option value="ru">РУС</option>
-            <option value="en">ENG</option>
-          </select>
-          <button className="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={t(theme === 'dark' ? 'theme.light' : 'theme.dark')} title={t(theme === 'dark' ? 'theme.light' : 'theme.dark')}>
-            {theme === 'dark' ? '☀' : '☾'}
-          </button>
-        </div>
-      </header>
+      {!inside && <Top />}
       <main id="main">
-        <Suspense fallback={<div className="page narrow"><p className="empty">Жүктелуде…</p></div>}>
-          <div className="route" key={pathname}>
+        <Suspense fallback={<p className="empty center">Жүктелуде…</p>}>
           <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/labs" element={<Labs />} />
-            <Route path="/labs/:id" element={<LabDetail />} />
-            <Route path="/topics" element={<Topics />} />
-            <Route path="/experiments/:id" element={<ExperimentPage />} />
-            <Route path="/my" element={<My />} />
-            <Route path="/results" element={<Results />} />
-            <Route path="/teacher" element={<Teacher />} />
-            <Route path="/guide" element={<Guide />} />
-            <Route path="*" element={<div className="page narrow"><h1>Бет табылмады</h1><p><NavLink to="/">Басты бетке оралу</NavLink></p></div>} />
+            <Route path="/" element={<List />} />
+            <Route path="/experiments/:id" element={<ExperimentPage key={pathname} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-          </div>
         </Suspense>
       </main>
-      <footer className="site-footer no-print">
-        <span>© SABAQTAS · {t('brand')} <NavLink to="/labs">{t('nav.labs')}</NavLink> <NavLink to="/results">{t('nav.results')}</NavLink> <NavLink to="/guide">{t('nav.guide')}</NavLink></span>
-        <span>Жергілікті демо режим: деректер осы құрылғыда сақталады.</span>
-      </footer>
     </>
   );
 }

@@ -133,8 +133,6 @@ export function score(def: ExperimentDef, a: Analysis, hypothesis: number | null
   return { total: items.reduce((s, i) => s + i.got, 0), max: 10, items };
 }
 
-export const STEPS = ['Кіріспе', 'Теория', 'Болжам', 'Тәжірибе', 'Өлшеулер', 'Есептеулер', 'График', 'Қателік', 'Қорытынды', 'Есеп'];
-
 export const CONCLUSION_PROMPTS = [
   'Не зерттелді?',
   'Қандай шамалар өлшенді?',

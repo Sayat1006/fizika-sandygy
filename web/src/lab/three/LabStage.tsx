@@ -1,9 +1,8 @@
 import { OrbitControls, PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { useApp } from '../lib/store';
 
 export interface StageView {
   camera: [number, number, number];
@@ -44,13 +43,13 @@ function DevProbe() {
   return null;
 }
 
-/** Тар (портрет) экранда қондырғы толық сыюы үшін камераны алыстатады. */
+/** Тар экранда камераны алыстатады; астыңғы көрсетулер қондырғыны жаппауы үшін көріністі сәл жоғары жылжытады. */
 function FitCamera({ view }: { view: StageView }) {
-  const camera = useThree((s) => s.camera);
-  const aspect = useThree((s) => s.size.width / s.size.height);
-  const narrow = aspect < 1.5;
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const { width, height } = useThree((s) => s.size);
+  const narrow = width / height < 1.35;
   useEffect(() => {
-    const k = Math.min(2, Math.max(1, (1.5 / aspect) ** 0.75));
+    const k = 1.02 * Math.min(2, Math.max(1, (1.4 / (width / height)) ** 0.8));
     const [tx, ty, tz] = view.target;
     const [cx, cy, cz] = view.camera;
     camera.position.set(tx + (cx - tx) * k, ty + (cy - ty) * k, tz + (cz - tz) * k);
@@ -58,35 +57,72 @@ function FitCamera({ view }: { view: StageView }) {
     // тек экран пішіні айтарлықтай өзгергенде қайта орналастырамыз
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [narrow, camera, view]);
+  useEffect(() => { camera.setViewOffset(width, height, 0, height * 0.055, width, height); }, [camera, width, height]);
   return null;
 }
 
-/** Ортақ зертхана сахнасы: жарық, үстел, еден, орбиталық камера, бейімделгіш сапа. */
+const rnd = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const canvas = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!] as const; };
+
+/** Ағаш үстел беті: тақтайлар мен талшықтар (желіден сурет жүктелмейді). */
+function woodTexture() {
+  const [c, g] = canvas(1024, 512), r = rnd(7);
+  for (let b = 0; b < 4; b++) {
+    const y0 = b * 128, l = 41 + r() * 7;
+    g.fillStyle = `hsl(${25 + r() * 4} 38% ${l}%)`;
+    g.fillRect(0, y0, 1024, 128);
+    for (let k = 0; k < 70; k++) {
+      const y = y0 + r() * 128, a = 1 + r() * 5, f = 0.002 + r() * 0.006, ph = r() * 6;
+      g.strokeStyle = `hsla(${20 + r() * 8} 45% ${r() < 0.7 ? 22 : 62}% / ${0.05 + r() * 0.13})`;
+      g.lineWidth = 0.6 + r() * 2;
+      g.beginPath();
+      for (let x = 0; x <= 1024; x += 32) g.lineTo(x, Math.min(y0 + 127, Math.max(y0 + 1, y + a * Math.sin(x * f * 6.28 + ph))));
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(30,14,4,.55)';
+    g.fillRect(0, y0, 1024, 1.5);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  return t;
+}
+
+/** Қабырға: ортасы жарық, шеттері қараңғы. */
+function wallTexture() {
+  const [c, g] = canvas(512, 512), r = rnd(3);
+  const k = g.createRadialGradient(250, 215, 20, 256, 256, 330);
+  k.addColorStop(0, '#6f9596'); k.addColorStop(0.35, '#4a7074'); k.addColorStop(1, '#1b3238');
+  g.fillStyle = k; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${r() * 0.035})`; g.fillRect(r() * 512, r() * 512, 1.6, 1.6); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** Ортақ зертхана сахнасы: ағаш үстел, жылы шам, қабырға, бейімделгіш сапа. */
 export default function LabStage({ view, children }: { view: StageView; children: ReactNode }) {
-  const dark = useApp((s) => s.theme === 'dark');
   const [dpr, setDpr] = useState(Math.min(window.devicePixelRatio, 1.75));
-  const [x0, x1] = view.table ?? [-0.9, 0.9];
-  const w = x1 - x0;
-  const cx = (x0 + x1) / 2;
-  const bg = dark ? '#101218' : '#eef0f4';
+  const wood = useMemo(woodTexture, []), wall = useMemo(wallTexture, []);
+  useEffect(() => () => { wood.dispose(); wall.dispose(); }, [wood, wall]);
+  const [x0, x1] = view.table ?? [-1.6, 1.6];
   return (
     <Canvas
       shadows
       dpr={dpr}
-      camera={{ position: view.camera, fov: 36, near: 0.03, far: 30 }}
+      camera={{ position: view.camera, fov: 34, near: 0.03, far: 30 }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       aria-label="3D зертхана көрінісі"
     >
       <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(Math.min(window.devicePixelRatio, 1.75))} />
       {import.meta.env.DEV && <DevProbe />}
       <FitCamera view={view} />
-      <StudioEnvironment intensity={dark ? 0.35 : 0.55} />
-      <color attach="background" args={[bg]} />
-      <fog attach="fog" args={[bg, 4, 9]} />
-      <hemisphereLight args={['#ffffff', dark ? '#1a1d26' : '#c9cfdb', dark ? 0.45 : 0.7]} />
+      <StudioEnvironment intensity={0.42} />
+      <color attach="background" args={['#1b3238']} />
+      <hemisphereLight args={['#dcebee', '#4a3524', 0.55]} />
       <directionalLight
-        position={[0.9, 1.9, 1.4]}
-        intensity={dark ? 1.3 : 1.7}
+        position={[-0.9, 1.7, 1.3]}
+        color="#ffe6c4"
+        intensity={2.5}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-1.3}
@@ -96,24 +132,17 @@ export default function LabStage({ view, children }: { view: StageView; children
         shadow-camera-near={0.1}
         shadow-camera-far={6}
         shadow-bias={-0.0004}
+        shadow-normalBias={0.004}
+        shadow-radius={5}
       />
-      <directionalLight position={[-1.2, 0.8, -0.6]} intensity={0.45} />
-      {/* үстел */}
-      <mesh position={[cx, -0.02, 0]} receiveShadow castShadow>
-        <boxGeometry args={[w, 0.04, 0.7]} />
-        <meshStandardMaterial color={dark ? '#2a2e39' : '#f4f2ee'} roughness={0.7} />
+      <directionalLight position={[1.4, 0.7, 0.5]} color="#bfe0ea" intensity={0.5} />
+      <mesh position={[(x0 + x1) / 2, -0.02, 0.1]} receiveShadow>
+        <boxGeometry args={[x1 - x0, 0.04, 1.3]} />
+        <meshStandardMaterial map={wood} roughness={0.55} />
       </mesh>
-      {[x0 + 0.06, x1 - 0.06].flatMap((x) =>
-        [-0.29, 0.29].map((z) => (
-          <mesh key={`${x}${z}`} position={[x, -0.47, z]} castShadow>
-            <boxGeometry args={[0.04, 0.86, 0.04]} />
-            <meshStandardMaterial color={dark ? '#1c1f28' : '#d5d9e2'} roughness={0.6} />
-          </mesh>
-        )),
-      )}
-      <mesh position={[0, -0.9, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[30, 30]} />
-        <meshStandardMaterial color={dark ? '#14161d' : '#d9dde6'} roughness={0.95} />
+      <mesh position={[0, 0.25, -0.95]}>
+        <planeGeometry args={[7, 4.6]} />
+        <meshBasicMaterial map={wall} toneMapped={false} />
       </mesh>
       {children}
       <OrbitControls
@@ -121,9 +150,12 @@ export default function LabStage({ view, children }: { view: StageView; children
         target={view.target}
         enableDamping
         dampingFactor={0.12}
+        enablePan={false}
         minDistance={0.35}
-        maxDistance={4}
-        maxPolarAngle={Math.PI / 2 + 0.25}
+        maxDistance={2.6}
+        minAzimuthAngle={-1.1}
+        maxAzimuthAngle={1.1}
+        maxPolarAngle={Math.PI / 2 - 0.02}
       />
     </Canvas>
   );

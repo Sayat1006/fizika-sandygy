@@ -309,7 +309,7 @@ export function Arrow({ get, color }: { get: () => { o: [number, number, number]
 export const N2M = 0.04;
 
 // ───────────── Жіп / өзек: екі нүкте арасындағы жіңішке цилиндр ─────────────
-export function Link({ get, r = 0.0007, color = '#3a3d45' }: { get: () => [THREE.Vector3Tuple, THREE.Vector3Tuple]; r?: number; color?: string }) {
+export function Link({ get, r = 0.0009, color = '#efe9da' }: { get: () => [THREE.Vector3Tuple, THREE.Vector3Tuple]; r?: number; color?: string }) {
   const m = useRef<THREE.Mesh>(null);
   const a = useMemo(() => new THREE.Vector3(), []);
   const b = useMemo(() => new THREE.Vector3(), []);

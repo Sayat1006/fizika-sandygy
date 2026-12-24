@@ -7,7 +7,7 @@ import { useLab } from '../../lib/store';
 import { useDrag } from '../parts';
 import type { StageView } from '../LabStage';
 
-export const circuitView: StageView = { camera: [0.0, 0.72, 0.92], target: [0, 0.0, 0.01] };
+export const circuitView: StageView = { camera: [0.0, 0.66, 0.84], target: [0, 0.0, 0.01] };
 
 type V3 = [number, number, number];
 const params = () => useLab.getState().params;

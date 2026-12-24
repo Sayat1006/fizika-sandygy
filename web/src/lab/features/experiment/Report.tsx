@@ -9,17 +9,13 @@ import DataTable, { toCsv } from './DataTable';
 
 
 /** Зертханалық жұмыстың толық есебі. «Басып шығару» арқылы PDF ретінде сақталады. */
-export default function Report({ def, session, a, sc, onFinish }: { def: ExperimentDef; session: Session; a: Analysis; sc: Score; onFinish: () => void }) {
+export default function Report({ def, session, a, sc }: { def: ExperimentDef; session: Session; a: Analysis; sc: Score }) {
   const profile = useApp((s) => s.profile);
   const setProfile = useApp((s) => s.setProfile);
+  const patch = useApp((s) => s.patchSession);
   const r = def.result;
   const k = r.scale ?? 1;
   const g = def.graph;
-  const exportJson = () =>
-    download(
-      new Blob([JSON.stringify({ experiment: def.id, title: def.title, profile, session, result: { mean: a.mean, abs: a.abs, rel: a.rel, deviation: a.deviation }, score: sc }, null, 2)], { type: 'application/json' }),
-      `${def.id}-natizhe.json`,
-    );
   return (
     <div className="report-wrap">
       <div className="report-tools no-print">
@@ -29,22 +25,17 @@ export default function Report({ def, session, a, sc, onFinish }: { def: Experim
           <label className="field"><span>Сыныбы</span><input value={profile.klass} onChange={(e) => setProfile({ klass: e.target.value })} placeholder="7 «А»" /></label>
         </div>
         <div className="row">
-          <button className="btn primary" onClick={() => window.print()}>PDF ретінде сақтау / Басып шығару</button>
-          <button className="btn" onClick={() => download(new Blob([toCsv(def, session)], { type: 'text/csv;charset=utf-8' }), `${def.id}-olsheuler.csv`)} disabled={!session.rows.length}>Өлшеулер (CSV)</button>
-          <button className="btn" onClick={exportJson}>Нәтижелер (JSON)</button>
-          <button className="btn success" onClick={onFinish} disabled={a.valid.length === 0}>
-            {session.completedAt ? 'Нәтижені жаңарту' : 'Жұмысты аяқтау және сақтау'}
-          </button>
+          <button className="btn primary" onClick={() => window.print()}>Басып шығару немесе PDF</button>
+          <button className="btn" onClick={() => download(new Blob([toCsv(def, session)], { type: 'text/csv;charset=utf-8' }), `${def.id}-olsheuler.csv`)} disabled={!session.rows.length}>Кесте (CSV)</button>
         </div>
-        {session.completedAt && <p className="note ok">Жұмыс сақталды — «Нәтижелерім» бөлімінен табасыз.</p>}
-        <div className="score">
-          <b>{sc.total} / {sc.max}</b>
-          <ul>
-            {sc.items.map((i) => (
-              <li key={i.label}><span>{i.label}</span><em>{i.got} / {i.max}</em><small>{i.note}</small></li>
-            ))}
-          </ul>
-        </div>
+        <details className="more">
+          <summary>Қорытынды жазу</summary>
+          {CONCLUSION_PROMPTS.map((q, i) => (
+            <label className="field" key={q}><span>{q}</span>
+              <textarea rows={2} value={session.conclusion[i] ?? ''} onChange={(e) => { const c = [...session.conclusion]; c[i] = e.target.value; patch(def.id, { conclusion: c }); }} />
+            </label>
+          ))}
+        </details>
       </div>
 
       <article className="report" id="report">
@@ -71,7 +62,7 @@ export default function Report({ def, session, a, sc, onFinish }: { def: Experim
         </section>
         <section>
           <h3>Тәжірибе қондырғысы және барысы</h3>
-          <p>Жұмыс PHYSICS LAB 3D виртуалды зертханасында орындалды. Қондырғының қозғалысы физикалық теңдеулерді нақты уақытта шешу арқылы есептелді; мәндер құралдардың бөлік құнына дейін дөңгелектеліп оқылды.</p>
+          <p>Жұмыс SABAQTAS виртуалды зертханасында орындалды. Қондырғының қозғалысы физикалық теңдеулерді нақты уақытта шешу арқылы есептелді; мәндер құралдардың бөлік құнына дейін дөңгелектеліп оқылды.</p>
           {session.hypothesis !== null && (
             <p><b>Болжам.</b> {def.hypothesis.question} — «{def.hypothesis.options[session.hypothesis]}».</p>
           )}
@@ -116,7 +107,7 @@ export default function Report({ def, session, a, sc, onFinish }: { def: Experim
         </section>
         <footer>
           <span>Бағалау: {sc.total} / {sc.max} балл</span>
-          <span>PHYSICS LAB 3D</span>
+          <span>SABAQTAS</span>
         </footer>
       </article>
     </div>
