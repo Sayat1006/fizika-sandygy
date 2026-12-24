@@ -1,4 +1,4 @@
-import { gameOf } from '../../oiyn/games';
+import { NAMES, gameOf } from '../../oiyn/games';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '../../lib/account';
@@ -45,7 +45,7 @@ export default function LessonActions({ l, grade, onView, onLock, noView }: {
           {!noView && <button className="act" type="button" onClick={() => onView(l)}><IcEye />{L('Материалды қарау', 'Просмотр материала')}</button>}
           {mission && <Link className="act" to={board + '&mission=1'}><IcFlag />{L('Миссия-сабақ', 'Урок-миссия')}</Link>}
           {scene && <Link className="act" to={board + '&scene=1'}><IcScene />{L('Тірі сахна', 'Живая сцена')}</Link>}
-          {game && <Link className="act" to={`/oiyn/${game}?v=${encodeURIComponent(l.v)}&n=${l.n}`}><IcFlag />{L('Ойын: Дәл тигіз', 'Игра: Точно в цель')}</Link>}
+          {game && <Link className="act" to={`/oiyn/${game}?v=${encodeURIComponent(l.v)}&n=${l.n}`}><IcFlag />{L('Ойын', 'Игра')}: {L(...NAMES[game])}</Link>}
           {exp && <a className="act" href={`/lab/experiments/${exp}`}><IcLab />{L('3D тәжірибе', '3D-опыт')}</a>}
           {exp && <Link className="act" to={`/class?t=lab&exp=${exp}&g=${grade}`}><IcLab />{L('Зертхананы сыныпқа беру', 'Дать лабораторную классу')}</Link>}
         </div>

@@ -24,11 +24,13 @@ def woodm(n,a,b_,sc=1,rough=.45):
     cr=N('ShaderNodeValToRGB');e=cr.color_ramp.elements;e[0].position=.36;e[0].color=(*a,1);e[1].position=.68;e[1].color=(*b_,1);L(tc.outputs['Object'],mp.inputs[0]);L(mp.outputs[0],nz.inputs[0]);L(nz.outputs[0],cr.inputs[0]);L(cr.outputs[0],b.inputs['Base Color']);return m
 oak=woodm('oak',(.30,.155,.065),(.56,.33,.16));wal=woodm('wal',(.10,.045,.02),(.24,.115,.05));maple=woodm('maple',(.55,.37,.2),(.72,.53,.32),.8)
 # бөлме
-SPR=SHOT in('boat_s','ball')
+# жеке түсірілетін заттар: суреттің ортасы (x, z) және ені; жер z=0, x=CX
+SPZ={'car':(0,.30,1.2),'truck':(0,.34,1.3),'cart':(0,.3,1.2),'weight':(0,.2,.5),'barge':(0,.45,1.7),'block':(0,.5,1.4),'sub':(0,.35,1.7),'chest':(0,.24,.8),'laser':(-.36,0,1.1),'candle':(0,.42,1.0)}
+SPR=SHOT in('boat_s','ball') or SHOT in SPZ
 # base — бос үстел; қалғаны мөлдір фондағы бөлек зат, көлеңкесімен. Аумағы: x0,x1,z0,z1
-CUT={'g30':(-1.4,1.1,-.4,1.2),'g37':(-1.4,1.1,-.4,1.2),'g45':(-1.4,1.1,-.4,1.25),'g53':(-1.4,1.1,-.4,1.3),'target':(3.2,5.4,-.35,1.2),'wall':(1.0,3.6,-.45,1.6),'tray':(4.7,10.1,-.45,.7)}
+CUT={'g30':(-1.4,1.1,-.4,1.2),'g37':(-1.4,1.1,-.4,1.2),'g45':(-1.4,1.1,-.4,1.25),'g53':(-1.4,1.1,-.4,1.3),'target':(3.2,5.4,-.35,1.2),'wall':(1.0,3.6,-.45,1.6),'tray':(4.7,10.1,-.45,.7),'tank':(.2,10.5,-.6,3.0),'mirror':(-.45,9.9,-.4,.35),'board':(7.2,8.8,-.4,3.2),'glass':(4.4,5.7,-.4,2.0)}
 for q in(11,13,16,20):CUT[f'h{q}']=CUT[f'r{q}']=(2.4,5.0,-.35,{11:1.7,13:1.85,16:2.2,20:2.6}[q])
-PART=SHOT in CUT;KIND='gun' if SHOT[0]=='g' else SHOT if PART else ''
+PART=SHOT in CUT;KIND='gun' if SHOT[0]=='g' and SHOT[1:].isdigit() else SHOT if PART else ''
 TOP={11:1.125,13:1.28,16:1.62,20:2.0}.get(int(SHOT[1:]) if SHOT[1:].isdigit() else 0)
 if not SPR:
     TB=table(1,(1,-3.4,-.15),(40,20.4,.3))
@@ -36,7 +38,7 @@ if not SPR:
     if PART and MODE=='obj':TB.visible_camera=False;R.film_transparent=True;R.image_settings.color_mode='RGBA'
     if PART and MODE=='empty':KIND=''
     rg2=np.random.default_rng(4)
-    if SHOT=='base':
+    if SHOT in('base','basecm','base0'):
         wl,wb=mat('wall',(.075,.07,.085),.95);boxes('wall',[((0,15,4),(80,.3,40),0)],wl)
         bk=[]
         for i,(x0,x1,z0) in enumerate(((-9.5,-3.2,-1.2),(9.2,16.5,-1.2))):
@@ -54,7 +56,9 @@ if not SPR:
         ink=mat('ink',(.03,.018,.01),.6)[0];nrm=lambda q,o=.003:(q*math.cos(tl)-o*math.sin(tl),q*math.sin(tl)+o*math.cos(tl))
         for m in range(0,101):
             q=.17 if m%10==0 else .11 if m%5==0 else .065;y,z=nrm(h-.02-q/2);o=boxes('tk',[((0,0,0),(.022 if m%10==0 else .011,q,.004),0)],ink,0,G);o.location=(X(m),y,z);o.rotation_euler=(tl,0,0)
-            if m%10==0:y,z=nrm(.115);text(f'{m}' if m<100 else '100 м',(X(m),y,z),.17,ink,tl,G)
+            if m%10==0:y,z=nrm(.115);text(f'{m}' if m<100 else '100 см' if SHOT=='basecm' else '100 м',(X(m),y,z),.17,ink,tl,G)
+    if SHOT=='base0':
+        for o in G.children_recursive:o.hide_render=True
     if KIND=='gun':
         # зеңбірек
         AN={'g30':30,'g37':36.87,'g45':45,'g53':53.13}[SHOT];GN=new('gun',None);GN.location=(0,0,0)
@@ -92,6 +96,86 @@ if not SPR:
         boxes('tray',[(((x0+x1)/2,-d,.06),(x1-x0+.16,.08,.12),0),(((x0+x1)/2,d,.06),(x1-x0+.16,.08,.12),0),((x0,0,.06),(.08,2*d,.12),0),((x1,0,.06),(.08,2*d,.12),0)],oak,.015)
         wm,wb2=mat('water',(.008,.06,.09),.05,Specular_IOR_Level=.6);t=wm.node_tree;nz=t.nodes.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=5;nz.inputs['Detail'].default_value=3;bp=t.nodes.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.35;bp.inputs['Distance'].default_value=.05;tc=t.nodes.new('ShaderNodeTexCoord');t.links.new(tc.outputs['Object'],nz.inputs[0]);t.links.new(nz.outputs[0],bp.inputs['Height']);t.links.new(bp.outputs[0],wb2.inputs['Normal'])
         o=quad('wt',x1-x0,2*d,wm);o.location=((x0+x1)/2,0,.095)
+if not SPR and KIND=='tank':
+    x0,x1,d,h,wl=.95,9.75,.75,2.5,1.9
+    gl=mat('gl',(.75,.9,.92),.04,Alpha=.10,Specular_IOR_Level=.8)[0]
+    wm,wb2=mat('water',(.01,.16,.22),.06,Alpha=.62,Specular_IOR_Level=.5);bk_=mat('wback',(.006,.10,.15),.5,Alpha=.8)[0];top,tb=mat('wtop',(.05,.34,.42),.05,Specular_IOR_Level=.7,Alpha=.85)
+    t=top.node_tree;nz=t.nodes.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=4;bp=t.nodes.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.3;bp.inputs['Distance'].default_value=.05;tc=t.nodes.new('ShaderNodeTexCoord');t.links.new(tc.outputs['Object'],nz.inputs[0]);t.links.new(nz.outputs[0],bp.inputs['Height']);t.links.new(bp.outputs[0],tb.inputs['Normal'])
+    def vq(y,z0,z1,m):mesh('vq',[(x0,y,z0),(x1,y,z0),(x1,y,z1),(x0,y,z1)],[(0,1,2,3)],m)
+    vq(d-.03,.08,wl,bk_);vq(-d+.03,.08,wl,wm);vq(d,.08,h,gl);vq(-d,.08,h,gl)
+    o=quad('wt',x1-x0,2*d-.06,top);o.location=((x0+x1)/2,0,wl)
+    boxes('bot',[(((x0+x1)/2,0,.04),(x1-x0+.12,2*d+.12,.08),0)],wal,.02);sand=mat('sand',(.42,.31,.18),.95)[0];boxes('sd',[(((x0+x1)/2,0,.11),(x1-x0,2*d-.08,.06),0)],sand)
+    for x in(x0,x1):
+        for y in(-d,d):boxes('po',[((x,y,h/2+.04),(.06,.06,h),0)],brass,.012)
+        boxes('rr',[((x,0,h+.04),(.06,2*d,.05),0)],brass,.012)
+    for y in(-d,d):boxes('ra',[(((x0+x1)/2,y,h+.04),(x1-x0+.06,.05,.05),0)],brass,.012)
+if not SPR and KIND=='mirror':
+    mr=mat('mr',(.82,.88,.92),.03,Metallic=1)[0]
+    boxes('fr',[((4.7,0,.05),(9.9,1.3,.10),0)],wal,.025);boxes('mi',[((4.7,0,.103),(9.7,1.1,.012),0)],mr,.004)
+if not SPR and KIND=='board':
+    pw=mat('pw2',(.80,.75,.66),.7)[0];boxes('b',[((8.06,0,1.5),(.10,1.0,2.9),0)],pw,.02);boxes('ft',[((8.06,0,.05),(.6,1.1,.1),0)],wal,.02)
+    for y in(-.53,.53):boxes('fr',[((8.06,y,1.5),(.14,.06,3.0),0)],oak,.015)
+    boxes('fr',[((8.06,0,2.98),(.14,1.1,.06),0)],oak,.015)
+if not SPR and KIND=='glass':
+    mr=mat('mr',(.82,.88,.92),.03,Metallic=1)[0];G2=new('gg',None);G2.location=(5,0,0);G2.rotation_euler=(0,0,math.radians(0))
+    boxes('mi',[((-.0,0,.95),(.03,1.3,1.5),0)],mr,.004,G2);boxes('ft',[((0,0,.05),(.5,1.5,.1),0)],wal,.02,G2)
+    for y in(-.68,.68):boxes('fr',[((0,y,.95),(.10,.07,1.75),0)],oak,.015,G2)
+    boxes('fr',[((0,0,1.8),(.10,1.43,.07),0),((0,0,.16),(.10,1.43,.07),0)],oak,.015,G2)
+if SHOT in SPZ:
+    R.film_transparent=True;G=new('sp',None);G.location=(CX,0,0)
+    wp=mat('paint',(.80,.78,.75),.22,Coat_Weight=.7,Coat_Roughness=.06)[0];gls=mat('gls',(.02,.03,.04),.08,Specular_IOR_Level=.8)[0];rub=mat('rub',(.02,.02,.02),.75)[0];chrome=mat('chr',(.75,.74,.72),.18,Metallic=1)[0]
+    def prism(pts,hw,m,bev=.03,y=0,n=5):
+        N=len(pts);v=[(x,y+s*hw,z) for s in(-1,1) for x,z in pts];o=mesh('pr',v,[tuple(range(N)),tuple(range(2*N-1,N-1,-1))]+[(i,N+i,N+(i+1)%N,(i+1)%N) for i in range(N)],m,True,G);q=o.modifiers.new('b','BEVEL');q.width=bev;q.segments=n;q.limit_method='ANGLE';q.angle_limit=math.radians(25);o.modifiers.new('w','WEIGHTED_NORMAL');return o
+    def wheel(x,y,r,w,z=None):
+        z=r if z is None else z
+        for m,pr in((rub,[(r*.86,-w/2),(r,-w/2+.012),(r,w/2-.012),(r*.86,w/2)]),(chrome,[(r*.62,-w/2-.006),(r*.62,w/2+.006)]),(iron,[(r*.2,-w/2-.014),(r*.2,w/2+.014)])):o=cylm('wh',pr,m,G,48,'y');o.location=(x,y,z)
+    def ball(loc,r,m,sc=(1,1,1)):
+        o=cylm('s',[(r*math.sin(i/32*math.pi)+1e-4,-r*math.cos(i/32*math.pi)) for i in range(33)],m,G,64);o.modifiers.clear();o.location=loc;o.scale=sc;return o
+    if SHOT=='car':
+        prism([(-.47,.13),(-.47,.27),(-.44,.31),(-.20,.325),(.18,.315),(.42,.27),(.47,.22),(.47,.13)],.20,wp,.035)
+        prism([(-.34,.31),(-.24,.455),(.05,.46),(.20,.315)],.155,gls,.03);prism([(-.25,.44),(-.22,.478),(.03,.48),(.07,.445)],.15,wp,.018)
+        boxes('pl',[((-.10,0,.39),(.03,.325,.13),0)],wp,.006,G)
+        for x in(-.29,.29):
+            for y in(-.185,.185):wheel(x,y,.105,.075)
+        for y in(-.13,.13):ball((.462,y,.225),.035,mat('lm%s'%y,(1,.9,.7),.2,Emission_Color=(1,.85,.55,1),Emission_Strength=1.2)[0]);boxes('tl',[((-.472,y,.245),(.012,.07,.035),0)],mat('tl%s'%y,(.6,.02,.02),.3)[0],.004,G)
+        boxes('bm',[((.475,0,.145),(.03,.38,.035),0),((-.475,0,.145),(.03,.38,.035),0)],chrome,.012,G)
+    if SHOT=='truck': # солға қарап тұр
+        prism([(-.52,.13),(-.52,.34),(-.46,.55),(-.20,.56),(-.20,.13)],.21,wp,.035);prism([(-.475,.37),(-.43,.52),(-.26,.52),(-.26,.37)],.214,gls,.01)
+        boxes('bd',[((.17,0,.40),(.66,.46,.44),0)],oak,.02,G);boxes('ch',[((0,0,.13),(1.0,.3,.06),0)],iron,.01,G)
+        for i in range(4):boxes('pl',[((.17,0,.24+.107*i),(.67,.468,.008),0)],wal,0,G)
+        for x in(-.36,.12,.36):
+            for y in(-.19,.19):wheel(x,y,.115,.08)
+        for y in(-.14,.14):ball((-.515,y,.21),.035,mat('lm%s'%y,(1,.9,.7),.2,Emission_Color=(1,.85,.55,1),Emission_Strength=1.2)[0])
+    if SHOT=='cart':
+        boxes('bs',[((0,0,.17),(.80,.42,.07),0)],oak,.018,G);boxes('sd',[((0,-.19,.29),(.76,.03,.19),0),((0,.19,.29),(.76,.03,.19),0),((-.365,0,.29),(.03,.38,.19),0),((.365,0,.29),(.03,.38,.19),0)],wp,.012,G)
+        boxes('fl',[((0,0,.21),(.72,.36,.02),0)],wal,0,G)
+        for x in(-.26,.26):
+            for y in(-.2,.2):wheel(x,y,.10,.06)
+        for x in(-.425,.425):cylm('bf',[(.045,-.02),(.045,.02)],brass,G,32,'x').location=(x,0,.17)
+    if SHOT=='weight':
+        cylm('w',[(.13,0),(.145,.015),(.145,.20),(.12,.235),(.045,.25),(.04,.28),(.065,.30),(.065,.335),(.04,.355)],brass,G,64)
+    if SHOT=='barge':
+        P_=[(-.70,.90),(-.58,.0),(.58,.0),(.70,.90)]
+        prism(P_,.02,wp,.012,-.34);prism(P_,.02,wp,.012,.34);prism([(-.70,.9),(-.58,0),(-.54,0),(-.66,.9)],.34,wp,.01);prism([(.70,.9),(.58,0),(.54,0),(.66,.9)],.34,wp,.01);boxes('dk',[((0,0,.62),(1.24,.66,.03),0)],oak,.004,G)
+        for z in(.2,.4,.6,.8):w_=.58+.12*z/.9;boxes('sm',[((0,-.362,z),(2*w_-.03,.006,.010),0)],mat('sm%s'%z,(.25,.24,.22),.7)[0],0,G)
+        boxes('rl',[((0,-.35,.90),(1.44,.07,.05),0),((0,.35,.90),(1.44,.07,.05),0),((-.70,0,.90),(.07,.7,.05),0),((.70,0,.90),(.07,.7,.05),0)],oak,.014,G)
+    if SHOT=='block':
+        boxes('b',[((0,0,.5),(1.0,.62,1.0),0)],wp,.03,G)
+        for z in(.25,.5,.75):boxes('sm',[((0,-.312,z),(.9,.004,.006),0)],mat('sm%s'%z,(.4,.38,.35),.7)[0],0,G)
+    if SHOT=='sub':
+        ball((0,0,.30),.24,wp,(2.7,1,1));prism([(-.17,.48),(-.12,.68),(.10,.68),(.18,.48)],.075,wp,.03);cylm('pp',[(.018,.6),(.018,.82)],brass,G,20);boxes('ph',[((.035,0,.82),(.09,.036,.036),0)],brass,.01,G)
+        for x in(-.24,0,.24):cylm('pw',[(.075,-.245+abs(x)*.05),(.075,-.225)],brass,G,40,'y').location=(x,0,.31);cylm('pg',[(.052,-.25+abs(x)*.05),(.052,-.225)],gls,G,40,'y').location=(x,0,.31)
+        boxes('fn',[((-.60,0,.30),(.12,.02,.36),0),((-.60,0,.30),(.12,.36,.02),0)],brass,.008,G)
+    if SHOT=='chest':
+        boxes('b',[((0,0,.14),(.56,.36,.28),0)],oak,.015,G);o=cylm('ld',[(.18,-.28),(.18,.28)],oak,G,64,'x');o.location=(0,0,.27)
+        for x in(-.22,0,.22):boxes('st',[((x,0,.14),(.05,.376,.285),0)],brass,.006,G);o=cylm('sr',[(.189,-.025),(.189,.025)],brass,G,64,'x');o.location=(x,0,.27)
+        boxes('lk',[((0,-.19,.27),(.09,.03,.10),0)],iron,.01,G)
+    if SHOT=='laser': # оқпанының ұшы (CX, 0), бойымен солға
+        cylm('b',[(.075,-.72),(.10,-.70),(.10,-.12),(.085,-.10),(.085,-.04),(.05,-.03),(.05,0),(.03,0)],mat('lb',(.045,.045,.055),.3,Metallic=.7)[0],G,64,'x')
+        for x in(-.62,-.2):cylm('rg',[(.107,x-.02),(.107,x+.02)],brass,G,64,'x')
+        cylm('pv',[(.05,-.12),(.05,.12)],brass,G,32,'y').location=(-.4,0,0)
+    if SHOT=='candle':
+        cylm('c',[(.105,.05),(.11,.06),(.11,.50),(.095,.52),(.03,.505)],mat('wax',(.85,.78,.66),.5,Subsurface_Weight=.3,Subsurface_Scale=.05)[0],G,64);cylm('h',[(.24,0),(.25,.02),(.24,.04),(.13,.045),(.13,.10),(.115,.10)],brass,G,64);cylm('wk',[(.008,.5),(.006,.57)],rub,G,12)
 if SHOT=='ball':
     R.film_transparent=True;o=cylm('s',[(1*math.sin(i/48*math.pi)+1e-4,-math.cos(i/48*math.pi)) for i in range(49)],mat('bw',(.8,.8,.8),.16,Coat_Weight=.6)[0],None,96);o.modifiers.clear();o.location=(CX,0,0)
 if SHOT=='boat_s':
@@ -120,6 +204,7 @@ if not SPR:
 S.view_settings.exposure=.45;C.rotation_euler=(math.pi/2,0,0);C.location=(CX,-DD,HC);cd.lens=36*DD/PW;cd.shift_x=(PX-CX)/PW;cd.shift_y=(PZ-HC)/PW;FO.location=(CX,-.3,HC);cd.dof.aperture_fstop=.085
 if SHOT=='ball':C.location=(CX,-DD,2.6);cd.lens=36*DD/2.1;cd.shift_x=0;cd.shift_y=-2.6/2.1;cd.dof.use_dof=False
 if SHOT=='boat_s':cd.lens=36*DD/2.0;cd.shift_x=(7-CX)/2.0;cd.shift_y=(.7-HC)/2.0;cd.dof.use_dof=False
+if SHOT in SPZ:a,b,c0=SPZ[SHOT];cd.lens=36*DD/c0;cd.shift_x=a/c0;cd.shift_y=(b-HC)/c0;cd.dof.use_dof=False
 if not SPR and PART:
     a,b,c0,d=CUT[SHOT];PHH=PW*H/W;R.use_border=R.use_crop_to_border=True;R.border_min_x=(a-PX)/PW+.5;R.border_max_x=(b-PX)/PW+.5;R.border_min_y=(c0-PZ)/PHH+.5;R.border_max_y=(d-PZ)/PHH+.5
 plate()

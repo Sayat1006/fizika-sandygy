@@ -1,11 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BANK, gain, roundsOf, g, placeOf, points, readNum, said } from './rounds';
-import { gameOf } from './games';
+import { gain, pickRounds, placeOf, points, readNum, said } from './core';
+import { BANK, g } from './rounds';
+import { NAMES, gameOf } from './games';
 
 const F = '../public/lessons.json'; // CI-де public/ жүктелмейді: сабақтар тізімімен салыстыру тек толық көшірмеде
 describe('Дәл тигіз', () => {
-  const ALL = BANK.flat(), ROUNDS = roundsOf(0, 5);
+  const ALL = BANK.flat(), ROUNDS = pickRounds(BANK, [0, 1, 3], 0, 5);
   it('әр нұсқада дұрыс жауап дәл тиеді, жақын жауап та бірталай ұпай алады', () => {
     for (const r of ALL) { expect([r.text[0], r.fly(r.ans).how, points(r, r.ans)]).toEqual([r.text[0], 'ok', 100]); expect(r.fly(r.ans).miss).toBeLessThan(0.1); }
     expect(points(ROUNDS[0], 19)).toBeGreaterThan(60); expect(points(ROUNDS[0], 19)).toBeLessThan(96);
@@ -30,5 +31,8 @@ describe('Дәл тигіз', () => {
   it('орысша мәтінде қазақша әріп жоқ, қате хабар әр санда бар', () => {
     for (const r of ALL) { for (const t of [r.title, r.mark, r.text, r.ask, r.unit, r.hint, r.ansText, ...r.solve]) expect(t[1]).not.toMatch(/[әғқңөұүһі]/i); for (const x of [null, -1, 0, 0.5, 1, 2, 3, 10, 30, 60, 90, 1e9]) expect(said(r, x)[1]).toBeTruthy(); }
   });
-  it.skipIf(!existsSync(F))('ойын көкжиекке бұрыш жасай лақтыру сабақтарында тұр', () => { for (const l of JSON.parse(readFileSync(F, 'utf8')) as { v: string; n: number; topic: string }[]) if (gameOf(l.v, l.n)) expect(l.topic).toContain('бұрыш жасай лақтырылған'); });
+it.skipIf(!existsSync(F))('әр ойын өз тақырыбында тұр', () => {
+    const W: Record<string, RegExp> = { dop: /бұрыш жасай лақтырылған/, jol: /бірқалыпты|жылдамдықты есептеу/, keme: /Архимед|жүзу/, aina: /шағылу/, tejeu: /теңайнымалы/, arba: /[Ии]мпульс/ }, seen = new Set<string>();
+    for (const l of JSON.parse(readFileSync(F, 'utf8')) as { v: string; n: number; topic: string }[]) { const g = gameOf(String(l.v), l.n); if (g) { seen.add(g); expect(l.topic).toMatch(W[g]); expect(NAMES[g]).toBeTruthy(); } } expect(seen.size).toBe(6);
+  });
 });
