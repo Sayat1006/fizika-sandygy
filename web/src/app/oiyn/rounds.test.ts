@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { gain, pickRounds, placeOf, points, readNum, said } from './core';
 import { BANK, g } from './rounds';
-import { NAMES, gameOf } from './games';
+import { LIST, NAMES, gameOf } from './games';
 
 const F = '../public/lessons.json'; // CI-де public/ жүктелмейді: сабақтар тізімімен салыстыру тек толық көшірмеде
 describe('Дәл тигіз', () => {
@@ -32,7 +32,8 @@ describe('Дәл тигіз', () => {
     for (const r of ALL) { for (const t of [r.title, r.mark, r.text, r.ask, r.unit, r.hint, r.ansText, ...r.solve]) expect(t[1]).not.toMatch(/[әғқңөұүһі]/i); for (const x of [null, -1, 0, 0.5, 1, 2, 3, 10, 30, 60, 90, 1e9]) expect(said(r, x)[1]).toBeTruthy(); }
   });
 it.skipIf(!existsSync(F))('әр ойын өз тақырыбында тұр', () => {
-    const W: Record<string, RegExp> = { dop: /бұрыш жасай лақтырылған/, jol: /бірқалыпты|жылдамдықты есептеу/, keme: /Архимед|жүзу/, aina: /шағылу/, tejeu: /теңайнымалы/, arba: /[Ии]мпульс/ }, seen = new Set<string>();
-    for (const l of JSON.parse(readFileSync(F, 'utf8')) as { v: string; n: number; topic: string }[]) { const g = gameOf(String(l.v), l.n); if (g) { seen.add(g); expect(l.topic).toMatch(W[g]); expect(NAMES[g]).toBeTruthy(); } } expect(seen.size).toBe(6);
+    const W: Record<string, RegExp> = { dop: /бұрыш жасай лақтырылған/, jol: /бірқалыпты|жылдамдықты есептеу/, keme: /Архимед|жүзу/, aina: /шағылу/, tejeu: /теңайнымалы/, arba: /[Ии]мпульс/, tarazy: /[Ии]інді/, kotergish: /[Гг]идравлика/, sham: /Ом заңы|кедергі/, mayatnik: /маятник/ }, seen = new Set<string>();
+    for (const l of JSON.parse(readFileSync(F, 'utf8')) as { v: string; n: number; topic: string }[]) { const g = gameOf(String(l.v), l.n); if (g) { seen.add(g); expect(l.topic).toMatch(W[g]); expect(NAMES[g]).toBeTruthy(); } } expect(seen.size).toBe(10);
   });
 });
+it('тізімде барлық ойын бар, қайталанбайды', () => { expect(LIST.map((x) => x.id).sort()).toEqual(Object.keys(NAMES).sort()); for (const x of LIST) expect(x.t[1]).not.toMatch(/[әғқңөұүһі]/i); });

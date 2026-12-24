@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAccount } from '../lib/account';
 import { L } from '../lib/i18n';
 import { loadRoom, type LiveQuestion } from '../lib/live';
 import { useRoom, type Room } from '../lib/room';
 import { play } from '../missiya/sound';
 import { IcClose } from '../ui/icons';
+import { bestOf, saveBest } from './best';
 import { HUES, TIME, VARIANTS, gain, pickRounds, placeOf, points, readNum, said, valid, type Mode, type Player, type S2 } from './core';
 import { Desk, Tag, useDesk, useFrame, type GameDef } from './desk';
 import './oiyn.css';
@@ -19,12 +20,14 @@ interface State { gid: string; sid: string | null; mode: Mode; phones: boolean; 
 const keyOf = (id: string) => (id === 'dop' ? 'sb-oiyn' : `sb-oiyn-${id}`), kOf = (id: string) => `${keyOf(id)}-k`;
 const nextK = (id: string) => { try { return (Number(localStorage.getItem(kOf(id))) || 0) % VARIANTS; } catch { return 0; } };
 const fresh = (id: string): State => ({ gid: Math.random().toString(36).slice(2, 8), sid: null, mode: 'team', phones: true, count: 4, phase: 'setup', r: 0, score: {}, out: [], shots: {}, till: 0, k: nextK(id), len: 5, go: 1, p: {}, seen: false, stat: [] });
-const saved = (id: string): State => { try { const s = { ...fresh(id), ...JSON.parse(sessionStorage.getItem(keyOf(id)) || '{}') } as State; return s.phase === 'fly' ? { ...s, phase: 'solve' } : s; } catch { return fresh(id); } };
+/** Үйде: бір оқушы, телефон қосылмайды, уақыт шектелмейді */
+const init = (id: string, home: boolean): State => (home ? { ...fresh(id), mode: 'solo', phones: false, count: 1 } : fresh(id));
+const saved = (id: string, home: boolean): State => { try { const s = { ...init(id, home), ...JSON.parse(sessionStorage.getItem(keyOf(id) + (home ? '-h' : '')) || '{}') } as State; return s.phase === 'fly' ? { ...s, phase: 'solve' } : s; } catch { return init(id, home); } };
 const MODES = (): [Mode, string, string][] => [['solo', L('Жеке', 'По одному'), L('Әркім өзі есептейді', 'Каждый считает сам')], ['pair', L('Жұппен', 'В парах'), L('Екі оқушыға бір телефон', 'Один телефон на двоих')], ['team', L('Топпен', 'В группах'), L('Бір топқа бір телефон', 'Один телефон на группу')]];
 const colorOf = (i: number, n: number) => (n <= HUES.length ? HUES[i % HUES.length] : `hsl(${Math.round((i * 137.5) % 360)}, 78%, ${i % 2 ? 58 : 66}%)`);
 const nb = (s: string) => s.replace(/(\d) (?=[а-яәіңғүұқөһ°=/]{1,4}([ .,!?/-]|$))/gi, '$1\u00a0').replace(/ ([=≈]) /g, '\u00a0$1\u00a0');
 
-interface Run { def: GameDef; s: State; set: (p: Partial<State>) => void; room: Room; back?: string; login: boolean; m: string; onMode: (m: string) => void }
+interface Run { def: GameDef; s: State; set: (p: Partial<State>) => void; room: Room; back?: string; home: boolean; login: boolean; m: string; onMode: (m: string) => void }
 const Ctx = createContext<Run>(null!);
 
 /** Түрлердің белгісі: бір, екі, төрт адам */
@@ -36,11 +39,11 @@ function Clock({ till }: { till: number }) {
 }
 
 function View() {
-  const { def, s, set, room, back, login, onMode } = useContext(Ctx), api = useDesk(), ROUNDS = pickRounds(def.bank, def.short, s.k, s.len), R = ROUNDS[s.r], qid = `dt-${s.gid}-${s.r}${s.go === 2 ? '-2' : ''}`;
+  const { def, s, set, room, back, home, login, onMode } = useContext(Ctx), api = useDesk(), ROUNDS = pickRounds(def.bank, def.short, s.k, s.len), R = ROUNDS[s.r], qid = `dt-${s.gid}-${s.r}${s.go === 2 ? '-2' : ''}`;
   const [typed, setTyped] = useState<Record<string, string>>({}), [hint, setHint] = useState(false), [solve, setSolve] = useState(false), [busy, setBusy] = useState(false), landed = useRef(false);
   const word = s.mode === 'solo' ? L('оқушы', 'ученик') : s.mode === 'pair' ? L('жұп', 'пара') : L('топ', 'группа');
   const players: Player[] = useMemo(() => (s.phones ? room.people.filter((p) => !s.out.includes(p.id)).map((p) => ({ id: p.id, name: p.name, score: s.score[p.id] || 0 }))
-    : Array.from({ length: s.count }, (_, i) => ({ id: 'm' + i, name: L(`${i + 1}-${word}`, `${word[0].toUpperCase()}${word.slice(1)} ${i + 1}`), score: s.score['m' + i] || 0 }))), [s, room.people, word]);
+    : Array.from({ length: s.count }, (_, i) => ({ id: 'm' + i, name: home ? L('Сен', 'Ты') : L(`${i + 1}-${word}`, `${word[0].toUpperCase()}${word.slice(1)} ${i + 1}`), score: s.score['m' + i] || 0 }))), [s, room.people, word, home]);
   const ids = players.map((p) => p.id).join(), color = (id: string) => colorOf(players.findIndex((p) => p.id === id), players.length);
   const answers: Record<string, string> = s.phones ? Object.fromEntries(room.answers.filter((a) => a.qid === qid).map((a) => [a.participant_id, a.answer])) : typed;
   // екінші атуға бірінші ретте дәл тигізбегендер ғана қатысады
@@ -96,11 +99,19 @@ function View() {
   useFrame(() => { if (s.phase === 'fly' && !landed.current && api.done()) { landed.current = true; land(); } });
 
   const again = () => { if (s.phones) void room.put(null); set({ ...fresh(def.id), mode: s.mode, phones: s.phones, count: s.count, len: s.len }); api.calm(); };
-  const next = () => { if (s.r + 1 < ROUNDS.length) void begin(s.r + 1); else { api.party(); set({ phase: 'final' }); if (s.phones) void room.put(null); play('ok'); } };
+  const next = () => { if (s.r + 1 < ROUNDS.length) void begin(s.r + 1); else { if (home) saveBest(def.id, s.score.m0 || 0); api.party(); set({ phase: 'final' }); if (s.phones) void room.put(null); play('ok'); } };
   const round = <p className="dg-round">{L(`${s.r + 1}-раунд, барлығы ${ROUNDS.length}`, `Раунд ${s.r + 1} из ${ROUNDS.length}`)}</p>;
   const rank = [...players].sort((a, b) => b.score - a.score);
   const Row = ({ p, k, pts }: { p: Player; k: number; pts?: number }) => <li><i style={{ background: color(p.id) }} /><b>{k}</b><span>{p.name}{pts !== undefined && <small>{!(canFix && pts === 100) && val(s.shots[p.id])}{L(...said(R, s.shots[p.id] ?? null))}</small>}</span>{pts !== undefined && <em>+{pts}</em>}<strong className="tabular">{p.score}</strong></li>;
 
+  if (home && s.phase === 'setup') return (
+    <section className="sx-text dg-text dg-setup dg-home">
+      <h1>{L(...def.title)}</h1>
+      <p>{L('Бес есеп бар. Жауабың үстелде сол күйінде іске асады. Қателессең, бір рет түзетуге болады.', 'Пять задач. Твой ответ сразу сбывается на столе. Если ошибёшься, сможешь один раз исправить.')}</p>
+      {bestOf(def.id) !== null && <p className="sx-res">{L('Ең жақсы ұпайың', 'Твой лучший результат')}: {bestOf(def.id)} / 500</p>}
+      <div className="sx-row"><button type="button" className="sx-btn" onClick={() => void begin(0)}>{L('Бастау', 'Начать')}</button><Link className="sx-btn dg-ghost" to="/oiyn">{L('Барлық ойын', 'Все игры')}</Link></div>
+    </section>
+  );
   if (s.phase === 'setup') return (
     <section className="sx-text dg-text dg-setup">
       <h1>{L(...def.title)}</h1>
@@ -132,10 +143,11 @@ function View() {
     <section className="sx-text dg-text dg-task" key={s.r}>
       {round}<h1>{s.go === 2 ? L('Түзетіп, қайта көр', 'Исправьте и попробуйте ещё') : L(...R.title)}</h1><p>{nb(L(...R.text))}</p><p className="sx-res">{nb(L(...R.ask))}</p>{hint && <p className="dg-f">{L(...R.hint)}</p>}
     </section>
-    <aside className="dg-side"><Clock till={s.till} />{s.phones && <p><b className="tabular">{done} / {active.length}</b>{L('жауап берді', 'ответили')}</p>}</aside>
+    {!home && <aside className="dg-side"><Clock till={s.till} />{s.phones && <p><b className="tabular">{done} / {active.length}</b>{L('жауап берді', 'ответили')}</p>}</aside>}
     <Marks />
     <footer className="dg-foot">
-      {!s.phones && <div className="dg-type">{active.map((p) => <label key={p.id} title={p.name}><i style={{ background: color(p.id) }} /><span>{players.indexOf(p) + 1}</span><input aria-label={p.name} inputMode="decimal" maxLength={8} autoComplete="off" value={typed[p.id] || ''} onChange={(x) => setTyped({ ...typed, [p.id]: x.target.value })} /></label>)}</div>}
+      {home && <form className="dg-type dg-one" onSubmit={(e) => { e.preventDefault(); if (done && !busy) void fire(); }}><label><input aria-label={L('Жауабың', 'Твой ответ')} placeholder={L('Жауабың', 'Ответ')} inputMode="decimal" enterKeyHint="go" maxLength={8} autoComplete="off" value={typed.m0 || ''} onChange={(x) => setTyped({ m0: x.target.value })} /><span>{L(...R.unit)}</span></label></form>}
+      {!s.phones && !home && <div className="dg-type">{active.map((p) => <label key={p.id} title={p.name}><i style={{ background: color(p.id) }} /><span>{players.indexOf(p) + 1}</span><input aria-label={p.name} inputMode="decimal" maxLength={8} autoComplete="off" value={typed[p.id] || ''} onChange={(x) => setTyped({ ...typed, [p.id]: x.target.value })} /></label>)}</div>}
       <button type="button" className="sx-btn dg-ghost" aria-pressed={hint} onClick={() => setHint(!hint)}>{L('Көмек', 'Подсказка')}</button>
       <button type="button" className="sx-btn dg-fire" disabled={busy || !done} onClick={() => void fire()}>{L(...def.go)}</button>
     </footer>
@@ -145,20 +157,29 @@ function View() {
     const pts = (p: Player) => s.p[p.id] || 0, hits = players.filter((p) => points(R, s.shots[p.id] ?? null) === 100).length, order = [...players].sort((a, b) => pts(b) - pts(a) || b.score - a.score), few = players.length > 8;
     return <>
       <section className="sx-text dg-text dg-res" key={'r' + s.r + solve}>
-        {round}<h1>{hits ? L(`${hits} ${word} дәл тапты`, `Точных ответов: ${hits}`) : L('Дәл тапқан жоқ', 'Точных ответов нет')}</h1>
+        {round}<h1>{home ? (hits ? L('Дәл таптың!', 'Точно!') : L(`+${pts(players[0])} ұпай`, `+${pts(players[0])} баллов`)) : hits ? L(`${hits} ${word} дәл тапты`, `Точных ответов: ${hits}`) : L('Дәл тапқан жоқ', 'Точных ответов нет')}</h1>
         {solve ? <div className="dg-solve">{R.solve.map((x) => <p key={x[0]}>{nb(L(...x))}</p>)}<p className="sx-res">{L('Жауабы', 'Ответ')}: {L(...R.ansText)}</p></div>
-          : <ol className="dg-rank">{order.slice(0, few ? 5 : 8).map((p) => <Row key={p.id} p={p} k={placeOf(players, p.id)} pts={pts(p)} />)}</ol>}
+          : home ? <><p>{val(s.shots.m0)}{L(...said(R, s.shots.m0 ?? null))}</p><p className="sx-res">{L('Барлығы', 'Всего')}: {s.score.m0 || 0} / {(s.r + 1) * 100}</p></> : <ol className="dg-rank">{order.slice(0, few ? 5 : 8).map((p) => <Row key={p.id} p={p} k={placeOf(players, p.id)} pts={pts(p)} />)}</ol>}
         {!solve && few && <p className="dg-hint">{L('Қалғандары нәтижесін телефонынан көреді.', 'Остальные видят результат в телефоне.')}</p>}
         <div className="sx-row dg-btns">{canFix && <button type="button" className="sx-btn" onClick={() => void fix()}>{L('Түзетіп көру', 'Исправить')}</button>}<button type="button" className={`sx-btn${canFix ? ' dg-ghost' : ''}`} onClick={next}>{s.r + 1 < ROUNDS.length ? L('Келесі раунд', 'Следующий раунд') : L('Қорытынды', 'Итог')}</button><button type="button" className="sx-btn dg-ghost" aria-pressed={solve} onClick={solution}>{solve ? L('Нәтижесі', 'Результаты') : L('Шешуі', 'Решение')}</button></div>
       </section><Marks />
     </>;
   }
   const st = ROUNDS.map((x, i) => ({ t: L(...x.title), ...(s.stat[i] || { hit: 0, n: 0 }) })), share = st.map((x) => (x.n ? x.hit / x.n : 1)), low = Math.min(...share), weak = share.every((x) => x === low) ? -1 : low;
+  if (home) { const hard = st.filter((x) => !x.hit).map((x) => x.t), sum = s.score.m0 || 0; return (
+    <section className="sx-text dg-text dg-res">
+      <h1>{sum} / {ROUNDS.length * 100}</h1>
+      <p>{hard.length ? `${L('Бірден шықпағаны', 'Не вышло с первого раза')}: ${hard.map((x) => `«${x}»`).join(', ')}.` : L('Бәрін бірінші реттен таптың!', 'Всё верно с первого раза!')}</p>
+      {(bestOf(def.id) || 0) > sum && <p>{L('Ең жақсы ұпайың', 'Твой лучший результат')}: {bestOf(def.id)}</p>}
+      <div className="sx-row dg-btns"><button type="button" className="sx-btn" onClick={again}>{L('Қайта ойнау', 'Играть ещё раз')}</button><Link className="sx-btn dg-ghost" to="/oiyn">{L('Барлық ойын', 'Все игры')}</Link></div>
+      <p className="dg-hint">{L('Қайта ойнағанда есептердің сандары өзгереді.', 'В новой игре числа в задачах будут другими.')}</p>
+    </section>
+  ); }
   return <>
     <section className="sx-text dg-text dg-res">
       <h1>{rank.length > 1 && rank[0].score === rank[1].score ? L('Бірінші орын бөлінді', 'Первое место разделили') : L(`Жеңімпаз: ${rank[0]?.name || ''}`, `Победитель: ${rank[0]?.name || ''}`)}</h1>
       <ol className="dg-rank dg-rank--end">{rank.slice(0, players.length > 8 ? 5 : 8).map((p) => <Row key={p.id} p={p} k={placeOf(players, p.id)} />)}</ol>
-      <div className="sx-row dg-btns">{back && <Link className="sx-btn" to={back}>{L('Сабаққа оралу', 'Вернуться к уроку')}</Link>}<button type="button" className={`sx-btn${back ? ' dg-ghost' : ''}`} onClick={again}>{L('Қайта ойнау', 'Играть ещё раз')}</button></div>
+      <div className="sx-row dg-btns">{back && <Link className="sx-btn" to={back}>{L('Сабаққа оралу', 'Вернуться к уроку')}</Link>}<button type="button" className={`sx-btn${back ? ' dg-ghost' : ''}`} onClick={again}>{L('Қайта ойнау', 'Играть ещё раз')}</button>{!back && <Link className="sx-btn dg-ghost" to="/oiyn">{L('Барлық ойын', 'Все игры')}</Link>}</div>
       <p className="dg-hint">{L('Қайта ойнағанда есептердің сандары өзгереді.', 'В новой игре числа в задачах будут другими.')}</p>
     </section>
     {/* мұғалімге: қай есеп қиын болды; аты-жөнсіз, бірінші атудың нәтижесі */}
@@ -172,10 +193,10 @@ function Marks() {
 }
 
 export default function Game({ def, back }: { def: GameDef; back?: string }) {
-  const { session } = useAccount(), [s, setS] = useState(() => saved(def.id)), [m, onMode] = useState<string>(s.mode), room = useRoom(L(...def.title), m === 'solo' ? '' : m);
+  const { session } = useAccount(), home = useSearchParams()[0].has('home'), [s, setS] = useState(() => saved(def.id, home)), [m, onMode] = useState<string>(s.mode), room = useRoom(L(...def.title), m === 'solo' ? '' : m);
   const set = useCallback((p: Partial<State>) => setS((x) => ({ ...x, ...p })), []);
-  useEffect(() => { try { sessionStorage.setItem(keyOf(def.id), JSON.stringify(s)); } catch { /* */ } }, [s, def.id]);
+  useEffect(() => { try { sessionStorage.setItem(keyOf(def.id) + (home ? '-h' : ''), JSON.stringify(s)); } catch { /* */ } }, [s, def.id, home]);
   // басқа бөлме ашылса (басқа сыныптың сабағы), ескі ойын жалғаспайды
   const sid = room.s?.id; useEffect(() => { if (!s.phones || s.phase === 'setup' || !sid) return; if (!s.sid) set({ sid }); else if (s.sid !== sid) setS({ ...fresh(def.id), mode: s.mode }); }, [sid, s.sid, s.phase, s.phones, s.mode, set, def.id]);
-  return <div className={`dg dg--${s.phase} dg-g-${def.id}`}><Ctx.Provider value={{ def, s, set, room, back, login: !!session, m, onMode }}><Desk def={def} round={pickRounds(def.bank, def.short, s.k, s.len)[s.r]}><View /></Desk></Ctx.Provider></div>;
+  return <div className={`dg dg--${s.phase} dg-g-${def.id}${home ? ' dg--home' : ''}`}><Ctx.Provider value={{ def, s, set, room, back, home, login: !!session, m, onMode }}><Desk def={def} round={pickRounds(def.bank, def.short, s.k, s.len)[s.r]}><View /></Desk></Ctx.Provider></div>;
 }

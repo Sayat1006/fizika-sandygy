@@ -93,6 +93,7 @@ export function Footer({ children }: { children?: ReactNode }) {
         <span>© 2026 SABAQTAS</span>
         <nav>
           {children}
+          <Link to="/oiyn">{L('Ойындар', 'Игры')}</Link>
           <Link to="/ubt">{L('ҰБТ', 'ЕНТ')}</Link>
           <a href="/lab">{L('3D зертхана', '3D-лаборатория')}</a>
           <Link to="/oferta">{L('Оферта', 'Оферта')}</Link>

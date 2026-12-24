@@ -92,6 +92,7 @@ export default function Landing() {
     <div className="shell landing" lang={lang}>
       <Nav plain>
         <Link className="nav__link nav__hide-sm" to="/ubt">{t.ubt}</Link>
+        <Link className="nav__link nav__hide-sm" to="/oiyn">{lang === 'kk' ? 'Ойындар' : 'Игры'}</Link>
         <Link className="nav__link nav__hide-sm" to="/samples">{t.samplesNav}</Link>
         <a className="nav__link nav__hide-sm" href="#baga">{t.price}</a>
         <a className="nav__link nav__hide-sm" href="/lab">{t.lab}</a>
