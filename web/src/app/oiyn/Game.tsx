@@ -4,11 +4,10 @@ import { useAccount } from '../lib/account';
 import { L } from '../lib/i18n';
 import { loadRoom, type LiveQuestion } from '../lib/live';
 import { useRoom, type Room } from '../lib/room';
-import Shell, { Pin, useEngine, useFrame, type Step } from '../sahna/Shell';
 import { play } from '../missiya/sound';
 import { IcClose } from '../ui/icons';
 import { HUES, ROUNDS, TIME, placeOf, points, readNum, said, valid, type Mode, type Player } from './rounds';
-import { make, type Api } from './world';
+import { Desk, Tag, useDesk, useFrame } from './desk';
 import './oiyn.css';
 
 /* «Дәл тигіз»: жеке, жұппен немесе топпен. Есептің жауабы — оқтың нақты ұшуы.
@@ -24,13 +23,16 @@ const nb = (s: string) => s.replace(/(\d) (?=[а-яәіңғүұқөһ°=/]{1,4}(
 interface Run { s: State; set: (p: Partial<State>) => void; room: Room; back?: string; login: boolean; m: string; onMode: (m: string) => void }
 const Ctx = createContext<Run>(null!);
 
+/** Түрлердің белгісі: бір, екі, төрт адам */
+const Who = ({ n }: { n: number }) => <svg viewBox="0 0 64 28" aria-hidden>{Array.from({ length: n }, (_, i) => <g key={i} transform={`translate(${i * 14} 0)`}><circle cx="10" cy="8" r="5" /><path d="M1.5 27c0-7 3.5-11 8.5-11s8.5 4 8.5 11z" /></g>).reverse()}</svg>;
+
 function Clock({ till }: { till: number }) {
   const [now, setNow] = useState(Date.now()); useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
   const s = Math.max(0, Math.ceil((till - now) / 1000)); return <b className={`dg-clock tabular${s === 0 ? ' dg-clock--0' : ''}`} role="timer">{s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : L('Уақыт бітті', 'Время вышло')}</b>;
 }
 
-function View({ api }: { api: Api }) {
-  const { s, set, room, back, login, onMode } = useContext(Ctx), e = useEngine(), R = ROUNDS[s.r], qid = `dt-${s.gid}-${s.r}`;
+function View() {
+  const { s, set, room, back, login, onMode } = useContext(Ctx), api = useDesk(), R = ROUNDS[s.r], qid = `dt-${s.gid}-${s.r}`;
   const [typed, setTyped] = useState<Record<string, string>>({}), [hint, setHint] = useState(false), [solve, setSolve] = useState(false), [busy, setBusy] = useState(false), landed = useRef(false);
   const word = s.mode === 'solo' ? L('оқушы', 'ученик') : s.mode === 'pair' ? L('жұп', 'пара') : L('топ', 'группа');
   const players: Player[] = useMemo(() => (s.phones ? room.people.filter((p) => !s.out.includes(p.id)).map((p) => ({ id: p.id, name: p.name, score: s.score[p.id] || 0 }))
@@ -39,11 +41,14 @@ function View({ api }: { api: Api }) {
   const answers: Record<string, string> = s.phones ? Object.fromEntries(room.answers.filter((a) => a.qid === qid).map((a) => [a.participant_id, a.answer])) : typed;
   const done = players.filter((p) => answers[p.id]?.trim()).length;
 
-  useEffect(() => { if (s.phase !== 'fly') api.load(players.map((p) => color(p.id))); }, [api, ids, s.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s.phase !== 'fly' && s.phase !== 'setup') api.load(players.map((p) => color(p.id))); }, [api, ids, s.phase]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { api.round(s.r); setHint(false); setSolve(false); setTyped({}); }, [api, s.r, s.gid]);
-  useEffect(() => { e.to(s.phase === 'result' || s.phase === 'final' ? 'side' : 'game'); }, [e, s.phase]);
+  useEffect(() => { api.view(['result', 'final', 'setup'].includes(s.phase)); }, [api, s.phase]);
+  // бастапқы бетте сахна бос тұрмасын: ара-арасында үш доп ұшып тұрады
+  useEffect(() => { if (s.phase !== 'setup') return; const go = () => { api.load([HUES[1], HUES[0], HUES[2]]); api.fire([17.5, 20, 23].map((v) => ROUNDS[0].fly(v))); }, a = setTimeout(go, 1200), b = setInterval(go, 8000); return () => { clearTimeout(a); clearInterval(b); api.calm(); }; }, [api, s.phase]);
   // бет жаңартылса, нәтиже кезеңінде доптар қайта ұшып шығады
-  useEffect(() => { if (s.phase === 'result') { landed.current = true; api.fire(players.map((p) => { const x = s.shots[p.id] ?? null; return valid(R, x) ? R.fly(x) : null; })); } }, [api]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = useRef(s.phase !== 'result');
+  useEffect(() => { if (!shown.current && s.phase === 'result' && players.length) { shown.current = true; landed.current = true; api.fire(players.map((p) => { const x = s.shots[p.id] ?? null; return valid(R, x) ? R.fly(x) : null; })); } }, [api, ids, s.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const question = (r: number): LiveQuestion => ({ id: `dt-${s.gid}-${r}`, kind: 'number', text: `${L(...ROUNDS[r].text)} ${L(...ROUNDS[r].ask)}`, open: true, reveal: false, game: { unit: L(...ROUNDS[r].unit) } });
   const begin = async (r: number) => { set({ phase: 'solve', r, till: Date.now() + TIME[s.mode] * 1000, shots: {} }); setTyped({}); if (s.phones) await room.put(question(r)); };
@@ -80,7 +85,7 @@ function View({ api }: { api: Api }) {
     <section className="sx-text dg-text dg-setup">
       <h1>{L('Дәл тигіз', 'Точно в цель')}</h1>
       <p>{L('Есепті шығарыңдар. Жауаптарың бойынша зеңбірек атады, доптың қайда түскенін бәрі көреді.', 'Решите задачу. Пушка выстрелит по вашему ответу, и все увидят, куда попадёт ядро.')}</p>
-      <div className="dg-modes" role="group" aria-label={L('Ойын түрі', 'Вид игры')}>{MODES().map(([k, a, b]) => <button key={k} type="button" aria-pressed={s.mode === k} onClick={() => set({ mode: k, count: k === 'team' ? 4 : 6 })}><b>{a}</b><span>{b}</span></button>)}</div>
+      <div className="dg-modes" role="group" aria-label={L('Ойын түрі', 'Вид игры')}>{MODES().map(([k, a, b]) => <button key={k} type="button" aria-pressed={s.mode === k} onClick={() => set({ mode: k, count: k === 'team' ? 4 : 6 })}><Who n={k === 'solo' ? 1 : k === 'pair' ? 2 : 4} /><b>{a}</b><span>{b}</span></button>)}</div>
       <div className="sx-seg" role="group" aria-label={L('Жауап беру жолы', 'Способ ответа')}>
         <button type="button" aria-pressed={s.phones} onClick={() => set({ phones: true })}>{L('Телефонмен', 'С телефонами')}</button><button type="button" aria-pressed={!s.phones} onClick={() => set({ phones: false })}>{L('Телефонсыз', 'Без телефонов')}</button>
       </div>
@@ -120,7 +125,7 @@ function View({ api }: { api: Api }) {
     return <>
       <section className="sx-text dg-text dg-res" key={'r' + s.r + solve}>
         {round}<h1>{hits ? L(`${hits} ${word} дәл тигізді`, `Точных попаданий: ${hits}`) : L('Дәл тиген жоқ', 'Точных попаданий нет')}</h1>
-        {solve ? <div className="dg-solve">{R.solve.map((x) => <p key={x[0]}>{L(...x)}</p>)}<p className="sx-res">{L('Жауабы', 'Ответ')}: {L(...R.ansText)}</p></div>
+        {solve ? <div className="dg-solve">{R.solve.map((x) => <p key={x[0]}>{nb(L(...x))}</p>)}<p className="sx-res">{L('Жауабы', 'Ответ')}: {L(...R.ansText)}</p></div>
           : <ol className="dg-rank">{order.slice(0, few ? 5 : 8).map((p) => <Row key={p.id} p={p} k={placeOf(players, p.id)} pts={pts(p)} />)}</ol>}
         {!solve && few && <p className="dg-hint">{L('Қалғандары нәтижесін телефонынан көреді.', 'Остальные видят результат в телефоне.')}</p>}
         <div className="sx-row dg-btns"><button type="button" className="sx-btn" onClick={next}>{s.r + 1 < ROUNDS.length ? L('Келесі раунд', 'Следующий раунд') : L('Қорытынды', 'Итог')}</button><button type="button" className="sx-btn dg-ghost" aria-pressed={solve} onClick={() => setSolve(!solve)}>{solve ? L('Нәтижесі', 'Результаты') : L('Шешуі', 'Решение')}</button></div>
@@ -140,18 +145,17 @@ function Marks() {
   const { s } = useContext(Ctx), r = ROUNDS[s.r];
   const t: Record<string, string> = { dist: L('40 м', '40 м'), wall: L('34,6 м', '34,6 м'), boom: L('Ең биік нүкте', 'Верхняя точка'), ring: L('20 м биіктікте', 'Высота 20 м') };
   return <>
-    <Pin key="g" at="gun" kind="dg">{r.key === 'wall' ? 'α = ?' : `α = ${Math.round(r.deg)}°`}</Pin>
-    {r.key === 'boat' ? <Pin key="b" at="boat" kind="dg">{L('← 4 м/с', '← 4 м/с')}</Pin> : <Pin key="t" at="target" kind="dg">{t[r.key]}</Pin>}
-    {r.key === 'wall' && <Pin key="w" at="wall" kind="dg">{L('10 м', '10 м')}</Pin>}
+    <Tag key="g" at="gun">{r.key === 'wall' ? 'α = ?' : `α = ${Math.round(r.deg)}°`}</Tag>
+    {r.key === 'boat' ? <Tag key="b" at="boat">{L('← 4 м/с', '← 4 м/с')}</Tag> : <Tag key="t" at="target" soft={r.key === 'ring'}>{t[r.key]}</Tag>}
+    {r.key === 'wall' && <Tag key="w" at="wall">10 м</Tag>}
   </>;
 }
 
-const STEPS: Step<Api>[] = [{ cam: 'game', View }], NONE = () => {};
 export default function Game({ back }: { back?: string }) {
   const { session } = useAccount(), [s, setS] = useState(saved), [m, onMode] = useState<string>(s.mode), room = useRoom(L('Дәл тигіз', 'Точно в цель'), m === 'solo' ? '' : m);
   const set = useCallback((p: Partial<State>) => setS((x) => ({ ...x, ...p })), []);
   useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch { /* */ } }, [s]);
   // басқа бөлме ашылса (басқа сыныптың сабағы), ескі ойын жалғаспайды
   const sid = room.s?.id; useEffect(() => { if (!s.phones || s.phase === 'setup' || !sid) return; if (!s.sid) set({ sid }); else if (s.sid !== sid) setS({ ...fresh(), mode: s.mode }); }, [sid, s.sid, s.phase, s.phones, s.mode, set]);
-  return <div className={`dg dg--${s.phase}`}><Ctx.Provider value={{ s, set, room, back, login: !!session, m, onMode }}><Shell i={0} onI={NONE} make={make} steps={STEPS} names={[]} /></Ctx.Provider></div>;
+  return <div className={`dg dg--${s.phase}`}><Ctx.Provider value={{ s, set, room, back, login: !!session, m, onMode }}><Desk round={s.r}><View /></Desk></Ctx.Provider></div>;
 }

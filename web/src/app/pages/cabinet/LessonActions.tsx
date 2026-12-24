@@ -22,7 +22,7 @@ export default function LessonActions({ l, grade, onView, onLock, noView }: {
   const ok = !!subOf(grade), exp = labOf(l)?.exp, gl = ok && hasWebgl();
   const kinds = (['kmzh', 'pres', 'ws', 'sa'] as Kind[]).filter((k) => l[k]);
   const board = `/board?v=${encodeURIComponent(l.v)}&n=${l.n}`;
-  const game = gl && gameOf(l.v, l.n), mission = gl && missionOf(l.v, l.n), scene = gl && sceneOf(l.v, l.n);
+  const game = ok && gameOf(l.v, l.n), mission = gl && missionOf(l.v, l.n), scene = gl && sceneOf(l.v, l.n);
   return (
     <div className="la">
       <div className="la__main">

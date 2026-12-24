@@ -19,7 +19,7 @@ const LOOK: Record<Mood, { bg: string; sky: [string, string, string]; grass: str
   sea: { bg: '#0b4f74', sky: ['#7fe0ee', '#1a86a8', '#063a5c'], grass: ['#c9b17a', '#bda36c'], way: '#d8c48e', key: ['#d6fbff', 1.9], hemi: ['#9deaff', '#0c4a63', 1.5], hill: '#1a6480', snow: '#1a6480', tree: '#2f9a7a', fog: '#0d5f86' },
   space: { bg: '#05060f', sky: ['#05060f', '#0a0c22', '#05060f'], grass: ['#000', '#000'], way: '#000', key: ['#fff3dc', 2.9], hemi: ['#6a78c8', '#141226', 0.55], hill: '#000', snow: '#000', tree: '#000', fog: '#05060f' },
 };
-export interface Opts { mood: Mood; /** артқы қатардың биіктігі */ up?: number; trees?: boolean; /** ортадағы төрт орынның топырағы керек емес */ bare?: boolean; /** мекен маңы тазартылатын жарты ен */ shots?: Partial<Record<string, Shot>>; extra?: (g: THREE.Group, H: (x: number, z: number) => number) => void }
+export interface Opts { mood: Mood; /** артқы қатардың биіктігі */ up?: number; trees?: boolean; /** мекен маңы тазартылатын жарты ен */ shots?: Partial<Record<string, Shot>>; extra?: (g: THREE.Group, H: (x: number, z: number) => number) => void }
 
 export function field(o: Opts, device: (c: Ctx) => Device): Stage<World4> {
   const K = LOOK[o.mood], up = o.up ?? 1.7, group = new THREE.Group(), dots: Dots[] = [], space = o.mood === 'space', sea = o.mood === 'sea', c = new THREE.Color(), anchors: Record<string, THREE.Vector3> = {};
@@ -30,7 +30,7 @@ export function field(o: Opts, device: (c: Ctx) => Device): Stage<World4> {
     if (o.mood === 'night') { const s = stars(700, 130); dots.push(s); group.add(s.obj); }
     const geo = new THREE.PlaneGeometry(100, 70, 130, 90).rotateX(-Math.PI / 2).toNonIndexed(), P = geo.attributes.position, col = new Float32Array(P.count * 3);
     for (let i = 0; i < P.count; i++) P.setY(i, H(P.getX(i), P.getZ(i)) + 0.05 * Math.sin(P.getX(i) * 3.1) * Math.cos(P.getZ(i) * 2.7));
-    for (let i = 0; i < P.count; i += 3) { const x = P.getX(i), z = P.getZ(i), way = !o.bare && CX.some((q, k) => Math.abs(z - CZ[k]) < 2 && Math.abs(x - q) < 4 + Math.sin(z * 9) * 0.5); c.set(way ? K.way : K.grass[rnd() > 0.5 ? 0 : 1]); c.offsetHSL(0, 0, (rnd() - 0.5) * 0.045); for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3); }
+    for (let i = 0; i < P.count; i += 3) { const x = P.getX(i), z = P.getZ(i), way = CX.some((q, k) => Math.abs(z - CZ[k]) < 2 && Math.abs(x - q) < 4 + Math.sin(z * 9) * 0.5); c.set(way ? K.way : K.grass[rnd() > 0.5 ? 0 : 1]); c.offsetHSL(0, 0, (rnd() - 0.5) * 0.045); for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3); }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); const land = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true })); land.receiveShadow = true; group.add(land);
     const mt = std(K.hill, 1, 0, { flatShading: true }), sn = std(K.snow, 1, 0, { flatShading: true }); for (let i = 0; i < 11; i++) { const h = 9 + 7 * Math.abs(Math.sin(i * 2.3)), x = (i - 5) * 9.5, z = -40 - 5 * Math.cos(i * 1.7), a = mesh(new THREE.ConeGeometry(h * 0.95, h, 7), mt, x, h / 2 - 1, z, false), b = mesh(new THREE.ConeGeometry(h * 0.3, h * 0.31, 7), sn, x, h * 0.86 - 1, z, false); a.rotation.y = b.rotation.y = i; group.add(a); if (!sea) group.add(b); }
     if (o.mood === 'dawn') { // шаңырақ-күн
