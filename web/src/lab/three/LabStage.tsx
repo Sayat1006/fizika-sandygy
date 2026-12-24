@@ -9,6 +9,8 @@ export interface StageView {
   target: [number, number, number];
   /** үстелдің x бойынша шектері */
   table?: [number, number];
+  /** қондырғысы енді: тар экранда камера көбірек алыстайды */
+  wide?: boolean;
 }
 
 /** Желіден ештеңе жүктемей, процедуралық студия жарығын (шағылысулар үшін) жасайды. */
@@ -49,7 +51,7 @@ function FitCamera({ view }: { view: StageView }) {
   const { width, height } = useThree((s) => s.size);
   const narrow = width / height < 1.35;
   useEffect(() => {
-    const k = 1.02 * Math.min(2, Math.max(1, (1.4 / (width / height)) ** 0.8));
+    const k = 1.02 * Math.min(2, Math.max(1, view.wide ? 1.55 / (width / height) : (1.4 / (width / height)) ** 0.8));
     const [tx, ty, tz] = view.target;
     const [cx, cy, cz] = view.camera;
     camera.position.set(tx + (cx - tx) * k, ty + (cy - ty) * k, tz + (cz - tz) * k);

@@ -17,11 +17,11 @@ import { webglAvailable } from '../../lib/webgl';
 
 const SceneHost = lazy(() => import('../../three/SceneHost'));
 
-const SIMS: Record<ExperimentDef['scene'], () => Simulation> = {
+const SIMS: Record<Exclude<ExperimentDef['scene'], 'x'>, () => Simulation> = {
   spring: () => new SpringSim(), surface: () => new PullSim(), archimedes: () => new BuoyancySim(), track: () => new TrackSim(),
   pendulum: () => new PendulumSim(), lever: () => new LeverSim(), circuit: () => new CircuitSim(), lens: () => new LensSim(), refraction: () => new RefractionSim(),
 };
-const createSim = (def: ExperimentDef): Simulation => SIMS[def.scene]();
+const createSim = (def: ExperimentDef): Simulation => def.make ? def.make() : SIMS[def.scene as keyof typeof SIMS]();
 
 /** Симуляцияны тұрақты қадаммен жүргізіп, құрал көрсетулерін 10 Гц жиілікпен жариялайды. */
 export function useSimulation(def: ExperimentDef) {

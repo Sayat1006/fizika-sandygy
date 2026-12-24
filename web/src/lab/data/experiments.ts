@@ -1,6 +1,8 @@
 import { G } from '../engines/physics/core';
 import { fmt } from '../engines/physics/uncertainty';
 import { BODIES, LIQUIDS } from '../engines/simulation/buoyancy';
+import { DEFS10 } from '../x/defs10';
+import { DEFS7 } from '../x/defs7';
 import { EXPERIMENTS2 } from './experiments2';
 import type { ExperimentDef, ParamDef } from './types';
 
@@ -425,7 +427,7 @@ export const EXPERIMENTS: ExperimentDef[] = [
   },
 ];
 
-EXPERIMENTS.push(...EXPERIMENTS2);
+EXPERIMENTS.push(...EXPERIMENTS2, ...DEFS7, ...DEFS10);
 
 export const getExperiment = (id: string) => EXPERIMENTS.find((e) => e.id === id);
 

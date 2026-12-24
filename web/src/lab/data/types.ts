@@ -1,4 +1,6 @@
-export type SceneKind = 'spring' | 'surface' | 'archimedes' | 'track' | 'pendulum' | 'lever' | 'circuit' | 'lens' | 'refraction';
+import type { Simulation } from '../engines/simulation/types';
+
+export type SceneKind = 'spring' | 'surface' | 'archimedes' | 'track' | 'pendulum' | 'lever' | 'circuit' | 'lens' | 'refraction' | 'x';
 
 export interface ParamDef {
   key: string;
@@ -13,7 +15,7 @@ export interface ParamDef {
   digits?: number;
   /** Тізімнен таңдау: мәндер мен атаулар */
   options?: { value: number; label: string }[];
-  /** Тек «Кеңейтілген» режимде көрсетіледі */
+  /** «Тағы баптау» ішінде көрсетіледі */
   advanced?: boolean;
   /** 3D көріністе қолмен жылжытылатын шама (пернетақта/2D балама ретінде сырғытпа) */
   manip?: boolean;
@@ -35,7 +37,7 @@ export interface GraphDef {
   yLabel: string;
   xScale?: number;
   yScale?: number;
-  fit: 'origin' | 'linear' | 'none';
+  fit: 'origin' | 'linear' | 'none' | 'dots';
   /** Түзудің көлбеулігі нені білдіреді */
   slopeNote?: string;
   /** Көлбеулікті SI бірлігіне келтіру көбейткіші және бірлігі */
@@ -46,19 +48,21 @@ export interface GraphDef {
 
 export interface ExperimentDef {
   id: string;
-  labId: string;
+  labId?: string;
   grade: number;
   /** Үлгілік бағдарламадағы ресми нөмір; қосымша тәжірибе болса null */
   number: number | null;
   title: string;
-  topic: string;
+  topic?: string;
   objective: string;
   equipment: string[];
-  duration: number;
+  duration?: number;
   theory: { paragraphs: string[]; formulas: { expr: string; note: string }[] };
   hypothesis: { question: string; options: string[]; correct: number; explain: string };
   guide: string[];
   scene: SceneKind;
+  /** scene: 'x' — моделі осында, көрінісі x/scenes.tsx ішінде id бойынша табылады */
+  make?: () => Simulation;
   params: ParamDef[];
   actions?: { id: string; label: string }[];
   columns: ColumnDef[];
@@ -73,24 +77,4 @@ export interface ExperimentDef {
   graph: GraphDef;
   minRows: number;
   errorSources: string[];
-}
-
-export interface Lab {
-  id: string;
-  no: string;
-  title: string;
-  grades: string;
-  summary: string;
-  topics: string[];
-  equipment: string[];
-  hue: string;
-}
-
-export interface CurriculumItem {
-  grade: number;
-  number: number;
-  title: string;
-  labId: string;
-  /** Іске асырылған тәжірибенің идентификаторы */
-  expId?: string;
 }

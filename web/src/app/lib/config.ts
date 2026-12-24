@@ -58,15 +58,21 @@ export const VARIANTS: Variant[] = (() => {
 export const VARIANT = Object.fromEntries(VARIANTS.map((v) => [v.id, v])) as Record<string, Variant>;
 
 /* 3D зертханада (/lab) дайын тұрған тәжірибелер: сынып → ҚТЖ-дағы зертханалық жұмыс нөмірі → тәжірибе id. */
-export const LAB3D: Record<number, Record<number, string>> = {
-  7: { 4: 'g7-4', 5: 'g7-5', 6: 'g7-6', 9: 'g7-9', 10: 'g7-10' },
-  8: { 3: 'g8-3', 4: 'g8-4', 5: 'g8-5', 6: 'g8-6', 7: 'g8-7', 10: 'g8-10', 11: 'g8-11' },
-  9: { 1: 'g9-1', 3: 'g9-3' },
+export const LAB3D: Record<string, Record<number, string>> = {
+  7: { 1: 'g7-1', 2: 'g7-2', 3: 'g7-3', 4: 'g7-4', 5: 'g7-5', 6: 'g7-6', 7: 'g7-7', 8: 'g7-8', 9: 'g7-9', 10: 'g7-10' },
+  8: { 1: 'g8-1', 2: 'g8-2', 3: 'g8-3', 4: 'g8-4', 5: 'g8-5', 6: 'g8-6', 7: 'g8-7', 8: 'g8-8', 9: 'g8-9', 10: 'g8-10', 11: 'g8-11' },
+  9: { 1: 'g9-1', 2: 'g9-2', 3: 'g9-3', 4: 'g9-4' },
+  '10-zhmb-2': { 1: 'g10-stokes', 2: 'g10-mix', 3: 'g10-emf', 4: 'g10-ion' },
+  '10-zhmb-3': { 1: 'g9-1', 2: 'g10-force', 3: 'g10-stokes', 4: 'g10-mix', 5: 'g10-emf', 6: 'g10-vac' },
+  '10-kgb-2': { 1: 'g10-stokes', 2: 'g10-ion' },
+  '11-zhmb-3': { 1: 'g11-sound', 2: 'g11-grating', 3: 'g8-10', 4: 'g11-spectra', 5: 'g11-tracks' },
+  '11-kgb-2': { 1: 'g11-trafo', 2: 'g11-grating', 3: 'g11-polar', 4: 'g11-decay' },
+  '11-kgb-1': { 1: 'g11-trafo', 2: 'g11-grating', 3: 'g8-10', 4: 'g11-decay' },
 };
 /** Зертханалық жұмыс ҚТЖ тақырыбындағы «№ N зертханалық жұмыс» жазуынан анықталады. */
 export function labOf(l: { topic: string; v: string; topic_kk?: string }) {
   const m = /№\s*(\d+)[\s.\-–]*зертханалық\s+жұмыс/i.exec(l.topic_kk || l.topic || '');
   if (!m) return null;
   const no = +m[1];
-  return { no, exp: (LAB3D[parseInt(l.v, 10)] || {})[no] || null };
+  return { no, exp: (LAB3D[l.v] || {})[no] || null };
 }

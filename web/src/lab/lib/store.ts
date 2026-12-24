@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Track } from '../data/labs';
 import type { Row } from '../features/experiment/analysis';
 import type { Readings } from '../engines/simulation/types';
 
@@ -30,7 +29,7 @@ export interface Assignment {
 export interface CustomItem {
   id: string;
   grade: 10 | 11;
-  track: Track;
+  track: string;
   title: string;
 }
 

@@ -6,6 +6,7 @@ import type { TrackSim } from '../engines/simulation/track';
 import type { Simulation } from '../engines/simulation/types';
 import LabStage from './LabStage';
 import ArchimedesScene, { archimedesView } from './scenes/ArchimedesScene';
+import { XSCENES } from '../x/scenes';
 import SpringScene, { springView } from './scenes/SpringScene';
 import SurfaceScene, { surfaceView } from './scenes/SurfaceScene';
 import TrackScene, { trackView } from './scenes/TrackScene';
@@ -23,9 +24,11 @@ import type { RefractionSim } from '../engines/simulation/refraction';
 
 /** Тәжірибе конфигурациясына сәйкес 3D қондырғыны ортақ сахнаға орналастырады. */
 export default function SceneHost({ def, sim }: { def: ExperimentDef; sim: Simulation }) {
+  const X = XSCENES[def.id];
+  if (X) return <LabStage view={X.view}><X.C sim={sim} /></LabStage>;
   const find = (key: string) => def.params.find((p) => p.key === key);
   const angle = find('angle');
-  const view = { spring: springView, surface: surfaceView(!!angle && angle.max > angle.min), archimedes: archimedesView, track: trackView, pendulum: pendulumView, lever: leverView, circuit: circuitView, lens: lensView, refraction: refractionView }[def.scene];
+  const view = { spring: springView, surface: surfaceView(!!angle && angle.max > angle.min), archimedes: archimedesView, track: trackView, pendulum: pendulumView, lever: leverView, circuit: circuitView, lens: lensView, refraction: refractionView, x: springView }[def.scene];
   return (
     <LabStage view={view}>
       {def.scene === 'spring' && <SpringScene sim={sim as SpringSim} />}

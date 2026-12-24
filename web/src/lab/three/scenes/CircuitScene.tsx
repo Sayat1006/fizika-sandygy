@@ -7,15 +7,15 @@ import { useLab } from '../../lib/store';
 import { useDrag } from '../parts';
 import type { StageView } from '../LabStage';
 
-export const circuitView: StageView = { camera: [0.0, 0.66, 0.84], target: [0, 0.0, 0.01] };
+export const circuitView: StageView = { camera: [0.0, 0.66, 0.84], target: [0, 0.0, 0.01], wide: true };
 
 type V3 = [number, number, number];
 const params = () => useLab.getState().params;
 const set = (k: string, v: number) => useLab.getState().setParam(k, v);
 
 // ───────────── Сымдар ─────────────
-const WIRE_COLORS = ['#d63b3b', '#2f6fd6', '#2b2f3a', '#e0a526', '#2a9d6a'];
-function Wire({ a, b, color, lift = 0.035 }: { a: V3; b: V3; color: string; lift?: number }) {
+export const WIRE_COLORS = ['#d63b3b', '#2f6fd6', '#2b2f3a', '#e0a526', '#2a9d6a'];
+export function Wire({ a, b, color, lift = 0.035 }: { a: V3; b: V3; color: string; lift?: number }) {
   const geo = useMemo(() => {
     const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
     const d = A.distanceTo(B);
@@ -31,7 +31,7 @@ function Wire({ a, b, color, lift = 0.035 }: { a: V3; b: V3; color: string; lift
     </mesh>
   );
 }
-function Terminal({ p, color = '#c9a227' }: { p: V3; color?: string }) {
+export function Terminal({ p, color = '#c9a227' }: { p: V3; color?: string }) {
   return (
     <mesh position={p}>
       <cylinderGeometry args={[0.0045, 0.0045, 0.008, 14]} />
@@ -41,7 +41,7 @@ function Terminal({ p, color = '#c9a227' }: { p: V3; color?: string }) {
 }
 
 // ───────────── Аспаптар ─────────────
-function Battery({ at, U }: { at: V3; U: number }) {
+export function Battery({ at, U }: { at: V3; U: number }) {
   return (
     <group position={at}>
       <mesh position={[0, 0.028, 0]} castShadow>
@@ -60,9 +60,9 @@ function Battery({ at, U }: { at: V3; U: number }) {
     </group>
   );
 }
-const batT = (at: V3): [V3, V3] => [[at[0] - 0.04, at[1] + 0.066, at[2] + 0.02], [at[0] + 0.04, at[1] + 0.066, at[2] + 0.02]];
+export const batT = (at: V3): [V3, V3] => [[at[0] - 0.04, at[1] + 0.066, at[2] + 0.02], [at[0] + 0.04, at[1] + 0.066, at[2] + 0.02]];
 
-function Switch({ at }: { at: V3 }) {
+export function Switch({ at }: { at: V3 }) {
   const arm = useRef<THREE.Group>(null);
   useFrame(() => {
     const on = params().sw > 0.5;
@@ -92,10 +92,10 @@ function Switch({ at }: { at: V3 }) {
     </group>
   );
 }
-const swT = (at: V3): [V3, V3] => [[at[0] - 0.03, at[1] + 0.02, at[2]], [at[0] + 0.03, at[1] + 0.02, at[2]]];
+export const swT = (at: V3): [V3, V3] => [[at[0] - 0.03, at[1] + 0.02, at[2]], [at[0] + 0.03, at[1] + 0.02, at[2]]];
 
 const RH = { len: 0.17 };
-function Rheostat({ at }: { at: V3 }) {
+export function Rheostat({ at }: { at: V3 }) {
   const slider = useRef<THREE.Group>(null);
   const x0 = at[0] - RH.len / 2;
   const bind = useDrag({ onDrag: (pt) => set('rh', Math.round(clamp((pt.x - x0) / RH.len, 0, 1) * 50) / 50) });
@@ -140,9 +140,9 @@ function Rheostat({ at }: { at: V3 }) {
     </group>
   );
 }
-const rhT = (at: V3): [V3, V3] => [[at[0] - RH.len / 2 - 0.012, at[1] + 0.068, at[2] + 0.012], [at[0] + RH.len / 2 + 0.012, at[1] + 0.085, at[2]]];
+export const rhT = (at: V3): [V3, V3] => [[at[0] - RH.len / 2 - 0.012, at[1] + 0.068, at[2] + 0.012], [at[0] + RH.len / 2 + 0.012, at[1] + 0.085, at[2]]];
 
-function Resistor({ at, R, name }: { at: V3; R: number; name: string }) {
+export function Resistor({ at, R, name }: { at: V3; R: number; name: string }) {
   const bands = { 2: ['#d63b3b', '#1b1d23', '#c9a227'], 4: ['#e8a23a', '#1b1d23', '#c9a227'], 6: ['#2f6fd6', '#1b1d23', '#c9a227'], 8: ['#8a8f99', '#1b1d23', '#c9a227'] }[R] || ['#1b1d23'];
   return (
     <group position={at}>
@@ -170,7 +170,7 @@ function Resistor({ at, R, name }: { at: V3; R: number; name: string }) {
     </group>
   );
 }
-const resT = (at: V3): [V3, V3] => [[at[0] - 0.038, at[1] + 0.018, at[2]], [at[0] + 0.038, at[1] + 0.018, at[2]]];
+export const resT = (at: V3): [V3, V3] => [[at[0] - 0.038, at[1] + 0.018, at[2]], [at[0] + 0.038, at[1] + 0.018, at[2]]];
 
 function Lamp({ at, sim }: { at: V3; sim: CircuitSim }) {
   const glass = useRef<THREE.MeshStandardMaterial>(null);
@@ -209,7 +209,7 @@ function Lamp({ at, sim }: { at: V3; sim: CircuitSim }) {
 const lampT = (at: V3): [V3, V3] => [[at[0] - 0.03, at[1] + 0.018, at[2]], [at[0] + 0.03, at[1] + 0.018, at[2]]];
 
 /** Тілді аспап (амперметр/вольтметр): шкала, тіл, белгі */
-function Meter({ at, kind, name, value }: { at: V3; kind: 'A' | 'V'; name: string; value: () => number }) {
+export function Meter({ at, kind, name, value }: { at: V3; kind: 'A' | 'V'; name: string; value: () => number }) {
   const needle = useRef<THREE.Group>(null);
   const max = kind === 'A' ? AMMETER.max : VOLTMETER.max;
   const tex = useMemo(() => meterFace(kind, name), [kind, name]);
@@ -251,7 +251,7 @@ function Meter({ at, kind, name, value }: { at: V3; kind: 'A' | 'V'; name: strin
   );
 }
 /** Аспап қысқыштарының әлемдік координаталары (аспап X осінен −0,32 рад еңкейтілген) */
-const meterT = (at: V3): [V3, V3] => {
+export const meterT = (at: V3): [V3, V3] => {
   const y = 0.004, z = 0.026, c = Math.cos(-0.32), s = Math.sin(-0.32);
   const ry = y * c - z * s, rz = y * s + z * c;
   return [[at[0] - 0.035, at[1] + ry + 0.004, at[2] + rz], [at[0] + 0.035, at[1] + ry + 0.004, at[2] + rz]];
@@ -282,7 +282,7 @@ function meterFace(kind: 'A' | 'V', name: string) {
 }
 
 /** Жазық мәтін белгісі (үстелге жатқызылған немесе тік) */
-function Label({ at, text, w, rot }: { at: V3; text: string; w: number; rot?: boolean }) {
+export function Label({ at, text, w, rot }: { at: V3; text: string; w: number; rot?: boolean }) {
   const tex = useMemo(() => {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64;
     const g = c.getContext('2d')!; g.fillStyle = '#1b1d23'; g.font = '700 40px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -299,7 +299,7 @@ function Label({ at, text, w, rot }: { at: V3; text: string; w: number; rot?: bo
     </mesh>
   );
 }
-function Node({ p }: { p: V3 }) {
+export function Node({ p }: { p: V3 }) {
   return (
     <mesh position={p}>
       <sphereGeometry args={[0.005, 12, 10]} />
