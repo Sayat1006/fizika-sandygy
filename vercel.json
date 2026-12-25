@@ -10,7 +10,7 @@
       "maxDuration": 20
     },
     "api/ai.js": {
-      "includeFiles": "materials/plans.json",
+      "includeFiles": "materials/{plans,ai_kk,ai_ru}.json",
       "maxDuration": 60
     }
   },

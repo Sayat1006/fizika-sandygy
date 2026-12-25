@@ -11,7 +11,9 @@ export async function makeDocx(title: string, text: string): Promise<Blob> {
     ...text.replace(/\r/g, '').split('\n').map((line) => {
       const l = line.trimEnd();
       if (!l.trim()) return para('', 0);
-      const head = l.length < 80 && /:$/.test(l) && !/^\d+[.)]/.test(l.trim());
+      const x = l.trim(); // бөлім аты: «...:», «A деңгейі · Түсінемін», «Тест», «Мұғалімге: жауаптар», «1. ... / 3 балл»
+      const head = x.length < 80 && ((/:$/.test(x) && !/^\d+[.)]/.test(x))
+        || /^([ABC] деңгейі|Уровень [ABC])( ·|$)/.test(x) || /^(Тест|Мұғалімге: жауаптар|Учителю: ответы)$/.test(x) || /^\d+\. .*\/ \d+ балл\p{L}*$/u.test(x));
       return para(run(l, head));
     }),
   ].join('');

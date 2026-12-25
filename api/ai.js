@@ -6,6 +6,7 @@
 // GEMINI_MODEL / AI_MODEL — модельді ауыстыру үшін, AI_DAILY — күнделікті шек.
 const fs = require('fs');
 const path = require('path');
+const { styleFor } = require('./_style.js');
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://rumnyvcgpswdxjheaeif.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_l7Xeu0foTUzNVh_-w258nw_42HAgAaw';
@@ -64,7 +65,7 @@ async function claude(system, messages) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 2000, system, messages }),
+    body: JSON.stringify({ model: MODEL, max_tokens: 4000, system, messages }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw httpErr(r.status, j.error && j.error.message);
@@ -87,7 +88,7 @@ async function geminiOpen(system, messages, deadline) {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-          generationConfig: { maxOutputTokens: 4000, temperature: 0.6, thinkingConfig: { thinkingLevel: 'low' } },
+          generationConfig: { maxOutputTokens: 8000, temperature: 0.6, thinkingConfig: { thinkingLevel: 'low' } },
         }),
       });
       if (!r.ok) { const j = await r.json().catch(() => ({})); throw httpErr(r.status, j.error && j.error.message); }
@@ -149,14 +150,15 @@ module.exports = async (req, res) => {
     if (!u.ok) return fail(res, 401, 'Сессия аяқталды. Қайта кіріңіз.');
     const user = await u.json();
 
-    const s = await sb(`/rest/v1/subscriptions?select=grade&user_id=eq.${user.id}&paid_until=gte.${today()}&limit=1`, token);
+    const s = await sb(`/rest/v1/subscriptions?select=grade&user_id=eq.${user.id}&paid_until=gte.${today()}`, token);
     let subs = s.ok ? await s.json() : [];
-    if (!subs.length) {
-      // әкімші ашқан тегін кезең де ЖИ-ді ашады
-      const t = today();
-      const f = await sb(`/rest/v1/free_periods?select=id&active=eq.true&starts=lte.${t}&ends=gte.${t}&limit=1`, token);
-      subs = f.ok ? await f.json() : [];
-    }
+    // әкімші ашқан тегін кезең де ЖИ-ді ашады
+    const t = today();
+    const f = await sb(`/rest/v1/free_periods?select=grades&active=eq.true&starts=lte.${t}&ends=gte.${t}`, token);
+    const free = f.ok ? await f.json() : [];
+    // үлгі материал тек ашық сыныптардан беріледі
+    const grades = new Set([...subs.map((x) => x.grade), ...free.flatMap((x) => x.grades || [])].map(Number));
+    subs = [...subs, ...free];
     if (!subs.length) return fail(res, 402, 'SABAQTAS ЖИ жазылыммен ашылады. Кабинеттен жазылымды рәсімдеңіз.');
 
     // күнделікті шек
@@ -169,7 +171,7 @@ module.exports = async (req, res) => {
 
     let lessonCtx = '';
     if (v && topic) {
-      const st = plans()[`${v}:${n}`] || (grade < 10 ? plans()[`${grade}:${n}`] : null);
+      const st = !grades.has(grade) ? null : plans()[`${v}:${n}`] || (grade < 10 ? plans()[`${grade}:${n}`] : null);
       const plan = Array.isArray(st) ? st.map((x) => `${x.stage} (${x.min} мин): ${(x.teacher || []).join(' ')}`).join('\n').slice(0, 3000) : '';
       lessonCtx = `\n\nThe teacher currently has this lesson open (use it when the question is about "this lesson"; otherwise ignore it):\nGrade ${grade}${v !== String(grade) ? ` (course variant ${v})` : ''}, lesson №${n}. Topic: ${topic}${bolim ? `\nSection (бөлім): ${bolim}` : ''}${plan ? `\nLesson plan stages:\n${plan}` : ''}`;
     }
@@ -180,7 +182,8 @@ You help with anything a teacher needs: lesson planning, explanations of physics
 About the site (answer how-to questions from this only, do not invent features): the cabinet has «Осы апта» (this week's lessons by the calendar plan) and «Тақырыптар» (all topics with search); each lesson has ҚМЖ (Word), a presentation, a worksheet (PDF) and sometimes БЖБ/ТЖБ (PDF with answers); «Тақтада ашу» opens an interactive board presentation; the board has one bar at the bottom: «Көрсету» (slides, mission, live scene, worksheet, white board, video, 3D), «Қалам», «Таймер», «Оқушы» (random student) and «Тағы» (notes, full screen, black screen, button size); «Тағы» → «Телефонмен жауап» lets students join from phones with a 6-digit code for quizzes; «Сабақты бастау» on the board starts the lesson path: stages with minutes from the ҚМЖ, a warm-up, a team contest and an exit test; answers come from student phones or from printed paper cards that the teacher scans with a phone camera; a QR on the board turns the teacher's phone into a remote (slides, private notes and answers); «Оқушыларым мен қорытындылар» holds class lists, printable cards, lesson reports and homework given by link; «Сабақ кестем» in the profile menu sets the grades and weekdays the teacher teaches, and with Telegram connected the next day's lesson arrives at 19:00; under a topic «Жүктеу» shows its files and «Тағы» the extra materials; the cabinet can download all files of the coming week in one archive, and the yearly plan (ҚТЖ) as Word; «3D тәжірибе» opens the virtual lab; «Флешкаға жазу» saves a lesson to a USB stick for offline use; subscription is per grade, with a free 3-day trial (longer free periods are shown in the cabinet when active); payment by Kaspi with the receipt confirmed via the Telegram bot.
 Language: reply in the language of the teacher's latest message (${ru ? 'Russian by default — the teacher uses the Russian version of the site (Russian-medium school: КСП, СОР, СОЧ)' : 'Kazakh by default'}; Russian if they write in Russian, Kazakh if they write in Kazakh). Use correct physics terminology of that language.
 Format: plain text, no markdown (no #, **, tables). Short paragraphs, numbered lines when listing. Be concise unless asked for detail.
-Accuracy: check every number, unit and formula; g = 9,8 Н/кг unless told otherwise; decimal comma. If unsure, say so.${lessonCtx}`;
+Accuracy: check every number, unit and formula; g = 9,8 Н/кг unless told otherwise; decimal comma. If unsure, say so.${lessonCtx}
+${styleFor({ q, v, n, grades, ru, history })}`;
 
     const messages = [...history, { role: 'user', content: q }];
     while (messages.length && messages[0].role !== 'user') messages.shift();

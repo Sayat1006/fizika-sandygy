@@ -7,7 +7,8 @@ import { KIND_LABEL, downloadFile, kkOnly, type Kind, type Lesson } from '../../
 import { gameUrl } from '../../lib/gameUse';
 import { useOnline } from '../../lib/offline';
 import { canPickFolder, saveToUsb } from '../../lib/usb';
-import { IcBoard, IcBusy, IcDone, IcEye, IcLab, IcLock, IcPlay, KindIcon } from '../../ui/icons';
+import { openAi } from './AiChat';
+import { IcAi, IcBoard, IcBusy, IcDone, IcEye, IcLab, IcLock, IcPlay, KindIcon } from '../../ui/icons';
 import { useToast } from '../../ui/kit';
 import { L } from '../../lib/i18n';
 import { hasWebgl, sceneOf } from '../../sahna/scenes';
@@ -32,7 +33,7 @@ export default function LessonActions({ l, grade, onView, onLock, noView }: {
           : <button className="act act--lock" type="button" onClick={() => onLock(grade)}><IcLock />{L('Тақтада ашу', 'Открыть на доске')}</button>}
         {kinds.length > 0 && <button className="act" type="button" aria-expanded={sub === 'dl'} onClick={() => setSub(sub === 'dl' ? null : 'dl')}><IcDown />{L('Жүктеу', 'Скачать')}</button>}
         {game && <Link className="act" to={gameUrl(game, l.v, l.n, 'cabinet', 'demo')} title={L(...NAMES[game])}><IcPlay />{L('Ойын', 'Игра')}</Link>}
-        {(!noView || mission || scene || exp) && <button className="act" type="button" aria-expanded={sub === 'more'} onClick={() => setSub(sub === 'more' ? null : 'more')}>{L('Тағы', 'Ещё')}</button>}
+        {(ok || !noView) && <button className="act" type="button" aria-expanded={sub === 'more'} onClick={() => setSub(sub === 'more' ? null : 'more')}>{L('Тағы', 'Ещё')}</button>}
       </div>
       {sub === 'dl' && (
         <div className="la__sub">
@@ -45,6 +46,7 @@ export default function LessonActions({ l, grade, onView, onLock, noView }: {
       {sub === 'more' && (
         <div className="la__sub">
           {!noView && <button className="act" type="button" onClick={() => onView(l)}><IcEye />{L('Материалды қарау', 'Просмотр материала')}</button>}
+          {ok && <button className="act" type="button" onClick={() => openAi(l)}><IcAi />{L('Тапсырма құрастыру', 'Составить задания')}</button>}
           {mission && <Link className="act" to={board + '&mission=1'}><IcFlag />{L('Миссия-сабақ', 'Урок-миссия')}</Link>}
           {scene && <Link className="act" to={board + '&scene=1'}><IcScene />{L('Тірі сахна', 'Живая сцена')}</Link>}
           {exp && <a className="act" href={`/lab/experiments/${exp}`}><IcLab />{L('3D тәжірибе', '3D-опыт')}</a>}

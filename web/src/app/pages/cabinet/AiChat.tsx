@@ -34,6 +34,16 @@ const STARTERS_KK = {
     'Сабақ соңында рефлексияға 2 сұрақ ұсын',
   ],
 };
+/** Сабақ таңдалғанда: сайттағы парақ пен БЖБ үлгісіндегі дайын тапсырма сұраулары [батырма, сұрау] */
+const TASKS = (): [string, string][] => L([
+  ['5 деңгейлік есеп', 'Осы тақырыпқа 5 деңгейлік есеп құрастыр'],
+  ['Тест', 'Осы тақырыпқа 6 сұрақтан тест құрастыр'],
+  ['БЖБ үлгісінде', 'Осы тақырыпқа БЖБ үлгісінде дескрипторы бар 3 тапсырма құрастыр'],
+], [
+  ['5 задач по уровням', 'Составь 5 уровневых задач по этой теме'],
+  ['Тест', 'Составь тест из 6 вопросов по этой теме'],
+  ['Как в СОР', 'Составь 3 задания с дескрипторами по этой теме, как в СОР'],
+]);
 const MAX_KEEP = 40;
 const clean = (s: string) => s.replace(/\*\*/g, '').replace(/^#+\s*/gm, '');
 const load = (k: string): AiMsg[] => { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a.slice(-MAX_KEEP) : []; } catch { return []; } };
@@ -43,7 +53,10 @@ const fileName = (q: string) => `${L('ЖИ', 'ИИ')} — ${q.replace(/[\\/:*?"<
  *  cabinet — оң жақ төменгі бұрыштағы дөңгелек батырма; board — тақтаның құралдар жолағындағы батырма.
  *  Жауап ағынмен (әріп-әріппен) шығады; әр жауапты көшіруге немесе Word файл етіп жүктеуге болады.
  *  Әңгіме осы құрылғыда сақталады (localStorage, мұғалім бойынша). */
-export default function AiChat({ uid, lesson, variant = 'cabinet' }: { uid: string; lesson: AiLesson | null; variant?: 'cabinet' | 'board' }) {
+/** Сабақ карточкасынан чатты сол сабақпен ашу */
+export const openAi = (l: AiLesson) => window.dispatchEvent(new CustomEvent('fs-ai', { detail: l }));
+
+export default function AiChat({ uid, lesson: shown, variant = 'cabinet' }: { uid: string; lesson: AiLesson | null; variant?: 'cabinet' | 'board' }) {
   const toast = useToast();
   const online = useOnline();
   const key = `fs-ai-chat:${uid}`;
@@ -61,6 +74,13 @@ export default function AiChat({ uid, lesson, variant = 'cabinet' }: { uid: stri
   useEffect(() => { if (!busy) { try { localStorage.setItem(key, JSON.stringify(msgs.slice(-MAX_KEEP))); } catch { /* */ } } }, [msgs, key, busy]);
   useEffect(() => { const el = log.current; if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight; }, [msgs, busy]);
   useEffect(() => { const el = log.current; if (open && el) el.scrollTop = el.scrollHeight; if (open) setTimeout(() => input.current?.focus(), 250); }, [open]);
+  const [asked, setAsked] = useState<AiLesson | null>(null); // карточкадан ашылған сабақ
+  const lesson = asked ?? shown;
+  useEffect(() => setAsked(null), [shown?.v, shown?.n]);
+  useEffect(() => {
+    const f = (e: Event) => { setAsked((e as CustomEvent<AiLesson>).detail); setUseLesson(true); setOpen(true); };
+    window.addEventListener('fs-ai', f); return () => window.removeEventListener('fs-ai', f);
+  }, []);
   useEffect(() => { setUseLesson(true); }, [lesson?.v, lesson?.n]);
   useEffect(() => {
     if (!open) return;
@@ -157,6 +177,11 @@ export default function AiChat({ uid, lesson, variant = 'cabinet' }: { uid: stri
               <input type="checkbox" checked={useLesson} onChange={(e) => setUseLesson(e.target.checked)} />
               <span>{L('Сабақ', 'Урок')}: {lesson.topic}</span>
             </label>
+          )}
+          {ctx && (
+            <div className="aic__tasks" role="group" aria-label={L('Осы сабаққа тапсырма құрастыру', 'Составить задания к этому уроку')}>
+              {TASKS().map(([b, t]) => <button key={b} type="button" onClick={() => send(t)} disabled={busy || !online}>{b}</button>)}
+            </div>
           )}
           <form className="aic__ask" onSubmit={(e) => { e.preventDefault(); send(q); }}>
             <textarea ref={input} className="aic__in" rows={1} value={q} maxLength={2000} disabled={!online}
