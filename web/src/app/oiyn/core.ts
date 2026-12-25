@@ -30,3 +30,6 @@ export interface Player { id: string; name: string; score: number }
 /** Орын: ұпайы тең болса, орны да тең */
 export const placeOf = (all: Player[], id: string) => { const me = all.find((p) => p.id === id); return me ? 1 + all.filter((p) => p.score > me.score).length : 0; };
 export const HUES = ['#ff5a4d', '#2f8dff', '#ffc021', '#35c76a', '#b56cff', '#ff8a1f', '#17c3c9', '#ff6fb0'];
+export const same = (a: string): S2 => [a, a];
+/** Қатесі салыстырмалы есептер: 3%-ға дейін дәл, 30%-дан асса 0. say: d = 0 — дәл, −1 — кем, 1 — артық */
+export const rel = (q: { ans: number; unit: S2 }, say: (x: number, d: -1 | 0 | 1) => S2): Pick<Q, 'miss' | 'say' | 'tol' | 'zone' | 'parts' | 'ansText'> => { const miss = (x: number) => Math.abs(x - q.ans) / q.ans; return { parts: [], tol: 0.03, zone: 0.3, ansText: [`${num(q.ans)} ${q.unit[0]}`, `${num(q.ans)} ${q.unit[1]}`], miss, say: (x) => say(x, miss(x) <= 0.03 ? 0 : x > q.ans ? 1 : -1) }; };

@@ -25,10 +25,10 @@ def woodm(n,a,b_,sc=1,rough=.45):
 oak=woodm('oak',(.30,.155,.065),(.56,.33,.16));wal=woodm('wal',(.10,.045,.02),(.24,.115,.05));maple=woodm('maple',(.55,.37,.2),(.72,.53,.32),.8)
 # бөлме
 # жеке түсірілетін заттар: суреттің ортасы (x, z) және ені; жер z=0, x=CX
-SPZ={'car':(0,.30,1.2),'truck':(0,.34,1.3),'cart':(0,.3,1.2),'weight':(0,.2,.5),'barge':(0,.45,1.7),'block':(0,.5,1.4),'sub':(0,.35,1.7),'chest':(0,.24,.8),'laser':(-.36,0,1.1),'candle':(0,.42,1.0),'beam':(0,0,9.6),'stand':(0,.86,2.0),'kir':(0,.2,.56),'press':(0,.34,2.0),'plat':(0,-.42,1.4),'pump':(0,-.2,1.2),'lampb':(0,.3,1.2),'bulb':(0,.36,1.0)}
+SPZ={'car':(0,.30,1.2),'truck':(0,.34,1.3),'cart':(0,.3,1.2),'weight':(0,.2,.5),'barge':(0,.45,1.7),'block':(0,.5,1.4),'sub':(0,.35,1.7),'chest':(0,.24,.8),'laser':(-.36,0,1.1),'candle':(0,.42,1.0),'beam':(0,0,9.6),'stand':(0,.86,2.0),'kir':(0,.2,.56),'press':(0,.34,2.0),'plat':(0,-.42,1.4),'pump':(0,-.2,1.2),'lampb':(0,.3,1.2),'bulb':(0,.36,1.0),'crown':(0,.26,.8),'ingot':(0,.12,.8),'pan':(0,.06,1.1),'balst':(0,1.2,2.7),'balarm':(0,0,3.6),'crane':(.35,1.62,4.6),'crate':(0,.3,.8),'sam':(0,.62,1.5),'ice':(0,.27,.75),'bowl':(0,.2,1.1),'burn':(0,.1,1.1),'tube':(0,1.02,2.3),'tubeb':(0,.1,.8),'sled':(0,.25,1.3)}
 SPR=SHOT in('boat_s','ball') or SHOT in SPZ
 # base — бос үстел; қалғаны мөлдір фондағы бөлек зат, көлеңкесімен. Аумағы: x0,x1,z0,z1
-CUT={'g30':(-1.4,1.1,-.4,1.2),'g37':(-1.4,1.1,-.4,1.2),'g45':(-1.4,1.1,-.4,1.25),'g53':(-1.4,1.1,-.4,1.3),'target':(3.2,5.4,-.35,1.2),'wall':(1.0,3.6,-.45,1.6),'tray':(4.7,10.1,-.45,.7),'tank':(.2,10.5,-.6,3.0),'mirror':(-.45,9.9,-.4,.35),'board':(7.2,8.8,-.4,3.2),'glass':(4.4,5.7,-.4,2.0),'stange':(.1,10.6,-.4,3.05)}
+CUT={'ramp':(.2,10.5,-.75,2.9),'g30':(-1.4,1.1,-.4,1.2),'g37':(-1.4,1.1,-.4,1.2),'g45':(-1.4,1.1,-.4,1.25),'g53':(-1.4,1.1,-.4,1.3),'target':(3.2,5.4,-.35,1.2),'wall':(1.0,3.6,-.45,1.6),'tray':(4.7,10.1,-.45,.7),'tank':(.2,10.5,-.6,3.0),'mirror':(-.45,9.9,-.4,.35),'board':(7.2,8.8,-.4,3.2),'glass':(4.4,5.7,-.4,2.0),'stange':(.1,10.6,-.4,3.05)}
 for q in(11,13,16,20):CUT[f'h{q}']=CUT[f'r{q}']=(2.4,5.0,-.35,{11:1.7,13:1.85,16:2.2,20:2.6}[q])
 PART=SHOT in CUT;KIND='gun' if SHOT[0]=='g' and SHOT[1:].isdigit() else SHOT if PART else ''
 TOP={11:1.125,13:1.28,16:1.62,20:2.0}.get(int(SHOT[1:]) if SHOT[1:].isdigit() else 0)
@@ -89,7 +89,7 @@ if not SPR:
                 a_=.0+rg2.random()*.03;boxes('st',[((1.73+(rg2.random()-.5)*.02,i*.23+(.115 if r%2 else 0)+.1,.0625+r*.125),(.21+a_,.222,.12),(rg2.random()-.5)*.05)],sm2,.014)
     if KIND[:1]=='h':
         o=torus('r',.32,.03,brass);o.location=(3,0,TOP);cylm('p',[(.2,0),(.2,.03),(.05,.05),(.022,.07),(.022,TOP-.345)],brass).location=(3,0,0)
-    if KIND[:1]=='r':
+    if KIND[:1]=='r' and KIND!='ramp':
         o=torus('r',.31,.036,brass);o.location=(3,0,TOP);o.rotation_euler=(0,0,math.radians(66));cylm('p',[(.26,0),(.26,.035),(.06,.06),(.026,.09),(.026,TOP-.33)],brass).location=(3,0,0)
     if KIND=='tray':
         x0,x1,d=4.95,9.75,1.15
@@ -109,6 +109,25 @@ if not SPR and KIND=='tank':
         for y in(-d,d):boxes('po',[((x,y,h/2+.04),(.06,.06,h),0)],brass,.012)
         boxes('rr',[((x,0,h+.04),(.06,2*d,.05),0)],brass,.012)
     for y in(-d,d):boxes('ra',[(((x0+x1)/2,y,h+.04),(x1-x0+.06,.05,.05),0)],brass,.012)
+if not SPR and KIND=='ramp':
+    cs=lambda a,b,q:a+(b-a)*(1-math.cos(math.pi*min(1,max(0,q))))/2
+    def zf(x):return cs(2.35,.25,(x-.6)/3.3) if x<3.9 else .25 if x<4.5 else cs(.25,1.5,(x-4.5)/3.4) if x<8.1 else cs(1.5,.10,(x-8.1)/1.9)
+    d_=1.0;xs=[.45+i*9.55/220 for i in range(221)];v,f=[],[]
+    for x in xs:
+        z=zf(x);e_=.01;sl=(zf(x+e_)-zf(x-e_))/(2*e_);n_=math.hypot(1,sl);ox,oz=sl/n_*.07,-.07/n_
+        for y in(-d_,d_):v+=[(x,y,z),(x+ox,y,z+oz)]
+    for i in range(220):a=i*4;f+=[(a,a+4,a+6,a+2),(a+1,a+3,a+7,a+5),(a,a+1,a+5,a+4),(a+2,a+6,a+7,a+3)]
+    f+=[(0,2,3,1),(880,881,883,882)];o=mesh('rp',v,f,maple,True);w=o.modifiers.new('e','EDGE_SPLIT');w.split_angle=math.radians(40)
+    for y in(-d_-.012,d_+.012):
+        v,f=[],[]
+        for x in xs:
+            for z in(zf(x)+.035,zf(x)-.10):
+                for q in(-.022,.022):v.append((x,y+q,z))
+        for i in range(220):a=i*4;f+=[(a,a+1,a+5,a+4),(a+2,a+6,a+7,a+3),(a,a+4,a+6,a+2),(a+1,a+3,a+7,a+5)]
+        f+=[(0,2,3,1),(880,881,883,882)];o=mesh('ed',v,f,wal,True);w=o.modifiers.new('e','EDGE_SPLIT');w.split_angle=math.radians(40)
+        for x in(.62,1.5,2.4,6.1,7.0,8.0,9.0):boxes('ps',[((x,y,(zf(x)-.08)/2),(.09,.06,zf(x)-.08),0)],oak,.01)
+        boxes('bt',[((1.5,y,.03),(2.0,.09,.06),0),((7.55,y,.03),(3.1,.09,.06),0)],oak,.012)
+    for x in(.62,1.5,2.4,6.1,7.0,8.0,9.0):boxes('cb',[((x,0,zf(x)-.16),(.06,2*d_,.05),0)],wal,.008)
 if not SPR and KIND=='mirror':
     mr=mat('mr',(.82,.88,.92),.03,Metallic=1)[0]
     boxes('fr',[((4.7,0,.05),(9.9,1.3,.10),0)],wal,.025);boxes('mi',[((4.7,0,.103),(9.7,1.1,.012),0)],mr,.004)
@@ -211,6 +230,84 @@ if SHOT in SPZ:
         o=cylm('gl',list(zip(np.maximum(cr_(P_[:,0]),.004),cr_(P_[:,1]))),g_,G,96);o.modifiers.clear()
         cylm('st',[(.045,0),(.04,.14),(.02,.2)],g_,G,32)
         for x in(-1,1):o=cylm('w',[(.007,.1),(.007,.42)],chrome,G,12);o.location=(x*.06,0,0);o.rotation_euler=(0,x*.12,0)
+    lm=mat('lmet',(.93,.93,.93),.27,Metallic=.5,Specular_IOR_Level=.8)[0]
+    if SHOT in('pan','balst','balarm'):brass=mat('brass2',(.86,.56,.20),.34,Metallic=.5)[0]
+    if SHOT=='crown':
+        N=160;v=[];tri=lambda q:1-abs(((q*8)%1)*2-1)
+        for i in range(N):
+            a_=i/N*2*math.pi+math.pi/2;h_=.17+.25*tri(i/N)**1.15
+            for t_ in range(9):q=t_/8;r_=.255+.055*q;v.append((r_*math.cos(a_),r_*math.sin(a_),.03+(h_-.03)*q))
+        o=mesh('cr',v,[(i*9+j,((i+1)%N)*9+j,((i+1)%N)*9+j+1,i*9+j+1) for i in range(N) for j in range(8)],lm,True,G);q=o.modifiers.new('s','SOLIDIFY');q.thickness=.018
+        for z,r_ in((.035,.265),(.13,.272)):cylm('bd',[(r_-.01,z-.028),(r_+.012,z-.02),(r_+.018,z),(r_+.012,z+.02),(r_-.01,z+.028)],lm,G,96)
+        for i in range(8):
+            a_=(i+.5)/8*2*math.pi+math.pi/2;ball((.315*math.cos(a_),.315*math.sin(a_),.445),.034,lm);a_=i/8*2*math.pi+math.pi/2;ball((.288*math.cos(a_),.288*math.sin(a_),.085),.026,mat('jw%d'%i,((.5,.01,.015),(.01,.05,.4))[i%2],.05,Specular_IOR_Level=.9)[0])
+    if SHOT=='ingot':
+        a_,b_,h_=.30,.23,.22;v=[(-a_,-.17,0),(a_,-.17,0),(a_,.17,0),(-a_,.17,0),(-b_,-.11,h_),(b_,-.11,h_),(b_,.11,h_),(-b_,.11,h_)];o=mesh('ig',v,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],lm,True,G);q=o.modifiers.new('b','BEVEL');q.width=.025;q.segments=5;o.modifiers.new('w','WEIGHTED_NORMAL')
+    if SHOT=='pan':cylm('p',[(.08,-.02),(.28,-.005),(.42,.05),(.475,.115),(.49,.12),(.49,.13),(.47,.13),(.41,.065),(.27,.012),(.01,.0)],brass,G,96)
+    if SHOT=='balst':
+        boxes('sh',[((0,0,.05),(1.5,.8,.10),0)],wal,.03,G);cylm('bs',[(.30,.10),(.31,.13),(.26,.17),(.10,.21),(.06,.28),(.05,.5),(.075,.56),(.05,.62),(.042,1.9),(.07,1.95),(.045,2.0),(.045,2.22),(.07,2.26),(.02,2.36)],brass,G,72)
+        for x in(-.62,.62):ball((x,-.28,.12),.04,brass)
+    if SHOT=='balarm':
+        prism([(-1.6,-.03),(-1.6,.03),(-.12,.075),(.12,.075),(1.6,.03),(1.6,-.03),(.12,-.06),(-.12,-.06)],.028,brass,.012);cylm('c',[(.085,-.07),(.095,-.06),(.095,.06),(.085,.07)],brass,G,48,'y')
+        for x in(-1.6,1.6):ball((x,0,0),.052,brass)
+        prism([(-.02,-.05),(.02,-.05),(.004,-.62),(-.004,-.62)],.008,iron,.003)
+    if SHOT=='crane':
+        yl=mat('yl',(.62,.33,.03),.34,Coat_Weight=.5,Coat_Roughness=.15)[0]
+        def bar(a_,b_,t_,m=yl):
+            a_,b_=Vector(a_),Vector(b_);d_=b_-a_;o=boxes('br',[((0,0,0),(t_,t_,d_.length),0)],m,.006,G);o.location=(a_+b_)/2;o.rotation_euler=d_.to_track_quat('Z','Y').to_euler()
+        boxes('bs',[((0,0,.06),(1.0,.9,.12),0)],wal,.03,G);boxes('b2',[((0,0,.17),(.6,.6,.10),0)],iron,.02,G);q=.13;n_=9;zz=lambda i:.2+i*.262
+        for sx in(-1,1):
+            for sy in(-1,1):bar((sx*q,sy*q,.2),(sx*q,sy*q,2.6),.045)
+        for i in range(n_):
+            for sy in(-1,1):bar((-q,sy*q,zz(i)),(q,sy*q,zz(i+1)),.026);bar((q,sy*q,zz(i)),(-q,sy*q,zz(i+1)),.026)
+            for sx in(-1,1):bar((sx*q,-q,zz(i)),(sx*q,q,zz(i+1)),.026)
+        z0=2.72;z1=2.98
+        for sy in(-1,1):bar((-1.25,sy*.1,z0),(2.35,sy*.1,z0),.042)
+        bar((-.1,0,z1),(2.3,0,z0+.07),.042)
+        for i in range(12):
+            a_=.02+i*.185
+            for sy in(-1,1):bar((a_,sy*.1,z0),(a_+.09,0,z1-(z1-z0-.07)*(a_+.19)/2.4),.022);bar((a_+.185,sy*.1,z0),(a_+.09,0,z1-(z1-z0-.07)*(a_+.19)/2.4),.022)
+        bar((0,0,2.7),(0,0,3.42),.06);bar((0,0,3.4),(1.75,0,2.8),.016,iron);bar((0,0,3.4),(-1.2,0,2.75),.016,iron)
+        boxes('cw',[((-1.05,0,2.60),(.34,.34,.34),0)],iron,.02,G);prism([(.14,2.32),(.14,2.66),(.44,2.66),(.44,2.48),(.36,2.32)],.14,yl,.02,-.12);prism([(.24,2.44),(.24,2.61),(.448,2.61),(.448,2.49),(.42,2.44)],.144,gls,.008,-.12)
+        boxes('tr',[((1.95,0,2.68),(.26,.26,.07),0)],iron,.012,G)
+        for x in(1.87,2.03):cylm('pl',[(.04,-.03),(.04,.03)],brass,G,24,'y').location=(x,0,2.63)
+    if SHOT=='crate':
+        boxes('b',[((0,0,.27),(.50,.46,.46),0)],wp,.01,G)
+        for z in(.06,.48):boxes('rl',[((0,-.24,z),(.56,.03,.085),0),((0,.24,z),(.56,.03,.085),0),((-.26,0,z),(.03,.5,.085),0),((.26,0,z),(.03,.5,.085),0)],wp,.01,G)
+        for x in(-.24,.24):boxes('rl',[((x,-.246,.27),(.085,.03,.5),0)],wp,.01,G)
+        o=boxes('dg',[((0,0,0),(.085,.02,.56),0)],wp,.008,G);o.location=(0,-.243,.27);o.rotation_euler=(0,math.radians(47),0)
+        for x in(-.24,.24):
+            for z in(.06,.48):cylm('n',[(.012,-.268),(.012,-.258)],iron,G,12,'y').location=(x,0,z)
+        cylm('hk',[(.02,.5),(.02,.54)],iron,G,16)
+    if SHOT=='sam':
+        cylm('ft',[(.24,.0),(.25,.02),(.25,.06),(.20,.08),(.10,.12),(.09,.18),(.16,.24)],brass,G,72);cylm('bd',[(.15,.23),(.24,.28),(.34,.42),(.385,.60),(.37,.78),(.33,.88),(.35,.90),(.35,.925),(.31,.94)],wp,G,96);cylm('ld',[(.32,.935),(.33,.95),(.24,1.0),(.13,1.03),(.12,1.12),(.15,1.13),(.15,1.155),(.10,1.16)],brass,G,72)
+        for z,r_ in((.42,.345),(.78,.375)):cylm('rg',[(r_-.02,z-.015),(r_+.006,z),(r_-.02,z+.015)],brass,G,96)
+        for sx in(-1,1):o=torus('h',.10,.018,brass,G);o.location=(sx*.42,0,.72);o.scale=(.75,1,1.15)
+        cylm('tp',[(.035,-.52),(.035,-.33)],brass,G,24,'y').location=(0,0,.40);cylm('tv',[(.028,.27),(.028,.42)],brass,G,24).location=(0,-.50,0);boxes('tk',[((0,-.50,.46),(.13,.03,.03),0)],brass,.01,G);cylm('tn',[(.012,.42),(.012,.47)],brass,G,16).location=(0,-.5,0)
+        for x in(-.31,.31):ball((x,-.05,1.0),.028,wal)
+    if SHOT=='ice':
+        ic,ib=mat('ic',(.70,.87,.95),.12,Alpha=.80,Specular_IOR_Level=.9,Coat_Weight=.6);t=ic.node_tree;nz=t.nodes.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=7;nz.inputs['Detail'].default_value=6;bp=t.nodes.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.35;bp.inputs['Distance'].default_value=.03;t.links.new(nz.outputs[0],bp.inputs['Height']);t.links.new(bp.outputs[0],ib.inputs['Normal'])
+        cr=t.nodes.new('ShaderNodeValToRGB');e=cr.color_ramp.elements;e[0].position=.4;e[0].color=(.45,.70,.86,1);e[1].position=.65;e[1].color=(.93,.98,1,1);t.links.new(nz.outputs[0],cr.inputs[0]);t.links.new(cr.outputs[0],ib.inputs['Base Color'])
+        o=boxes('b',[((0,0,.24),(.50,.46,.48),0)],ic,.05,G);o.rotation_euler=(0,0,.35)
+    if SHOT=='bowl':
+        g_=mat('bg2',(.85,.95,1),.03,Alpha=.16,Specular_IOR_Level=.9)[0];cylm('b',[(.40,.0),(.44,.02),(.45,.06),(.45,.42),(.465,.44),(.45,.45),(.435,.44),(.435,.06),(.40,.03),(.01,.03)],g_,G,96)
+        cylm('r',[(.45,.425),(.468,.44),(.45,.455),(.437,.44)],mat('rm',(.8,.92,.95),.05,Alpha=.6)[0],G,96)
+    if SHOT=='burn':
+        cylm('b',[(.40,0),(.42,.02),(.42,.13),(.39,.155),(.01,.155)],wp,G,96);cylm('p',[(.33,.15),(.33,.175),(.31,.185),(.01,.185)],iron,G,96);cylm('k',[(.045,-.45),(.045,-.41)],brass,G,32,'y').location=(0,0,.075)
+    if SHOT=='tube':
+        g_=mat('bg2',(.85,.95,1),.03,Alpha=.13,Specular_IOR_Level=.9)[0];cylm('b',[(.215,.14),(.215,1.95),(.20,1.95),(.20,.14)],g_,G,96)
+        cylm('r',[(.20,1.90),(.23,1.92),(.23,1.97),(.20,1.985)],brass,G,96)
+        for z in(.55,.9,1.25,1.6):boxes('t',[((.05,-.216,z),(.12,.004,.012),0)],mat('ttk%s'%z,(.9,.9,.85),.6)[0],0,G)
+    if SHOT=='tubeb':
+        cylm('b',[(.31,0),(.33,.02),(.33,.10),(.30,.125),(.24,.13),(.24,.17),(.215,.175),(.01,.175)],wp,G,96);cylm('p',[(.17,.17),(.17,.195),(.01,.2)],brass,G,64)
+    if SHOT=='sled':
+        P_=[(-.50,.0),(.34,.0),(.47,.05),(.55,.16),(.56,.30),(.53,.30),(.51,.18),(.44,.085),(.33,.035),(-.50,.035)]
+        for y in(-.17,.17):prism(P_,.016,iron,.006,y)
+        for x in(-.32,.0,.28):
+            for y in(-.17,.17):boxes('l',[((x,y,.12),(.04,.035,.18),0)],oak,.008,G)
+            boxes('c',[((x,0,.205),(.05,.42,.03),0)],oak,.008,G)
+        for i in range(4):boxes('s',[((-.02,-.16+i*.107,.235),(.92,.092,.032),0)],wp,.01,G)
+        boxes('f',[((.535,0,.29),(.035,.38,.035),0)],oak,.01,G)
     if SHOT=='candle':
         cylm('c',[(.105,.05),(.11,.06),(.11,.50),(.095,.52),(.03,.505)],mat('wax',(.85,.78,.66),.5,Subsurface_Weight=.3,Subsurface_Scale=.05)[0],G,64);cylm('h',[(.24,0),(.25,.02),(.24,.04),(.13,.045),(.13,.10),(.115,.10)],brass,G,64);cylm('wk',[(.008,.5),(.006,.57)],rub,G,12)
 if SHOT=='ball':
