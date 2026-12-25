@@ -20,6 +20,8 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'deck'))
+from open_links import tools, url  # noqa: E402
 ART = os.path.join(REPO, 'tools', 'deck', 'art')
 SECRET = 'sabaqtas-pv-7f3a91'
 GC = {7: ('#0E7C86', '#E3F4F5'), 8: ('#3949AB', '#E8EAF8'), 9: ('#C2410C', '#FCEDE4'), 10: ('#1F6FD0', '#E4EFFC'), 11: ('#8E3BB8', '#F3E8FA')}
@@ -102,6 +104,20 @@ def icon(k):
     else:  # num, step
         body = f'<circle cx="50" cy="50" r="42" fill="#1f6fd0"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="800" fill="#fff" font-family="Carlito">{esc(mod)}</text>'
     return f'<svg viewBox="0 0 100 100">{body}</svg>'
+
+
+def game_qr(key, small=False):
+    """сабақтың ойыны болса: оқушы телефонымен сканерлеп, үйде жалғыз ойнайды (/oiyn/…?home)"""
+    lang = 'ru' if RU else 'kk'
+    tl = tools(key, lang)
+    if not tl:
+        return ''
+    import qrcode, qrcode.image.svg
+    q = qrcode.make(url('w', key, 'home', lang), image_factory=qrcode.image.svg.SvgPathImage, border=0)
+    b = io.BytesIO(); q.save(b)
+    uri = 'data:image/svg+xml;base64,' + base64.b64encode(b.getvalue()).decode()
+    nm = tl['game']['name']
+    return f'<div class="qr{" side" if small else ""}"><img src="{uri}"><small>{T(f"Үйде ойна:<br>«{nm}»", f"Поиграй дома:<br>«{nm}»")}</small></div>'
 
 
 def build_html(D, man_key, compact=0):
@@ -198,10 +214,11 @@ def build_html(D, man_key, compact=0):
     link = (get('link') or [None])[0]
     home = (get('home') or [None])[0]
     extra = ''
-    if link and link.get('qr') or home:
+    play = game_qr(f"{D['v']}:{D['n']}", not (link and link.get('qr')))  # жалғыз болса — кішірек, жазуы жанында: бет толып кетпесін
+    if link and link.get('qr') or home or play:
         hw = ''.join(f'<li><b class="hl hl{lv}">{lv}</b> {rich(t)}</li>' for lv, t in (home['items'] if home else []))
         qr = f'<div class="qr"><img src="{link["qr"]}"><small>{T("Үйде виртуалды<br>зертханада тексер", "Проверь дома в<br>виртуальной лаборатории")}</small></div>' if link and link.get('qr') else ''
-        extra = f'<section class="home"><div class="grow"><h3>{T("Үй тапсырмасы", "Домашнее задание")}</h3><ul>{hw}</ul></div>{qr}</section>'
+        extra = f'<section class="home"><div class="grow"><h3>{T("Үй тапсырмасы", "Домашнее задание")}</h3><ul>{hw}</ul></div>{play}{qr}</section>'
 
     head = (f'<header class="hd"><div class="num">{D["n"]}</div><div><small>{T(f"ЖҰМЫС ПАРАҒЫ · {g}-СЫНЫП", f"РАБОЧИЙ ЛИСТ · {g} КЛАСС")} · {esc(cover["kicker"].split("·")[-1].strip().upper())}</small>'
             f'<h1>{esc(cover["title"])}</h1></div></header>'
@@ -261,6 +278,7 @@ b { font-weight: 700; } sub { font-size: 70%; }
 .home li { margin: 2px 0; } .hl { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; font: 700 8pt Carlito; }
 .hlA { background: #17A05D; } .hlB { background: #F08C00; } .hlC { background: #D6336C; }
 .qr { text-align: center; flex: none; } .qr img { width: 24mm; height: 24mm; display: block; } .qr small { font-size: 7.5pt; color: #5a6475; }
+.qr.side { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; text-align: right; } .qr.side img { width: 17mm; height: 17mm; }
 .vec { position: relative; display: inline-block; } .vec::after { content: '→'; position: absolute; left: 0; right: 0; top: -.62em; text-align: center; font: normal .7em Carlito, sans-serif; }
 .key { break-before: page; } .key h2 { font: 700 15pt Carlito; color: var(--m); margin: 0 0 4px; }
 .key .kt { color: #5a6475; margin: 0 0 10px; } .key p { margin: 0 0 7px; font-size: 10pt; }

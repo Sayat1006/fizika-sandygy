@@ -43,6 +43,8 @@ export default function Board() {
     if (!ready) return;
     const fail = (title: string, text: string, label = L('Кабинетке', 'В кабинет')) => { setFatal({ title, text, to: '/app', label }); setLoading(false); };
     if (!V || !(N > 0)) return fail(L('Сабақ таңдалмаған', 'Урок не выбран'), L('Кабинеттен тақырыпты ашып, «Тақтада ашу» батырмасын басыңыз.', 'Откройте тему в кабинете и нажмите «Открыть на доске».'));
+    // кіргеннен кейін кабинет осы тақтаға қайта әкеледі
+    if (!session) { try { sessionStorage.setItem('fs-next', location.pathname + location.search); } catch { /* */ } }
     if (!session) return fail(L('Кабинетке кіріңіз', 'Войдите в кабинет'), L('Тақта кабинетке кірген мұғалімге ашылады.', 'Доска открывается учителю, вошедшему в кабинет.'), L('Кіру', 'Войти'));
     let off = false;
     (async () => {

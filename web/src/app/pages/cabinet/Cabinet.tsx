@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAccount } from '../../lib/account';
 import { week } from '../../lib/config';
 import { dayPart, dm, firstName, loadLessons, type Lesson } from '../../lib/data';
@@ -21,7 +22,8 @@ import { L } from '../../lib/i18n';
 
 /** /app — мұғалім кабинеті. Кірмеген болса — кіру/тіркелу. */
 export default function Cabinet() {
-  const { ready, session, recovering } = useAccount();
+  const { ready, session, recovering } = useAccount(), go = useNavigate();
+  useEffect(() => { if (!session || recovering) return; try { const to = sessionStorage.getItem('fs-next'); sessionStorage.removeItem('fs-next'); if (to?.startsWith('/board?')) go(to, { replace: true }); } catch { /* */ } }, [!!session, recovering]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="shell">
       <AccountNav />

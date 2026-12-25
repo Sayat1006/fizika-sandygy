@@ -6,7 +6,7 @@
 (tools/deck/art_png.py жасайды). Әр басу тақтадағы қадаммен бірдей (types.ts → stepsOf).
 Мұғалімге арналған әдіс сипаттамасы — слайд жазбасында (Notes).
 """
-import json, os, re, sys
+import io, json, os, re, sys
 
 from PIL import Image
 from pptx import Presentation
@@ -20,8 +20,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build_pptx as B  # noqa: E402
 from build_pptx import C, FONT, Page, px, rgb  # noqa: E402
+from open_links import tools, url  # noqa: E402
 
 ART = os.path.join(HERE, 'art')
+PUB = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'public')
 W, H = 1920, 1080
 OK, NO = '17A05D', 'E5483A'
 LV = {'A': ('Түсінемін', '17A05D'), 'B': ('Қолданамын', 'F08C00'), 'C': ('Талдаймын', 'D6336C')}
@@ -335,6 +337,54 @@ T = dict(cover=s_cover, ask=s_ask, aims=s_aims, trio=s_trio, sum=s_trio, idea=s_
          job=s_job, home=s_home, stars=s_stars, bye=lambda pg, s, D: s_cover(pg, s, D, bye=True))
 
 
+def shot(pg, img, x, y, w, h, link, name, r=28):
+    """сілтемелі сурет: басқанда браузерде ашылады"""
+    im = Image.open(os.path.join(PUB, img)).convert('RGB')
+    k = max(w / im.width, h / im.height); cw, ch = round(w / k), round(h / k)
+    im = im.crop(((im.width - cw) // 2, (im.height - ch) // 2, (im.width + cw) // 2, (im.height + ch) // 2))
+    b = io.BytesIO(); im.save(b, 'JPEG', quality=86); b.seek(0)
+    p = pg.sh.add_picture(b, px(x), px(y), px(w), px(h))
+    p.auto_shape_type = MSO_SHAPE.ROUNDED_RECTANGLE
+    p._element.spPr.find(qn('a:prstGeom')).get_or_add_avLst().append(etree.fromstring(f'<a:gd xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="adj" fmla="val {round(r / min(w, h) * 100000)}"/>'))
+    p.click_action.hyperlink.address = link
+    p._element.nvPicPr.cNvPr.set('descr', name)
+    return p
+
+
+def s_open(pg, key, tl, lang):
+    """«Сабақта ашу»: сабақтың сайттағы ойыны (және сахнасы, миссиясы, зертханасы). Суреттің өзі — сілтеме"""
+    T_ = lambda a, b: b if lang == 'ru' else a  # noqa: E731
+    g, more = tl['game'], tl['more']
+    kicker(pg, 128, 84, T_('Сабақта ашу', 'Открыть на уроке'))
+    h2(pg, 128, 130, 1664, 100, T_(f'«{g["name"]}» ойыны', f'Игра «{g["name"]}»'), 76)
+    to = url('p', key, g['what'], lang)
+    shot(pg, g['img'], 128, 262, 1130, 636, to, g['name'], 36)
+    b = pill(pg, 168, 802, T_('Ойынды ашу', 'Открыть игру'), C['accent'], size=32)
+    b.click_action.hyperlink.address = to
+    if more:
+        h = 300 if len(more) > 1 else 330
+        for i, m in enumerate(more):
+            y = 262 + i * 336
+            u = url('p', key, m['what'], lang)
+            shot(pg, m['img'], 1290, y, 502, h - 64, u, m['kind'], 24)
+            t = tx(pg, 1290, y + h - 54, 502, 44, m['kind'], 30, bold=True)
+            t.click_action.hyperlink.address = u
+    if len(more) < 2:
+        its = [T_('Есепті шығарыңдар', 'Решите задачу'), T_('Жауапты енгізіңдер', 'Введите ответ'), T_('Үстелде не болғанын көріңдер', 'Посмотрите, что произойдёт на столе')]
+        y0, st = (640, 90) if more else (300, 150)
+        for i, t in enumerate(its):
+            number(pg, 1290, y0 + i * st, 60, str(i + 1), C['accent'])
+            tx(pg, 1374, y0 + i * st - 12, 420, 84, t, 32, bold=True, anchor='m')
+    note = T_('Суретті басса, браузерде ашылады. Интернет керек.', 'Нажмите на картинку: откроется в браузере. Нужен интернет.')
+    if any(m['login'] for m in more):
+        a = [m['kind'].split(':')[0].lower() for m in more if m['login']]
+        note += ' ' + T_(f'Кабинетке кіріп ашылады: {", ".join(a)}.', f'После входа в кабинет: {", ".join(a)}.')
+    tx(pg, 128, 934, 1500, 40, note, 26, color='ink3')
+    pg.s.notes_slide.notes_text_frame.text = T_(
+        'Бұл слайд — сайттағы дайын ойынға сілтеме. Слайдшоу кезінде суретті бассаңыз, ойын браузерде ашылады. Ойынға тіркелу керек емес: телефонсыз, жеке, жұппен не топпен ойнауға болады. Керек болмаса, слайдты өшіре салыңыз.',
+        'Этот слайд ведёт к готовой игре на сайте. Во время показа нажмите на картинку: игра откроется в браузере. Регистрация не нужна: можно играть без телефонов, по одному, в парах или группами. Если слайд не нужен, просто удалите его.')
+
+
 def build(deck_path, out, lang='kk'):
     """lang='ru': суреттер tools/deck/art_ru/-дан, жинағыштың өз жазулары орысша (pptx_ru)"""
     global ART
@@ -344,7 +394,13 @@ def build(deck_path, out, lang='kk'):
     prs.slide_width, prs.slide_height = px(W), px(H)
     prs.core_properties.title = D['topic']
     prs.core_properties.author = 'Сабақтас'
+    key = ':'.join(os.path.basename(deck_path)[:-5].rsplit('-', 1))
+    tl, add = tools(key, lang), 0
     for n, s in enumerate(D['slides'], 1):
+        if tl and s['t'] == 'sum':  # тапсырмалардан кейін, қорытындыдан бұрын; тақтадағы слайдтарға қосылмайды
+            pg = Page(prs); s_open(pg, key, tl, lang); pg.transition(); add = 1
+            tx(pg, 1720, 1020, 150, 34, str(n), 22, color='ink3', align='r')
+        n += add
         pg = Page(prs)
         if s['t'] in T:
             T[s['t']](pg, s, D)

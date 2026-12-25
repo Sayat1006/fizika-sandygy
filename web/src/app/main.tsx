@@ -19,7 +19,8 @@ if (import.meta.env.PROD && /^(sabaqtas-kz|sabaqhana|fizika-sandygy)\.vercel\.ap
   type Ev = { type: string; url: string };
   const w = window as Window & { va?: (...a: unknown[]) => void; vaq?: unknown[] };
   w.va = w.va || ((...a) => { (w.vaq = w.vaq || []).push(a); });
-  w.va('beforeSend', (e: Ev) => { const u = new URL(e.url); return /^\/(s|r|h)(\/|$)/.test(u.pathname) ? null : { ...e, url: u.origin + u.pathname }; });
+  let go = /^\/go\//.test(location.pathname) ? location.pathname : ''; // файлдағы сілтемемен келген: қайсысы басылғаны бірінші ашылуға жазылады
+  w.va('beforeSend', (e: Ev) => { const u = new URL(e.url); if (go) { u.pathname = go; go = ''; } return /^\/(s|r|h)(\/|$)/.test(u.pathname) ? null : { ...e, url: u.origin + u.pathname }; });
   const x = document.createElement('script'); x.defer = true; x.src = '/_vercel/insights/script.js'; document.head.appendChild(x);
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
