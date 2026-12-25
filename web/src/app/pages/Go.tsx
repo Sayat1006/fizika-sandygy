@@ -17,5 +17,6 @@ export function goTo(lesson: string, what: string): string {
 export default function Go() {
   const { lesson = '', what = '' } = useParams(), to = goTo(lesson, what);
   if (to.startsWith('/lab/')) { location.replace(to); return null; } // зертхана — бөлек қосымша
-  return <Navigate to={to} replace />;
+  // from=file — есепке: ойын файлдағы сілтемеден ашылды
+  return <Navigate to={/^\/oiyn\/./.test(to) ? `${to}&from=file` : to} replace />;
 }

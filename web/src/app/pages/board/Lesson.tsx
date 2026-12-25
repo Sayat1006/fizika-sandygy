@@ -44,12 +44,15 @@ export function PathBar({ c, onOpen, hidden }: { c: LessonCtl; onOpen: () => voi
 }
 
 /* ───────── сабақ жолы (сол жақ панель) ───────── */
-export function PathPanel({ open, onClose, c, deck, slide, site, skip, onSkip, onSlide, onAct }: {
+/** Ойын мен жарысқа лайық кезең: есеп шығару, жаттығу; табылмаса екінші кезең */
+export const workOf = (way: { s: string }[]) => Math.max(1, way.findIndex((w) => /практика|есеп|задач|топтық|жарыс|джигсо/i.test(w.s)));
+export function PathPanel({ open, onClose, c, deck, slide, site, skip, onSkip, onSlide, onAct, game }: {
+  game?: { url: string; name: [string, string] };
   open: boolean; onClose: () => void; c: LessonCtl; deck: DeckData | null; slide: number; site?: SiteTools; skip: number | null; onSkip: (i: number) => void; onSlide: (i: number) => void;
   onAct: (a: 'start' | 'warm' | 'join' | 'game' | 'quiz' | 'home' | 'remote' | 'end') => void;
 }) {
   const last = c.way.length - 1;
-  const work = Math.max(1, c.way.findIndex((w) => /практика|есеп|задач|топтық|жарыс|джигсо/i.test(w.s)));
+  const work = workOf(c.way);
   const acts = (i: number): [string, () => void, boolean?][] => [
     ...(i === 0 && site?.warm.length ? [[L(`Өткенді еске түсіру: ${site.warm.length} сұрақ`, `Повторение: ${site.warm.length} вопроса`), () => onAct('warm')] as [string, () => void]] : []),
     ...(i === 0 && site?.online ? [[L('Оқушылардың телефонын қосу', 'Подключить телефоны учеников'), () => onAct('join')] as [string, () => void]] : []),
@@ -75,6 +78,7 @@ export function PathPanel({ open, onClose, c, deck, slide, site, skip, onSkip, o
             <li key={i} className={`${on ? 'on' : ''}${i < c.stage ? ' done' : ''}`}>
               <button type="button" disabled={!w.f} onClick={() => onSlide(w.f - 1)}><i>{i + 1}</i><span><b>{w.s}</b><small>{Math.round(w.from)}–{Math.round(w.to)} мин{w.f ? ` · ${L('слайд', 'слайды')} ${w.f}–${w.l}` : ''}</small></span></button>
               {on && deck && w.f > 0 && <div className="ls-slides">{deck.slides.slice(w.f - 1, w.l).map((s, k) => { const n = w.f - 1 + k; return <button key={n} type="button" aria-current={n === slide} title={slideName(s)} onClick={() => onSlide(n)}>{n + 1}</button>; })}</div>}
+              {game && i === work && <a className="ls-act" href={game.url}>{L('Ойын', 'Игра')}: {L(...game.name)}</a>}
               {acts(i).map(([t, f]) => <button key={t} type="button" className="ls-act" onClick={f}>{t}</button>)}
             </li>
           );

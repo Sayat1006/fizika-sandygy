@@ -32,6 +32,7 @@
 .ls-slides { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 4px 48px; }
 .ls-slides button { min-width: 38px; height: 38px; border: 0; border-radius: 10px; background: var(--chrome-3); color: var(--ink); font: 600 14px var(--font); cursor: pointer; }
 .ls-slides button[aria-current="true"] { background: var(--ink); color: var(--chrome); }
+a.ls-act { display: flex; align-items: center; text-decoration: none; }
 .ls-act { margin-left: 48px; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 12px; background: #0a3a6b; color: #cfe6ff; font: 600 15px/1.3 var(--font); text-align: left; cursor: pointer; }
 .ls-act:hover { background: #0d4a88; }
 .ls-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
@@ -82,3 +83,11 @@
 @media (max-width: 760px) { .ls-opts { grid-template-columns: 1fr; } .ls-opt { min-height: 60px; } .ls-card { padding: 20px 18px; } .ls-teams { flex-wrap: wrap; } .ls-teams > div { flex-basis: 40%; } }
 @media (prefers-reduced-motion: reduce) { .ls-path, .ls-chip, .ls-ask, .ls-opt > i { transition: none; } .ls-full, .ls-show { animation: none; } }
 @media (max-width: 760px) { .ls-open { min-height: 48px; padding: 0 16px; font-size: 15px; } .ls-stage { min-height: 48px; min-width: 0; padding: 0 14px; } .ls-stage b { font-size: 15px; max-width: 38vw; overflow: hidden; text-overflow: ellipsis; } .ls-stage span { font-size: 14px; } .ls-card .ls-btns .bd-pill { flex: 1 1 100%; } }
+
+/* «Сабаққа қосу» басылған ойынның ұсынысы */
+.ls-game { position: absolute; z-index: 5; right: 14px; bottom: 14px; display: flex; align-items: stretch; border-radius: 18px; background: #0a62c4; color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); animation: ls-game 0.5s var(--out) both; }
+.ls-game a { display: grid; gap: 1px; padding: 12px 6px 12px 20px; color: #fff; text-decoration: none; } .ls-game small { font-size: 15px; } .ls-game b { font-size: 21px; font-weight: 600; line-height: 1.2; }
+.ls-game button { width: 48px; display: grid; place-items: center; border: 0; background: none; color: #fff; cursor: pointer; } .ls-game svg { width: 18px; height: 18px; }
+@keyframes ls-game { from { opacity: 0; transform: translateY(14px); } }
+.ls-game--up { bottom: calc(var(--dock-h) * var(--bz, 1) + 12px); }
+@media (prefers-reduced-motion: reduce) { .ls-game { animation: none; } }

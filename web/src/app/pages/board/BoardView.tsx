@@ -9,7 +9,7 @@ import type { Video } from '../../lib/videos';
 import { IcChevronL, IcChevronR, IcClose } from '../../ui/icons';
 import { L } from '../../lib/i18n';
 import { useLesson, type SiteTools } from './useLesson';
-import { GameCard, HomeCard, PathBar, StageBtn, PathPanel, RemotePair, Show, StartCard, Summary } from './Lesson';
+import { GameCard, HomeCard, PathBar, StageBtn, PathPanel, RemotePair, Show, StartCard, Summary, workOf } from './Lesson';
 import type { ReportData } from '../../lib/lesson';
 import type { SceneInfo } from '../../sahna/scenes';
 
@@ -31,7 +31,7 @@ export interface BoardData {
   /** 3D тәжірибенің iframe мекенжайы */
   lab: string | null;
   /** зертхананы оқушылардың телефонына беру беті */
-  labTask?: string; /** сыныптың ойыны */ game?: string;
+  labTask?: string; /** сыныптың ойыны; on — мұғалім сабаққа қосқан */ game?: { url: string; name: [string, string]; on: boolean };
   /** «Сабақ жолы»: ҚМЖ кезеңдері */
   path?: PathStage[];
   /** «Тірі сахна»: осы сабақтың 3D сахнасы (бар болса және құрылғы көтерсе) */
@@ -269,6 +269,10 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
     else setCard(a);
   };
 
+  /* «Сабаққа қосу» басылған ойын: есеп шығару кезеңінде бір рет ұсынылады */
+  const gk = `fs-gs-${data.game?.url}-${ls.run?.start}`, [seen, setSeen] = useState(''), gameSeen = seen === gk || (() => { try { return !!sessionStorage.getItem(gk); } catch { return false; } })();
+  const seeGame = () => { setSeen(gk); try { sessionStorage.setItem(gk, '1'); } catch { /* */ } };
+
   /* ───────── телефон-пульт ───────── */
   const remote = site?.remote;
   const cmdRef = useRef<(c: Cmd) => void>(() => {});
@@ -360,7 +364,10 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
         </aside>
         {livePanel?.({ open: liveOpen, onClose: () => setLiveOpen(false), deck: onDeck ? deck : null, at: i, onNames: setNames, big: joinBig, setBig: setJoinBig })}
         <PathBar c={ls} hidden={showBars} onOpen={() => { setPathOpen(true); setNotes(false); setLiveOpen(false); }} />
-        <PathPanel open={pathOpen} onClose={() => setPathOpen(false)} c={ls} deck={deck} slide={idx.pres} site={site} skip={skip} onSkip={(k) => { skips.current.add(k); setSkipN((x) => x + 1); }} onSlide={(k) => { slideTo(k); }} onAct={act} />
+        <PathPanel open={pathOpen} onClose={() => setPathOpen(false)} c={ls} deck={deck} slide={idx.pres} site={site} skip={skip} onSkip={(k) => { skips.current.add(k); setSkipN((x) => x + 1); }} onSlide={(k) => { slideTo(k); }} onAct={act} game={data.game} />
+        {data.game?.on && !gameSeen && ls.run && ls.stage === workOf(ls.way) && !ls.show && !pathOpen && (
+          <div className={`ls-game${full && showBars ? ' ls-game--up' : ''}`}><a href={data.game.url} onClick={seeGame}><small>{L('Ойын уақыты', 'Время игры')}</small><b>{L(...data.game.name)}</b></a><button type="button" onClick={seeGame} aria-label={L('Ұсынысты жабу', 'Закрыть предложение')}><IcClose /></button></div>
+        )}
         {ls.run && ls.run.mode !== 'hand' && slideQ.length > 0 && !ls.show && !pathOpen && <button type="button" className={`ls-ask${full && showBars ? ' ls-ask--up' : ''}`} onClick={askSlide}>{L('Сыныптан жауап алу', 'Собрать ответы класса')}</button>}
       </main>
 
@@ -401,7 +408,7 @@ export default function BoardView({ data, back, livePanel, banner, aiTool, site 
           </div>
           {star && <button className="bd-tb" type="button" aria-pressed={src === star[0]} onClick={() => show(src === star[0] && pages.pres.length ? 'pres' : star[0])}>{S(star[2])}<span>{star[0] === 'scene' ? L('Сахна', 'Сцена') : star[1]}</span></button>}
           <button className="bd-tb" type="button" aria-pressed={tool !== 'hand'} onClick={() => setTool(tool === 'hand' ? 'pen' : 'hand')}>{S('M4 20l1-5L16 4l4 4L9 19z')}<span>{L('Қалам', 'Перо')}</span></button>
-          {data.game && <a className="bd-tb" href={data.game}>{S('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01')}<span>{L('Ойын', 'Игра')}</span></a>}
+          {data.game && <a className="bd-tb" href={data.game.url}>{S('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01')}<span>{L('Ойын', 'Игра')}</span></a>}
           {src === 'lab' && data.labTask && <a className="bd-tb" href={data.labTask} target="_blank" rel="noreferrer">{PHONE}<span>{L('Сыныпқа беру', 'Дать классу')}</span></a>}
           <button className="bd-tb" type="button" onClick={() => setPop('timer')}>{S('M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2.5M9 2h6')}<span>Таймер</span></button>
           <button className="bd-tb" type="button" onClick={() => setPop('pick')} title={L('Кездейсоқ оқушы', 'Случайный ученик')}>{S('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21a7 7 0 0 1 14 0')}<span>{L('Оқушы', 'Ученик')}</span></button>

@@ -23,6 +23,8 @@ export const f1 = (x: number) => (x < 10 ? x.toFixed(1) : String(Math.round(x)))
 export const num = (x: number) => String(Math.round(x * 1000) / 1000).replace('.', ',');
 /** Не болғаны, бір сөйлем */
 export const said = (r: Q, x: number | null): S2 => (x === null ? ['Жауап болмады', 'Ответа не было'] : !valid(r, x) ? ['Мұндай шама мүмкін емес', 'Такое значение невозможно'] : r.say(x));
+/** Көрсетілімдегі төрт топтың жауабы: біріншісі дәл, қалғандары аз не көп қателеседі */
+export const demoShots = (r: Q): string[] => [1, 0.92, 1.1, 0.8].map((k) => { const x = Number((r.ans * k).toPrecision(k === 1 ? 4 : 2)); return num(valid(r, x) ? x : Number((r.ans * 0.95).toPrecision(2))); });
 export type Mode = 'solo' | 'pair' | 'team';
 /** Есептеуге берілетін уақыт, с */
 export const TIME: Record<Mode, number> = { solo: 120, pair: 150, team: 180 };

@@ -6,6 +6,7 @@ import { dayPart, dm, firstName, loadLessons, type Lesson } from '../../lib/data
 import { useToast } from '../../ui/kit';
 import { AccountNav, Footer } from '../../ui/Layout';
 import { AuthView, RecoverView } from '../Auth';
+import GameOffer from './GameBox';
 import Lessons, { ses } from './Lessons';
 import { prepareLesson, useOnline } from '../../lib/offline';
 import NextLesson from './NextLesson';
@@ -149,6 +150,7 @@ function Teacher() {
       <ReviewSheet open={sheet === 'review'} onClose={() => setSheet(null)} />
       <ChatSheet open={sheet === 'chat'} onClose={() => setSheet(null)} />
       <NoticePopup onSubscribe={() => open('subscribe')} />
+      <GameOffer quiet={!!sheet || !!viewing} />
       <AiChat uid={profile.id} lesson={wide ? sel : null} />
     </div>
   );

@@ -1,3 +1,4 @@
+import { NAMES } from '../oiyn/games';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useAccount } from '../lib/account';
 import { CONFIG, week } from '../lib/config';
@@ -147,6 +148,8 @@ function Home({ P, S, R, D30, pend, today, todo, reload }: { P: Profile[]; S: (S
   const [no, setNo] = useState<string | null>(null);
   const [use, setUse] = useState<{ active: number; returned: number; board: number; days_set: number; telegram: number } | null>(null);
   useEffect(() => { let off = false; void sb.rpc('admin_usage', { p_days: days }).then(({ data }) => { if (!off) setUse(data); }); return () => { off = true; }; }, [days]);
+  const [gm, setGm] = useState<{ offer: number; demo: number; picked: number; start: number; finish: number; phones: number; top: { game: string; n: number }[] } | null>(null);
+  useEffect(() => { let off = false; void sb.rpc('admin_games', { p_days: days }).then(({ data }) => { if (!off) setGm(data); }); return () => { off = true; }; }, [days]);
   const byId = useMemo(() => new Map(P.map((x) => [x.id, x])), [P]);
   const decide = async (id: string, ok: boolean) => {
     if (!ok && no !== id) { setNo(id); return; }
@@ -191,6 +194,11 @@ function Home({ P, S, R, D30, pend, today, todo, reload }: { P: Profile[]; S: (S
       <div className="adm__row"><h2 className="t-headline">Есеп</h2><Segmented label="Кезең" value={days} onChange={setDays} items={[{ value: 7, label: '7 күн' }, { value: 30, label: '30 күн' }]} /></div>
       <div className="adm__stats">{stats.map(([n, t]) => <div key={t}><b className="tabular">{n}</b><span>{t}</span></div>)}</div>
       <p className="hint">Барлығы {P.filter((x) => !x.is_admin).length} мұғалім тіркелген, {paid} мұғалімнің ақылы жазылымы бар.{use ? ` Сабақ күндерін белгілегені – ${use.days_set}, Telegram қосқаны – ${use.telegram}.` : ''} Жүктелген файл: ҚМЖ – {kmzh}, қалғаны – {dl.length - kmzh}.</p>
+      {gm && <>
+        <h3 className="adm__sub">Ойындар, мұғалім саны</h3>
+        <div className="adm__stats">{([[gm.offer, 'терезені көрген'], [gm.demo, 'ойынды көріп шыққан'], [gm.picked, 'сабағына қосқан'], [gm.start, 'сыныппен бастаған'], [gm.finish, 'соңына жеткен']] as [number, string][]).map(([n, t]) => <div key={t}><b className="tabular">{n}</b><span>{t}</span></div>)}</div>
+        <p className="hint">Соңына жеткен ойындарға {gm.phones} телефон қосылды.{gm.top.length ? ` Ең көп басталғаны: ${gm.top.map((x) => `«${NAMES[x.game]?.[0] || x.game}» – ${x.n}`).join(', ')}.` : ''}</p>
+      </>}
     </section>
   </>;
 }

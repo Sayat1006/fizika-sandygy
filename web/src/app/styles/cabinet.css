@@ -439,3 +439,13 @@
 .la__main .act[aria-expanded="true"] { background: var(--fg) !important; color: var(--bg); }
 .la__sub { display: flex; flex-wrap: wrap; gap: 8px; } .la__sub .act { min-height: 44px; }
 .pane .la { justify-items: start; } .pane .la__main .act--primary { flex: none; padding: 0 22px; }
+
+/* Сабақтың ойыны: сабақ картасында және файл жүктелгеннен кейінгі шағын терезеде */
+.gbox { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 10px 14px; padding: 10px; border-radius: var(--r-l); background: var(--bg); }
+.gbox img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; } .gbox__t { display: grid; gap: 1px; min-width: 0; } .gbox__t b { font-size: 17px; line-height: 1.25; } .gbox__t small, .gbox__t span { color: var(--fg-2); font-size: 14px; line-height: 1.35; }
+.gbox__b { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; } .gbox__b .act { flex: 1; justify-content: center; } .gbox__b .act { min-height: 44px; } .gbox__b .act:not(.act--primary, .act--got) { background: var(--bg-2); }
+.goffer { position: fixed; z-index: 72; right: 20px; bottom: calc(88px + env(safe-area-inset-bottom)); width: min(400px, calc(100vw - 32px)); padding: 14px; border-radius: var(--r-xl); background: var(--bg); box-shadow: 0 0 0 1px var(--line), var(--shadow-3); animation: goffer 0.45s var(--out) both; }
+.goffer .icon-btn { position: absolute; z-index: 1; right: 20px; top: 20px; background: var(--bg); } .goffer .gbox { padding: 0; grid-template-columns: 1fr; gap: 12px; } 
+@keyframes goffer { from { opacity: 0; transform: translateY(24px); } }
+@media (prefers-reduced-motion: reduce) { .goffer { animation: none; } }
+@media (max-width: 700px) { .gbox { grid-template-columns: 96px 1fr; } .goffer { right: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); } }

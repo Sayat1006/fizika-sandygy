@@ -11,5 +11,5 @@ export default function Oiyn() {
   useEffect(() => { if (id && NAMES[id]) document.title = `${L(...NAMES[id])} · SABAQTAS`; }, [id]);
   if (!id) return <Oiyndar />;
   if (!G) return <Navigate to="/oiyn" replace />;
-  return <main key={id}><Suspense fallback={<div className="sx-wait" />}><G back={v && n ? `/board?v=${encodeURIComponent(v)}&n=${Number(n)}` : undefined} /></Suspense></main>;
+  return <main key={id + (q.has('home') ? '-h' : q.has('demo') ? '-d' : '')}><Suspense fallback={<div className="sx-wait" />}><G back={v && n ? `/board?v=${encodeURIComponent(v)}&n=${Number(n)}` : undefined} /></Suspense></main>;
 }

@@ -8,6 +8,8 @@ import { gradeOf, keyOf } from '../../lib/next';
 import { swReady } from '../../lib/offline';
 import { Thumb } from '../../ui/Fam';
 import { IcBoard, IcDone, IcLock } from '../../ui/icons';
+import { gameOf } from '../../oiyn/games';
+import { GameBox } from './GameBox';
 import { DownloadAct } from './LessonActions';
 
 const DOW = ['дүйсенбі', 'сейсенбі', 'сәрсенбі', 'бейсенбі', 'жұма', 'сенбі', 'жексенбі'];
@@ -41,6 +43,7 @@ export default function NextLesson({ day, onLock, onPick, onDays, kept }: { /** 
         <span>{L('Жүктеу:', 'Скачать:')}</span>
         {kinds.map((k) => ok ? <DownloadAct key={keyOf(l) + k} l={l} kind={k} /> : <button key={k} className="act act--lock" type="button" onClick={() => onLock(g)}><IcLock />{KIND_LABEL[k]}</button>)}
       </div>
+      {ok && gameOf(l.v, l.n) && <GameBox key={keyOf(l)} l={l} src="cabinet" />}
       {onDays && <p className="nx__days">{L('Күні ҚТЖ бойынша тұр.', 'Дата указана по КТП.')} <button className="link" type="button" onClick={onDays}>{L('Өз күндерімді белгілеу', 'Отметить свои дни')}</button></p>}
     </section>
   );

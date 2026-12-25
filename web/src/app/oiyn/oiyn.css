@@ -65,3 +65,8 @@
 /* тізім ұзын болса, өзі ішінде жылжиды: батырмалар экраннан шығып кетпейді */
 .dg .dg-res { display: flex; flex-direction: column; max-height: calc(100% - clamp(66px, 12vh, 170px) - 14px); } .dg-res .dg-rank, .dg-res .dg-solve { min-height: 0; overflow-y: auto; } .dg-res > :not(.dg-rank, .dg-solve) { flex: none; }
 @media (max-aspect-ratio: 95/100) { .dg .dg-res { max-height: 62%; } }
+
+/* Көрсетілім: не болып жатқанын айтатын жазу */
+.dg .dg-cap { margin: 0; padding: 0.55em 0.9em; border-radius: 14px; background: #fff; color: #2b1a0c; font: 600 clamp(16px, 1.45vw, 30px)/1.3 var(--font); }
+.dg--demo .dg-foot { justify-content: flex-start; } .dg--demo .dg-foot .dg-type { flex: 0 1 auto; margin-left: auto; } .dg--demo .dg-type input { min-height: 40px; }
+@media (max-aspect-ratio: 95/100) { .dg--demo .dg-foot .dg-type { flex: 1 0 100%; margin: 0; } .dg--demo .dg-foot { flex-direction: column-reverse; align-items: stretch; } }

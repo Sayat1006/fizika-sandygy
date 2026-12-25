@@ -336,3 +336,5 @@
   .tbl--c thead { display: none; } .tbl--c table, .tbl--c tbody { display: block; } .tbl--c tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px; } .tbl--c tr + tr { border-top: 1px solid var(--line); } .tbl--c td { padding: 0; border: 0; } .tbl--c td:first-child, .tbl--c td:last-child { flex: 1 1 100%; }
 }
 .adm__tabs .umenu__badge { margin: 0; }
+.adm__sub { margin: var(--s-4) 0 0; font-size: 17px; font-weight: 600; }
+@media (max-width: 480px) { .adm__stats { grid-template-columns: 1fr 1fr; } }

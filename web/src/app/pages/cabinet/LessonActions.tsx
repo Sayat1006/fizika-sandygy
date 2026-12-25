@@ -4,9 +4,10 @@ import { Link } from 'react-router-dom';
 import { useAccount } from '../../lib/account';
 import { labOf } from '../../lib/config';
 import { KIND_LABEL, downloadFile, kkOnly, type Kind, type Lesson } from '../../lib/data';
+import { gameUrl } from '../../lib/gameUse';
 import { useOnline } from '../../lib/offline';
 import { canPickFolder, saveToUsb } from '../../lib/usb';
-import { IcBoard, IcBusy, IcDone, IcEye, IcLab, IcLock, KindIcon } from '../../ui/icons';
+import { IcBoard, IcBusy, IcDone, IcEye, IcLab, IcLock, IcPlay, KindIcon } from '../../ui/icons';
 import { useToast } from '../../ui/kit';
 import { L } from '../../lib/i18n';
 import { hasWebgl, sceneOf } from '../../sahna/scenes';
@@ -30,7 +31,8 @@ export default function LessonActions({ l, grade, onView, onLock, noView }: {
           ? <Link className="act act--primary" to={board}><IcBoard />{L('Тақтада ашу', 'Открыть на доске')}</Link>
           : <button className="act act--lock" type="button" onClick={() => onLock(grade)}><IcLock />{L('Тақтада ашу', 'Открыть на доске')}</button>}
         {kinds.length > 0 && <button className="act" type="button" aria-expanded={sub === 'dl'} onClick={() => setSub(sub === 'dl' ? null : 'dl')}><IcDown />{L('Жүктеу', 'Скачать')}</button>}
-        {(!noView || game || mission || scene || exp) && <button className="act" type="button" aria-expanded={sub === 'more'} onClick={() => setSub(sub === 'more' ? null : 'more')}>{L('Тағы', 'Ещё')}</button>}
+        {game && <Link className="act" to={gameUrl(game, l.v, l.n, 'cabinet', 'demo')} title={L(...NAMES[game])}><IcPlay />{L('Ойын', 'Игра')}</Link>}
+        {(!noView || mission || scene || exp) && <button className="act" type="button" aria-expanded={sub === 'more'} onClick={() => setSub(sub === 'more' ? null : 'more')}>{L('Тағы', 'Ещё')}</button>}
       </div>
       {sub === 'dl' && (
         <div className="la__sub">
@@ -45,7 +47,6 @@ export default function LessonActions({ l, grade, onView, onLock, noView }: {
           {!noView && <button className="act" type="button" onClick={() => onView(l)}><IcEye />{L('Материалды қарау', 'Просмотр материала')}</button>}
           {mission && <Link className="act" to={board + '&mission=1'}><IcFlag />{L('Миссия-сабақ', 'Урок-миссия')}</Link>}
           {scene && <Link className="act" to={board + '&scene=1'}><IcScene />{L('Тірі сахна', 'Живая сцена')}</Link>}
-          {game && <Link className="act" to={`/oiyn/${game}?v=${encodeURIComponent(l.v)}&n=${l.n}`}><IcFlag />{L('Ойын', 'Игра')}: {L(...NAMES[game])}</Link>}
           {exp && <a className="act" href={`/lab/experiments/${exp}`}><IcLab />{L('3D тәжірибе', '3D-опыт')}</a>}
           {exp && <Link className="act" to={`/class?t=lab&exp=${exp}&g=${grade}`}><IcLab />{L('Зертхананы сыныпқа беру', 'Дать лабораторную классу')}</Link>}
         </div>
@@ -62,7 +63,7 @@ export function DownloadAct({ l, kind, big }: { l: Lesson; kind: Kind; big?: boo
   const run = async () => {
     setState('busy');
     try {
-      const left = await downloadFile(l.v, l.n, kind); markGot(key); window.dispatchEvent(new Event('fs-downloaded')); setState('done'); setTimeout(() => setState('idle'), 2200);
+      const left = await downloadFile(l.v, l.n, kind); markGot(key); window.dispatchEvent(new CustomEvent('fs-downloaded', { detail: l })); setState('done'); setTimeout(() => setState('idle'), 2200);
       if (left !== null) toast(left > 0 ? L(`Тегін кезең: тағы ${left} файл жүктеуге болады`, `Бесплатный период: можно скачать ещё ${left} файл(ов)`) : L('Тегін кезеңдегі соңғы файл жүктелді', 'Скачан последний файл бесплатного периода'));
     }
     catch (e) { toast((e as Error).message); setState('idle'); }

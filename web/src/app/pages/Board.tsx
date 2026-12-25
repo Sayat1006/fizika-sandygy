@@ -1,4 +1,5 @@
-import { gameOf } from '../oiyn/games';
+import { NAMES, gameOf } from '../oiyn/games';
+import { gameUrl, loadPicks } from '../lib/gameUse';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '../lib/account';
@@ -51,12 +52,14 @@ export default function Board() {
       const all = await loadLessons();
       const l = all.find((x) => x.v === V && x.n === N) || all.find((x) => grade < 10 && x.grade === grade && x.n === N);
       if (!l) return fail(L('Сабақ табылмады', 'Урок не найден'), L('Кабинетке оралып, тақырыпты қайта таңдаңыз.', 'Вернитесь в кабинет и выберите тему снова.'));
-      const [plan, pres, ws, dk, vids] = await Promise.all([
+      const gid = gameOf(V, N);
+      const [plan, pres, ws, dk, vids, picks] = await Promise.all([
         lessonPlan(V, N),
         l.pres ? viewPages(V, N, 'pres').catch(() => null) : null,
         l.ws ? viewPages(V, N, 'ws').catch(() => null) : null,
         lessonDeck(V, N),
         videosOf(V, N, grade),
+        gid ? loadPicks(session.user.id) : Promise.resolve<string[]>([]),
       ]);
       if (off) return;
       if (plan.status === 402) return fail(L('Тақта жазылыммен ашылады', 'Доска доступна по подписке'), L(`${grade}-сыныпқа жазылым немесе тегін сынақ мерзімі керек.`, `Нужна подписка или пробный период на ${grade} класс.`), L('Жазылымды рәсімдеу', 'Оформить подписку'));
@@ -68,7 +71,7 @@ export default function Board() {
       const deck = dk?.slides?.length ? dk : null;
       if (deck) p.pres = deck.slides.map((_, k) => `deck:${k}`);
       const exp = labOf({ ...l, v: V })?.exp;
-      setData({ lesson: { grade, disp: l.disp, topic: l.topic }, pages: p, deck, stages: plan.stages || [], path: plan.path || [], videos: vids, game: gameOf(V, N) ? `/oiyn/${gameOf(V, N)}?v=${encodeURIComponent(V)}&n=${N}` : undefined, labTask: exp ? `/class?t=lab&exp=${exp}&g=${grade}` : undefined, lab: exp ? `/lab/experiments/${exp}?embed=1` : null, scene: hasWebgl() ? sceneOf(V, N) : null, mission: hasWebgl() ? missionOf(V, N) : null, toqta: hasWebgl() ? toqtaOf(V, N) : null, first: qs.get('toqta') === '1' ? 'toqta' : qs.get('mission') === '1' ? 'mission' : qs.get('scene') === '1' ? 'scene' : undefined });
+      setData({ lesson: { grade, disp: l.disp, topic: l.topic }, pages: p, deck, stages: plan.stages || [], path: plan.path || [], videos: vids, game: gid ? { url: gameUrl(gid, V, N, 'board'), name: NAMES[gid], on: picks.includes(`${V}|${N}`) } : undefined, labTask: exp ? `/class?t=lab&exp=${exp}&g=${grade}` : undefined, lab: exp ? `/lab/experiments/${exp}?embed=1` : null, scene: hasWebgl() ? sceneOf(V, N) : null, mission: hasWebgl() ? missionOf(V, N) : null, toqta: hasWebgl() ? toqtaOf(V, N) : null, first: qs.get('toqta') === '1' ? 'toqta' : qs.get('mission') === '1' ? 'mission' : qs.get('scene') === '1' ? 'scene' : undefined });
       MEM.clear(); // әр сынып миссияны басынан бастайды
       setAiLesson({ v: V, n: N, topic: l.topic, bolim: l.bolim });
       document.title = `${l.topic} · ${L('Тақта', 'Доска')}`;
