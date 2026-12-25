@@ -21,7 +21,7 @@
 .dg a.sx-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .dg-type { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; } .dg-type:has(label:nth-child(7)) label { gap: 6px; padding-left: 9px; }
 .dg-type label { display: flex; align-items: center; gap: 9px; padding: 5px 6px 5px 12px; border-radius: 16px; background: rgba(20, 14, 12, 0.78); font-weight: 600; font-size: clamp(15px, 1.1vw, 22px); }
-.dg-type input { width: 3.2em; min-height: 48px; border: 0; border-radius: 11px; background: #fff; color: #2b1a0c; font: 700 clamp(18px, 1.4vw, 28px) var(--font); text-align: center; user-select: text; -webkit-user-select: text; }
+.dg-type input { field-sizing: content; min-width: 3.2em; max-width: 6em; width: auto; min-height: 48px; border: 0; border-radius: 11px; background: #fff; color: #2b1a0c; font: 700 clamp(18px, 1.4vw, 28px) var(--font); text-align: center; user-select: text; -webkit-user-select: text; }
 .dg i { flex: none; width: 0.85em; height: 0.85em; border-radius: 50%; display: inline-block; }
 .dg-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .dg-modes button { display: grid; gap: 4px; align-content: start; padding: 16px 18px; min-height: 92px; border: 2px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: rgba(255, 255, 255, 0.07); color: #fff; font: 500 clamp(15px, 1.1vw, 22px)/1.25 var(--font); text-align: left; cursor: pointer; }

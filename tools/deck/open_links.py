@@ -20,10 +20,17 @@ def _src(p):
 _g = _src('oiyn/games.ts')
 NAMES = {k: (a, b) for k, a, b in re.findall(r"(\w+): \['([^']+)', '([^']+)'\]", _g.split('NAMES', 1)[1].split('};', 1)[0])}
 GAMES = dict(re.findall(r"'([\w-]+:\d+)': '(\w+)'", _g))
-SCENES = set(re.findall(r"^  '([\w-]+:\d+)'", _src('sahna/scenes.ts'), re.M))
+_s = _src('sahna/scenes.ts')
+# сабақ → сахнаның суреті: әр сабақтан кейінгі бірінші import('./<қапшық>/…')
+SCENE_IMG = {k: f for k, f in re.findall(r"'((?:\d|1[01]-[\w-]+):\d+)'(?:(?!'(?:\d|1[01]-[\w-]+):\d+': )[\s\S])*?import\('\./(\w+)/", _s.split('SCENES', 1)[1])}
+SCENES = set(SCENE_IMG)
 MISSIONS = {k: (a, b) for k, a, b in re.findall(r"^add\('([\w-]+:\d+)', \['([^']+)', '([^']+)'\]", _src('missiya/missions.ts'), re.M)}
+MIS_IMG = {k: k for k in MISSIONS}
+for _k, _a, _b in re.findall(r"^for \(const k of \[([^\]]+)\]\) add\(k, \['([^']+)', '([^']+)'\]", _src('missiya/missions.ts'), re.M):  # бір миссия — бірнеше бағыт
+    _ks = re.findall(r"'([^']+)'", _k)
+    for _x in _ks:
+        MISSIONS[_x], MIS_IMG[_x] = (_a, _b), _ks[0]
 LAB = {v.strip("'"): dict(re.findall(r"(\d+): '([\w-]+)'", b)) for v, b in re.findall(r"^  ('?[\w-]+'?): \{([^}]*)\},$", _src('lib/config.ts').split('LAB3D', 1)[1].split('};', 1)[0], re.M)}
-SCENE_IMG = {'8:4': 'heat', '7:44': 'archi', '8:37': 'ohm', '8:54': 'ecl', '8:58': 'refr'}
 
 
 def url(src, key, what, lang='kk'):
@@ -46,7 +53,7 @@ def tools(key, lang='kk'):
     if key in SCENES:
         more.append(dict(what='sahna', kind=('Тірі сахна', 'Живая сцена')[k], img=f'show/scene_{SCENE_IMG[key]}.webp', login=True))
     if key in MISSIONS:
-        more.append(dict(what='missiya', kind=(f'Миссия: «{MISSIONS[key][0]}»', f'Миссия: «{MISSIONS[key][1]}»')[k], img=f'show/missiya-{key.replace(":", "-")}.webp', login=key != '8:37'))  # 8:37 — ашық үлгі
+        more.append(dict(what='missiya', kind=(f'Миссия: «{MISSIONS[key][0]}»', f'Миссия: «{MISSIONS[key][1]}»')[k], img=f'show/missiya-{MIS_IMG[key].replace(":", "-")}.webp', login=key != '8:37'))  # 8:37 — ашық үлгі
     e = lab(key)
     if e:
         more.append(dict(what=e, kind=('3D зертхана', '3D-лаборатория')[k], img=f'lab-img/{e}.webp', login=False))

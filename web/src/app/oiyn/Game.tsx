@@ -59,7 +59,7 @@ function View() {
   const shown = useRef(s.phase !== 'result');
   useEffect(() => { if (!shown.current && s.phase === 'result' && players.length) { shown.current = true; landed.current = true; api.fire(players.map((p) => { const x = s.shots[p.id] ?? null; return valid(R, x) ? x : null; })); } }, [api, ids, s.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const val = (x: number | null | undefined) => (x == null ? '' : `${String(x).replace('.', ',')}${R.glue ? '' : '\u00a0'}${L(...R.unit)}. `), val2 = (x: number | null | undefined): S2 => [0, 1].map((i) => (x == null ? '' : `${String(x).replace('.', ',')}${R.glue ? '' : '\u00a0'}${R.unit[i]}. `) + said(R, x ?? null)[i]) as S2;
+  const val = (x: number | null | undefined) => (x == null ? '' : `${String(x).replace('.', ',')}${R.glue || !R.unit[0] ? '' : '\u00a0'}${L(...R.unit)}. `), val2 = (x: number | null | undefined): S2 => [0, 1].map((i) => (x == null ? '' : `${String(x).replace('.', ',')}${R.glue ? '' : '\u00a0'}${R.unit[i]}. `) + said(R, x ?? null)[i]) as S2;
   const question = (r: number, id = `dt-${s.gid}-${r}`): LiveQuestion => ({ id, kind: 'number', text: `${L(...ROUNDS[r].text)} ${L(...ROUNDS[r].ask)}`, open: true, reveal: false, game: { unit: ROUNDS[r].unit, text: [0, 1].map((i) => `${ROUNDS[r].text[i]} ${ROUNDS[r].ask[i]}`) as S2, look: def.look } });
   const begin = async (r: number) => { if (r === 0) try { localStorage.setItem(kOf(def.id), String((s.k + 1) % VARIANTS)); } catch { /* */ }
     set({ phase: 'solve', r, till: Date.now() + TIME[s.mode] * 1000, shots: {}, go: 1, p: {}, seen: false }); setTyped({}); if (s.phones) await room.put(question(r)); };
