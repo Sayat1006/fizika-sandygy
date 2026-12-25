@@ -3,7 +3,7 @@ import { f1, num as n, type Q, type S2 } from './core';
 
 /** Қозғалыс: main — біздің дененің алды, tow — екінші дене (соқтығысқанға дейін тұрған, қарсы келе жатқан не кері кеткен), м */
 export interface Run { T: number; main: (t: number) => number; tow?: (t: number) => number; hit?: number }
-export interface RoadQ extends Q { body: 'car' | 'cart'; line: number | null; run: (x: number) => Run; tow?: 'cart' | 'truck' | 'load'; /** спидометрдің орнына: дене алғашқыда тұр ма */ x0: number }
+export interface RoadQ extends Q { body: 'car' | 'cart' | 'sled'; line: number | null; run: (x: number) => Run; tow?: 'cart' | 'truck' | 'load'; /** спидометрдің орнына: дене алғашқыда тұр ма */ x0: number }
 export const FAR = 112; // үстелдің шеті
 type Seg = [v: number, a: number, t: number];
 /** Бөліктерден құралған қозғалыс: әр бөлікте үдеу тұрақты */
@@ -11,7 +11,7 @@ export const along = (segs: Seg[], x0 = 0) => (t: number) => { let x = x0; for (
 const same = (a: string): S2 => [a, a], both = (...a: string[]): S2[] => a.map(same);
 type In = Pick<RoadQ, 'key' | 'title' | 'text' | 'ask' | 'max' | 'ans' | 'hint' | 'solve' | 'run'> & { u: S2; line: number; extra?: Partial<RoadQ>; marks?: RoadQ['marks'] };
 /** Сызықта тоқтайтын раунд */
-const stop = (q: In): RoadQ => { const end = (x: number) => { const r = q.run(x); return r.main(r.T); }; return {
+export const stop = (q: In): RoadQ => { const end = (x: number) => { const r = q.run(x); return r.main(r.T); }; return {
   body: 'car', x0: 0, tol: 1, zone: 16, parts: [], unit: q.u, ansText: [`${n(q.ans)} ${q.u[0]}`, `${n(q.ans)} ${q.u[1]}`], miss: (x) => Math.abs(end(x) - q.line),
   say: (x) => { const d = end(x) - q.line, m = f1(Math.abs(d)); return Math.abs(d) <= 1 ? ['Дәл сызықта тоқтады!', 'Остановка точно на линии!'] : end(x) >= FAR ? ['Үстелден шығып кетті', 'Уехала за край стола'] : d < 0 ? [`Сызыққа ${m} м жетпеді`, `Не доехала ${m} м`] : [`Сызықтан ${m} м асып кетті`, `Проехала дальше на ${m} м`]; },
   ...q, marks: [{ at: 'line', t: same(`${n(q.line)} м`) }, ...(q.marks || [])], ...q.extra }; };

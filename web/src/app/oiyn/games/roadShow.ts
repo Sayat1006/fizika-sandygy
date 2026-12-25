@@ -1,13 +1,13 @@
 import type { Q } from '../core';
 import { FAR, type RoadQ, type Run } from '../road';
 import { Show, U, load, rnd, type Box3, type P } from '../desk';
-import carI from '../img/s_car.webp'; import cartI from '../img/s_cart.webp'; import truckI from '../img/s_truck.webp'; import weightI from '../img/s_weight.webp';
+import carI from '../img/s_car.webp'; import cartI from '../img/s_cart.webp'; import truckI from '../img/s_truck.webp'; import weightI from '../img/s_weight.webp'; import sledI from '../img/s_sled.webp';
 
-const SP: Record<string, Box3> = { car: [0, 0.3, 1.2], cart: [0, 0.3, 1.2], truck: [0, 0.34, 1.3], weight: [0, 0.2, 0.5] }, HALF: Record<string, number> = { car: 0.49, cart: 0.445, truck: 0.55 };
+const SP: Record<string, Box3> = { car: [0, 0.3, 1.2], cart: [0, 0.3, 1.2], truck: [0, 0.34, 1.3], weight: [0, 0.2, 0.5], sled: [0, 0.25, 1.3] }, HALF: Record<string, number> = { car: 0.49, cart: 0.445, truck: 0.55, sled: 0.52 };
 /** Жол: әр ойыншының көлігі өз жолағында, сызықтың тұсында тоқтауы керек */
 export class RoadShow extends Show {
   private R!: RoadQ; private runs: (Run | null)[] = []; private K = 1; private done: boolean[] = []; private struck: boolean[] = []; private vals: number[] = [];
-  private im = { car: load(carI), cart: load(cartI), truck: load(truckI), weight: load(weightI) };
+  private im = { car: load(carI), cart: load(cartI), truck: load(truckI), weight: load(weightI), sled: load(sledI) };
   round(q: Q) { this.R = q as RoadQ; }
   calm() { this.runs = []; this.done = []; this.struck = []; }
   fire(xs: (number | null)[]) { this.vals = xs.map((x) => x ?? -1); this.runs = xs.map((x) => (x === null ? null : this.R.run(x))); const T = Math.max(0.5, ...this.runs.map((r) => r?.T || 0)); this.K = Math.max(1, T / 6.5); this.end = T / this.K + 0.2; }

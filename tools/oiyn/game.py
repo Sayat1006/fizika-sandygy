@@ -25,7 +25,7 @@ def woodm(n,a,b_,sc=1,rough=.45):
 oak=woodm('oak',(.30,.155,.065),(.56,.33,.16));wal=woodm('wal',(.10,.045,.02),(.24,.115,.05));maple=woodm('maple',(.55,.37,.2),(.72,.53,.32),.8)
 # бөлме
 # жеке түсірілетін заттар: суреттің ортасы (x, z) және ені; жер z=0, x=CX
-SPZ={'car':(0,.30,1.2),'truck':(0,.34,1.3),'cart':(0,.3,1.2),'weight':(0,.2,.5),'barge':(0,.45,1.7),'block':(0,.5,1.4),'sub':(0,.35,1.7),'chest':(0,.24,.8),'laser':(-.36,0,1.1),'candle':(0,.42,1.0),'beam':(0,0,9.6),'stand':(0,.86,2.0),'kir':(0,.2,.56),'press':(0,.34,2.0),'plat':(0,-.42,1.4),'pump':(0,-.2,1.2),'lampb':(0,.3,1.2),'bulb':(0,.36,1.0),'crown':(0,.26,.8),'ingot':(0,.12,.8),'pan':(0,.06,1.1),'balst':(0,1.2,2.7),'balarm':(0,0,3.6),'crane':(.35,1.62,4.6),'crate':(0,.3,.8),'sam':(0,.62,1.5),'ice':(0,.27,.75),'bowl':(0,.2,1.1),'burn':(0,.1,1.1),'tube':(0,1.02,2.3),'tubeb':(0,.1,.8),'sled':(0,.25,1.3)}
+SPZ={'car':(0,.30,1.2),'truck':(0,.34,1.3),'cart':(0,.3,1.2),'weight':(0,.2,.5),'barge':(0,.45,1.7),'block':(0,.5,1.4),'sub':(0,.35,1.7),'chest':(0,.24,.8),'laser':(-.36,0,1.1),'candle':(0,.42,1.0),'beam':(0,0,9.6),'stand':(0,.86,2.0),'kir':(0,.2,.56),'press':(0,.34,2.0),'plat':(0,-.42,1.4),'pump':(0,-.2,1.2),'lampb':(0,.3,1.2),'bulb':(0,.36,1.0),'crown':(0,.26,.8),'ingot':(0,.12,.8),'pan':(0,.06,1.1),'balst':(0,1.2,2.7),'balarm':(0,0,3.6),'crane':(.35,1.62,4.6),'crate':(0,.3,.8),'sam':(0,.62,1.5),'ice':(0,.27,.75),'bowl':(0,.2,1.1),'burn':(0,.1,1.1),'tube':(0,1.02,2.3),'tubeb':(0,.1,.8),'sled':(0,.25,1.3),'panel':(0,1.42,3.1)}
 SPR=SHOT in('boat_s','ball') or SHOT in SPZ
 # base — бос үстел; қалғаны мөлдір фондағы бөлек зат, көлеңкесімен. Аумағы: x0,x1,z0,z1
 CUT={'ramp':(.2,10.5,-.75,2.9),'g30':(-1.4,1.1,-.4,1.2),'g37':(-1.4,1.1,-.4,1.2),'g45':(-1.4,1.1,-.4,1.25),'g53':(-1.4,1.1,-.4,1.3),'target':(3.2,5.4,-.35,1.2),'wall':(1.0,3.6,-.45,1.6),'tray':(4.7,10.1,-.45,.7),'tank':(.2,10.5,-.6,3.0),'mirror':(-.45,9.9,-.4,.35),'board':(7.2,8.8,-.4,3.2),'glass':(4.4,5.7,-.4,2.0),'stange':(.1,10.6,-.4,3.05)}
@@ -286,12 +286,12 @@ if SHOT in SPZ:
         cylm('tp',[(.035,-.52),(.035,-.33)],brass,G,24,'y').location=(0,0,.40);cylm('tv',[(.028,.27),(.028,.42)],brass,G,24).location=(0,-.50,0);boxes('tk',[((0,-.50,.46),(.13,.03,.03),0)],brass,.01,G);cylm('tn',[(.012,.42),(.012,.47)],brass,G,16).location=(0,-.5,0)
         for x in(-.31,.31):ball((x,-.05,1.0),.028,wal)
     if SHOT=='ice':
-        ic,ib=mat('ic',(.70,.87,.95),.12,Alpha=.80,Specular_IOR_Level=.9,Coat_Weight=.6);t=ic.node_tree;nz=t.nodes.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=7;nz.inputs['Detail'].default_value=6;bp=t.nodes.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.35;bp.inputs['Distance'].default_value=.03;t.links.new(nz.outputs[0],bp.inputs['Height']);t.links.new(bp.outputs[0],ib.inputs['Normal'])
-        cr=t.nodes.new('ShaderNodeValToRGB');e=cr.color_ramp.elements;e[0].position=.4;e[0].color=(.45,.70,.86,1);e[1].position=.65;e[1].color=(.93,.98,1,1);t.links.new(nz.outputs[0],cr.inputs[0]);t.links.new(cr.outputs[0],ib.inputs['Base Color'])
+        ic,ib=mat('ic',(.70,.87,.95),.10,Alpha=.92,Specular_IOR_Level=.9,Coat_Weight=.6);t=ic.node_tree;nz=t.nodes.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=7;nz.inputs['Detail'].default_value=6;bp=t.nodes.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.35;bp.inputs['Distance'].default_value=.03;t.links.new(nz.outputs[0],bp.inputs['Height']);t.links.new(bp.outputs[0],ib.inputs['Normal'])
+        cr=t.nodes.new('ShaderNodeValToRGB');e=cr.color_ramp.elements;e[0].position=.4;e[0].color=(.42,.74,.95,1);e[1].position=.65;e[1].color=(.95,.99,1,1);t.links.new(nz.outputs[0],cr.inputs[0]);t.links.new(cr.outputs[0],ib.inputs['Base Color'])
         o=boxes('b',[((0,0,.24),(.50,.46,.48),0)],ic,.05,G);o.rotation_euler=(0,0,.35)
     if SHOT=='bowl':
-        g_=mat('bg2',(.85,.95,1),.03,Alpha=.16,Specular_IOR_Level=.9)[0];cylm('b',[(.40,.0),(.44,.02),(.45,.06),(.45,.42),(.465,.44),(.45,.45),(.435,.44),(.435,.06),(.40,.03),(.01,.03)],g_,G,96)
-        cylm('r',[(.45,.425),(.468,.44),(.45,.455),(.437,.44)],mat('rm',(.8,.92,.95),.05,Alpha=.6)[0],G,96)
+        g_=mat('bg2',(.85,.95,1),.03,Alpha=.09,Specular_IOR_Level=.9)[0];cylm('b',[(.40,.0),(.44,.02),(.45,.06),(.45,.42),(.465,.44),(.45,.45),(.435,.44),(.435,.06),(.40,.03),(.01,.03)],g_,G,96)
+        o=torus('r',.452,.012,mat('rm',(.85,.95,1),.05,Alpha=.75)[0],G);o.location=(0,0,.44);o.rotation_euler=(math.pi/2 if abs(o.rotation_euler.x)<.1 else 0,0,0)
     if SHOT=='burn':
         cylm('b',[(.40,0),(.42,.02),(.42,.13),(.39,.155),(.01,.155)],wp,G,96);cylm('p',[(.33,.15),(.33,.175),(.31,.185),(.01,.185)],iron,G,96);cylm('k',[(.045,-.45),(.045,-.41)],brass,G,32,'y').location=(0,0,.075)
     if SHOT=='tube':
@@ -300,6 +300,13 @@ if SHOT in SPZ:
         for z in(.55,.9,1.25,1.6):boxes('t',[((.05,-.216,z),(.12,.004,.012),0)],mat('ttk%s'%z,(.9,.9,.85),.6)[0],0,G)
     if SHOT=='tubeb':
         cylm('b',[(.31,0),(.33,.02),(.33,.10),(.30,.125),(.24,.13),(.24,.17),(.215,.175),(.01,.175)],wp,G,96);cylm('p',[(.17,.17),(.17,.195),(.01,.2)],brass,G,64)
+    if SHOT=='panel':
+        boxes('bk',[((0,.02,1.55),(2.5,.08,2.5),0)],wal,.01,G);boxes('fr',[((0,0,2.83),(2.74,.18,.13),0),((0,0,.27),(2.74,.18,.13),0),((-1.305,0,1.55),(.13,.18,2.56),0),((1.305,0,1.55),(.13,.18,2.56),0)],oak,.02,G)
+        for x in(-.95,.95):boxes('ft',[((x,0,.10),(.14,.16,.24),0),((x,0,.035),(.2,.9,.07),0)],oak,.015,G)
+        dk=mat('dk',(.012,.008,.006),.5)[0]
+        for i in range(8):
+            for j in range(8):
+                x,z=(i-3.5)*.29,1.55+(j-3.5)*.29;cylm('h',[(.098,-.03),(.098,-.022)],dk,G,32,'y').location=(x,0,z);torus('hr',.10,.011,brass,G).location=(x,-.028,z)
     if SHOT=='sled':
         P_=[(-.50,.0),(.34,.0),(.47,.05),(.55,.16),(.56,.30),(.53,.30),(.51,.18),(.44,.085),(.33,.035),(-.50,.035)]
         for y in(-.17,.17):prism(P_,.016,iron,.006,y)
