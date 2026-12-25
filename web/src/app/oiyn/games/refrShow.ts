@@ -33,13 +33,13 @@ export class RefrShow extends Show {
   }
   private dash(g: CanvasRenderingContext2D, a: P, b: P, c = 'rgba(255,244,220,.6)') { const p = this.d.pr(a), q = this.d.pr(b); g.setLineDash([6, 6]); g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); g.setLineDash([]); }
   draw(g: CanvasRenderingContext2D, dt: number, T: number) {
-    const d = this.d, r = this.R, n = this.xs.length, many = d.n > 8, now = T < 0 ? -1 : Math.min(n - 1, Math.floor(T / this.gap)), hit = this.lit.some(Boolean), up = r.kind === 'total', o = this.ox; this.at = { depth: [X0 + 0.9, WL - DEEP * 0.5, 0.4] };
+    const d = this.d, r = this.R, n = this.xs.length, many = d.n > 8, now = T < 0 ? -1 : Math.min(n - 1, Math.floor(T / this.gap)), hit = this.lit.some(Boolean), up = r.kind === 'total', o = this.ox; /* телефонда белгілер ыдыстың астында: сәулені жаппайды */ const low = BED - 62 / d.px; this.at = { depth: d.port ? [X0 + 1.2, low, 0] : [X0 + 0.9, WL - DEEP * 0.5, 0.4] };
     this.dash(g, [X0 + 0.12, WL, 0.4], [X0 + 0.12, BED, 0.4]);
     if (r.kind === 'appar') { this.view(g, T, now, many); return; }
     let want = this.tilt(r.kind === 'sin' ? 0.5 : r.sin); if (r.kind === 'sin') for (let i = now; i >= 0; i--) if (this.xs[i] !== null) { want = this.tilt(r.show(this.xs[i]!)); break; }
     this.a += (want - this.a) * (1 - Math.exp(-dt * 16)); const src: P = [o - ARM * Math.sin(this.a), WL + (up ? -1 : 1) * ARM * Math.cos(this.a), 0];
     this.dash(g, [o, WL + 1.1, 0], [o, up ? WL - 1.1 : BED, 0]);
-    if (r.kind === 'spot') { if (now >= 0) this.ray(g, this.path(r.sin, r.n), cl((T - 0.05) / 0.9), '#ff4d3d', false); } else if (!up) { this.coin(g, o + r.k * DEEP, BED, 1, hit); this.at.coin = [o + r.k * DEEP, BED + 0.42, 0]; }
+    if (r.kind === 'spot') { if (now >= 0) this.ray(g, this.path(r.sin, r.n), cl((T - 0.05) / 0.9), '#ff4d3d', false); } else if (!up) { this.coin(g, o + r.k * DEEP, BED, 1, hit); this.at.coin = [o + r.k * DEEP, d.port ? low : BED + 0.42, 0]; }
     if (up) this.at.src = [src[0] - 0.75, src[1] + 0.35, 0];
     for (let i = 0; i <= now; i++) {
       const x = this.xs[i], s = T - i * this.gap - 0.12; if (x === null || s < 0) continue; const c = d.col[i], ok = r.miss(x) <= r.tol, q = cl(s / 0.45), v = r.show(x); let p: P;

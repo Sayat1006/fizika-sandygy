@@ -83,7 +83,7 @@ export class DeskApi {
     const k = this.still ? 1 : 1 - Math.exp(-dt * 3.2), cam = this.cam, to = this.to; cam.x += (to.x - cam.x) * k; cam.z += (to.z - cam.z) * k; cam.w += (to.w - cam.w) * k; this.shake *= Math.exp(-dt * 9);
     const s = this.w / cam.w, sh = this.still ? 0 : Math.sin(this.clock * 70) * this.shake * s; this.film.style.transform = `translate3d(${(PX - PW / 2 - cam.x) * s + this.w / 2 + sh}px,${this.h / 2 - (PZ + PH / 2 - cam.z) * s}px,0) scale(${(PW * s) / 1700})`;
     if (this.ready) this.draw(dt, sh); for (const f of this.fs) f();
-    for (const [el, at] of this.pins) { const p = this.show.at[at]; el.style.opacity = p ? '1' : '0'; if (p) { const q = this.pr(p); el.style.transform = `translate3d(${q[0]}px,${q[1]}px,0)`; } }
+    for (const [el, at] of this.pins) { const p = this.show.at[at]; el.style.opacity = p ? '1' : '0'; if (p) { const q = this.pr(p); el.style.transform = `translate3d(${q[0]}px,${q[1]}px,0)`; if (this.port) { const h = (el.firstElementChild as HTMLElement).offsetWidth / 2 + 8; el.style.setProperty('--dx', `${Math.max(h, Math.min(this.w - h, q[0])) - q[0]}px`); } } }
   };
   private draw(dt: number, sh: number) {
     const g = this.c; g.setTransform(this.dpr, 0, 0, this.dpr, sh * this.dpr, 0); g.clearRect(-20, 0, this.w + 40, this.h); this.show.draw(g, dt, this.T); g.globalAlpha = 1;
